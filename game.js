@@ -10,7 +10,9 @@ const COLORS = {
   light: ['red', 'yellow', 'green', 'blue'],
   dark: ['pink', 'teal', 'orange', 'purple'],
 };
-const HAND_SIZE = 7;
+const HAND_SIZE = 7;      // default starting cards; the host can change it
+const MIN_HAND = 3;
+const MAX_HAND = 15;
 const MIN_PLAYERS = 2;
 const MAX_PLAYERS = 4;
 
@@ -65,7 +67,7 @@ const isWild = (face) => face.kind.startsWith('wild');
 const pointsFor = (face) => (face.kind === 'number' ? face.value : POINTS[face.kind]);
 
 class Game {
-  constructor(playerIds, { int = secureInt, first = 0, multi = false } = {}) {
+  constructor(playerIds, { int = secureInt, first = 0, multi = false, hand = HAND_SIZE } = {}) {
     if (playerIds.length < MIN_PLAYERS || playerIds.length > MAX_PLAYERS) {
       fail(`A game needs ${MIN_PLAYERS} to ${MAX_PLAYERS} players.`);
     }
@@ -89,7 +91,7 @@ class Game {
     this.emptyDraws = 0;     // turns in a row with nothing left to draw
     this.events = [];
 
-    for (let i = 0; i < HAND_SIZE; i++) {
+    for (let i = 0; i < hand; i++) {
       for (const id of this.order) this.hands.get(id).push(this.draw.pop());
     }
     // Start on a number card so nobody is penalised before the first move.
@@ -496,4 +498,4 @@ function botMove(game, id, rnd = Math.random) {
   return game.play(id, card.id, botColor(game, id, card.id));
 }
 
-module.exports = { Game, RuleError, botMove, COLORS, MIN_PLAYERS, MAX_PLAYERS };
+module.exports = { Game, RuleError, botMove, COLORS, MIN_PLAYERS, MAX_PLAYERS, HAND_SIZE, MIN_HAND, MAX_HAND };

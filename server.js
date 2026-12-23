@@ -8,7 +8,8 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { WebSocketServer, WebSocket } = require('ws');
-const { Game, RuleError, botMove, MIN_PLAYERS, MAX_PLAYERS } = require('./game');
+const { Game, RuleError, botMove, MIN_PLAYERS, MAX_PLAYERS, HAND_SIZE, MIN_HAND, MAX_HAND } = require('./game');
+const createSocial = require('./social');
 
 const PORT = process.env.PORT || 3000;
 const MAX_ROOMS = Number(process.env.MAX_ROOMS) || 500;
@@ -20,6 +21,10 @@ const EMPTY_ROOM_MS = 10 * 60_000;    // delete a room after everyone has gone
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O, 1/I/L
 const BOT_NAMES = ['Robo Asha', 'Robo Kabir', 'Robo Mina', 'Robo Zed', 'Robo Tara', 'Robo Leo', 'Robo Nia', 'Robo Omar', 'Robo Pia'];
 const TARGETS = [0, 200, 500];        // 0 = a single round
+const AVATARS = 27;                   // pictures players can pick, 0 to 26
+const BOT_AVATAR = 100;               // robots use 100 to 103
+const TEASE_EMOJI = 12;               // how many of each the app offers
+const TEASE_LINES = 12;
 const CHAT_KEEP = 50;                 // messages a room remembers
 const CHAT_LENGTH = 200;
 
@@ -56,7 +61,10 @@ const server = http.createServer((req, res) => {
 const rooms = new Map();
 const humans = (room) => room.players.filter((p) => !p.bot);
 const online = (p) => p.bot || (p.ws !== null && p.ws.readyState === WebSocket.OPEN);
+const statusOf = (p) => (p.bot ? 'online' : !online(p) ? 'offline' : p.ws.away ? 'away' : 'online');
+const isWaiting = (room, p) => room.phase === 'playing' && !room.game.order.includes(p.id);
 const anyoneHere = (room) => humans(room).some(online);
+const cleanAvatar = (n) => (Number.isInteger(n) && n >= 0 && n < AVATARS ? n : crypto.randomInt(AVATARS));
 const newId = () => crypto.randomBytes(6).toString('hex');
 
 function newCode() {
@@ -92,7 +100,10 @@ function broadcast(room) {
     settings: room.settings,
     round: room.round,
     max: MAX_PLAYERS,
-    players: room.players.map((p) => ({ id: p.id, name: p.name, bot: p.bot, online: online(p), score: p.score })),
+    players: room.players.map((p) => ({
+      id: p.id, name: p.name, avatar: p.avatar, bot: p.bot, online: online(p), status: statusOf(p),
+      waiting: isWaiting(room, p), uid: p.uid, score: p.score,
+    })),
     results: room.results,
     events,
     msLeft: room.deadline ? Math.max(0, room.deadline - Date.now()) : null,
@@ -154,7 +165,7 @@ function settle(room) {
 
 function startRound(room) {
   const ids = room.players.map((p) => p.id);
-  room.game = new Game(ids, { first: room.round % ids.length, multi: !room.settings.single });
+  room.game = new Game(ids, { first: room.round % ids.length, multi: !room.settings.single, hand: room.settings.hand });
   room.round++;
   room.results = null;
   room.phase = 'playing';
@@ -171,6 +182,10 @@ function endRound(room) {
   const done = target === 0 || (winner && winner.score >= target) || room.players.length < MIN_PLAYERS;
   room.phase = done ? 'gameEnd' : 'roundEnd';
   room.results = { winner: game.winner, gained, rows };
+  if (done) {
+    const uids = rows.map((row) => room.players.find((p) => p.id === row.id)?.uid).filter(Boolean);
+    social.record(uids, winner?.uid);
+  }
   clearTurn(room);
 }
 
@@ -207,16 +222,16 @@ function removePlayer(room, id) {
   if (!humans(room).length) { deleteRoom(room); return; }
   if (room.host === id) pickHost(room);
   if (room.phase === 'playing') {
-    room.game.log({ t: 'left', name: player.name });
+    if (room.game.order.includes(id)) room.game.log({ t: 'left', name: player.name });
     room.game.removePlayer(id);
   }
   settle(room);
 }
 
-function addPlayer(room, { name, bot = false, ws = null }) {
+function addPlayer(room, { name, avatar, bot = false, ws = null }) {
   const player = {
     id: newId(), token: bot ? null : crypto.randomBytes(18).toString('base64url'),
-    name: uniqueName(room, name), bot, ws: null, score: 0, awayTimer: null, hostTimer: null,
+    name: uniqueName(room, name), avatar, bot, uid: null, ws: null, score: 0, awayTimer: null, hostTimer: null,
   };
   room.players.push(player);
   if (ws) seat(room, player, ws);
@@ -235,6 +250,8 @@ function seat(room, player, ws) {
   clearTimeout(room.emptyTimer);
   player.ws = ws;
   ws.seat = { room, player };
+  if (ws.user) player.uid = ws.user.id;
+  social.changed(ws);
   send(ws, { t: 'joined', code: room.code, id: player.id, token: player.token });
   send(ws, { t: 'chat', all: true, messages: room.chat });
 }
@@ -269,19 +286,20 @@ const outside = {
     if (rooms.size >= MAX_ROOMS) stop('The server is full right now. Try again in a few minutes.');
     const room = {
       code: newCode(), phase: 'lobby', host: null, players: [], game: null, results: null, round: 0,
-      settings: { target: 0, single: true }, // single: one card per turn
+      settings: { target: 0, single: true, hand: HAND_SIZE }, // single: one card per turn
       chat: [], timer: null, deadline: null, turnMs: 0, turnKey: null, emptyTimer: null,
     };
     rooms.set(room.code, room);
-    room.host = addPlayer(room, { name: cleanName(m.name), ws }).id;
+    room.host = addPlayer(room, { name: cleanName(m.name), avatar: cleanAvatar(m.avatar), ws }).id;
     broadcast(room);
   },
   join(ws, m) {
     const room = rooms.get(String(m.code ?? '').trim().toUpperCase());
     if (!room) stop('No room has that code. Check it with whoever invited you.');
-    if (room.phase === 'playing') stop('A round is being played. Join when it ends.');
     if (room.players.length >= MAX_PLAYERS) stop(`That room is full (${MAX_PLAYERS} players).`);
-    addPlayer(room, { name: cleanName(m.name), ws });
+    const player = addPlayer(room, { name: cleanName(m.name), avatar: cleanAvatar(m.avatar), ws });
+    // Mid-round joiners watch, and are dealt in when the next round starts.
+    if (room.phase === 'playing') room.game.log({ t: 'joined', name: player.name });
     broadcast(room);
   },
   resume(ws, m) {
@@ -298,7 +316,9 @@ const hostOnly = {
     if (room.phase === 'playing') stop('Wait for the round to end.');
     if (room.players.length >= MAX_PLAYERS) stop(`A room holds ${MAX_PLAYERS} players.`);
     const used = new Set(room.players.map((p) => p.name));
-    addPlayer(room, { name: BOT_NAMES.find((n) => !used.has(n)) || 'Robo', bot: true });
+    const worn = new Set(room.players.map((p) => p.avatar));
+    const free = [0, 1, 2, 3].map((i) => BOT_AVATAR + i).find((n) => !worn.has(n));
+    addPlayer(room, { name: BOT_NAMES.find((n) => !used.has(n)) || 'Robo', avatar: free ?? BOT_AVATAR, bot: true });
   },
   kick(room, m) {
     if (room.phase === 'playing') stop('Wait for the round to end.');
@@ -310,6 +330,7 @@ const hostOnly = {
   settings(room, m) {
     if (room.phase !== 'lobby') stop('Settings can only change in the lobby.');
     if (TARGETS.includes(m.target)) room.settings.target = m.target;
+    if (Number.isInteger(m.hand) && m.hand >= MIN_HAND && m.hand <= MAX_HAND) room.settings.hand = m.hand;
     if (typeof m.single === 'boolean') room.settings.single = m.single;
   },
   start(room) {
@@ -345,10 +366,22 @@ function chat(room, player, ws, m) {
   if (!text) return;
   if (Date.now() - (ws.lastChat || 0) < 500) stop('Slow down a little.');
   ws.lastChat = Date.now();
-  const message = { from: player.id, name: player.name, text };
+  const message = { from: player.id, name: player.name, avatar: player.avatar, text };
   room.chat.push(message);
   if (room.chat.length > CHAT_KEEP) room.chat.shift();
   for (const p of humans(room)) send(p.ws, { t: 'chat', messages: [message] });
+}
+
+// Quick jokes: an emoji thrown at someone, or a ready-made line. Only numbers
+// are sent, so nobody can slip in their own text.
+function tease(room, player, ws, m) {
+  const pick = (n, max) => (Number.isInteger(n) && n >= 0 && n < max ? n : null);
+  const emoji = pick(m.emoji, TEASE_EMOJI), line = pick(m.line, TEASE_LINES);
+  if ((emoji === null) === (line === null)) return;
+  if (Date.now() - (ws.lastTease || 0) < 1200) stop('One at a time!');
+  ws.lastTease = Date.now();
+  const to = room.players.some((p) => p.id === m.to && p !== player) ? m.to : null;
+  for (const p of humans(room)) send(p.ws, { t: 'tease', from: player.id, to, emoji, line });
 }
 
 const has = (table, key) => Object.prototype.hasOwnProperty.call(table, key);
@@ -365,6 +398,19 @@ function onMessage(ws, raw) {
   try { m = JSON.parse(raw); } catch { return; }
   if (!m || typeof m !== 'object' || typeof m.t !== 'string') return;
   if (m.t === 'ping') { send(ws, { t: 'pong' }); return; }
+  if (m.t === 'away') { setAway(ws, m.on === true); return; }
+  if (m.t === 'profile' && ws.seat && m.avatar !== undefined) {
+    ws.seat.player.avatar = cleanAvatar(m.avatar);
+    broadcast(ws.seat.room);
+    if (!ws.user) return;
+  }
+  if (social.handles(m.t)) {
+    try { social.handle(ws, m); } catch (err) {
+      if (!(err instanceof RuleError)) console.error(err);
+      send(ws, { t: 'error', soft: true, msg: err instanceof RuleError ? err.message : 'That did not work. Try again.' });
+    }
+    return;
+  }
 
   try {
     if (!ws.seat) {
@@ -372,8 +418,9 @@ function onMessage(ws, raw) {
       return;
     }
     const { room, player } = ws.seat;
-    if (m.t === 'leave') { removePlayer(room, player.id); return; }
+    if (m.t === 'leave') { removePlayer(room, player.id); social.changed(ws); return; }
     if (m.t === 'chat') { chat(room, player, ws, m); return; }
+    if (m.t === 'tease') { tease(room, player, ws, m); return; }
     if (has(hostOnly, m.t)) {
       if (room.host !== player.id) stop('Only the host can do that.');
       hostOnly[m.t](room, m);
@@ -389,15 +436,34 @@ function onMessage(ws, raw) {
   }
 }
 
-const wss = new WebSocketServer({ server, maxPayload: 2048 });
+function setAway(ws, on) {
+  if (ws.away === on) return;
+  ws.away = on;
+  social.changed(ws);
+  if (ws.seat) broadcast(ws.seat.room);
+}
+
+// A profile finished loading or changed: link it to the seat this person is in.
+function onIdentity(ws) {
+  if (!ws.seat) return;
+  const { room, player } = ws.seat;
+  player.uid = ws.user.id;
+  broadcast(room);
+}
+
+const social = createSocial({ send, cleanName, cleanAvatar, onIdentity });
+
+const wss = new WebSocketServer({ server, maxPayload: 16 * 1024 });
 wss.on('connection', (ws) => {
   ws.seat = null;
+  ws.user = null;
+  ws.away = false;
   ws.alive = true;
   ws.credit = 30;
   ws.lastMsg = Date.now();
   ws.on('pong', () => { ws.alive = true; });
   ws.on('message', (raw) => { ws.alive = true; onMessage(ws, raw); });
-  ws.on('close', () => onDisconnect(ws));
+  ws.on('close', () => { onDisconnect(ws); social.detach(ws); });
   ws.on('error', () => ws.terminate());
 });
 

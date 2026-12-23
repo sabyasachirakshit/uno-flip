@@ -52,6 +52,22 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
 .btn:disabled { opacity: .45; }
 .btn:active:not(:disabled) { transform: translateY(1px); }
 
+/* ---------- avatars ---------- */
+.av {
+  --s: 40px; position: relative; flex: none; width: var(--s); height: var(--s); border-radius: 50%; display: grid; place-items: center;
+  background: var(--bg); font: calc(var(--s) * .6)/1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; box-shadow: 0 0 0 2px #fff;
+}
+.faces { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px 6px; justify-items: center; padding: 6px 0; }
+.faces button { border-radius: 50%; }
+.faces .av { --s: 52px; }
+.dot { position: absolute; left: -2px; bottom: -1px; width: 13px; height: 13px; border-radius: 50%; background: #8a94a0; box-shadow: 0 0 0 2px #fff; }
+.dot.online { background: #1fa855; } .dot.away { background: #f5a300; }
+.seat .dot { left: auto; right: -3px; top: -2px; bottom: auto; }
+.faces [aria-pressed="true"] .av { box-shadow: 0 0 0 3px var(--paper), 0 0 0 8px var(--ink); }
+.namerow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: end; }
+#face { display: grid; justify-items: center; font-size: 13px; font-weight: 600; border-radius: 14px; }
+#face .av { --s: 56px; }
+
 /* ---------- home ---------- */
 #home { overflow-y: auto; }
 .horizon { position: relative; flex: 1 0 250px; overflow: hidden; display: flex; align-items: flex-end; }
@@ -79,13 +95,15 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
 #lobby { overflow-y: auto; padding-inline: 20px; gap: 18px; padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
 .codebox { position: relative; padding-top: 22px; display: grid; gap: 10px; justify-items: center; text-align: center; }
 .codebox .chatbtn { position: absolute; right: -6px; top: 12px; }
+.codebox .btn { padding: 0 16px; white-space: nowrap; }
 .codebox .big { font-size: clamp(44px, 15vw, 68px); letter-spacing: .06em; }
 .people { list-style: none; padding: 0; background: var(--paper); border-radius: 18px; }
 .people li { display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 4px 8px 4px 16px; }
 .people li + li { border-top: 1px solid var(--sky); }
 .people .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .people .tag { color: var(--soft); font-size: 14px; }
-.people button { min-height: 44px; padding: 0 12px; color: var(--soft); text-decoration: underline; font-size: 14px; }
+.people button { min-height: 44px; padding: 0 10px; color: var(--soft); text-decoration: underline; font-size: 14px; }
+.people .face { padding: 0; text-decoration: none; }
 .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .opts .full { grid-column: 1 / -1; }
 .opts label { display: grid; gap: 6px; font-weight: 600; font-size: 15px; }
@@ -109,12 +127,15 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
 .seat.left { grid-area: left; } .seat.right { grid-area: right; }
 .seat.left, .seat.right { width: 74px; justify-content: center; }
 .seat .who {
-  display: flex; align-items: center; justify-content: center; gap: 7px; max-width: 100%; padding: 5px 11px;
-  background: var(--paper); border-radius: 12px; font-size: 14px; font-weight: 700; line-height: 1.2;
+  display: flex; align-items: center; justify-content: center; gap: 12px; max-width: 100%; padding: 4px 14px 4px 5px;
+  background: var(--paper); border-radius: 26px; font-size: 15px; font-weight: 700; line-height: 1.2; transition: background-color .25s, color .25s;
 }
-.seat.left .who, .seat.right .who { flex-direction: column; gap: 2px; width: 100%; padding: 6px 5px; font-size: 13px; }
-.seat .nm { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.seat .n { font: 400 19px/1 "Dela", system-ui; }
+.seat.left .who, .seat.right .who { flex-direction: column; gap: 7px; width: 100%; padding: 6px 4px; border-radius: 16px; font-size: 13px; }
+.seat .nm { position: relative; z-index: 1; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seat .n {
+  position: absolute; right: -9px; bottom: -4px; min-width: 25px; height: 23px; padding: 0 5px; border-radius: 12px; display: grid; place-items: center;
+  background: var(--ink); color: var(--sky); box-shadow: 0 0 0 2px var(--paper); font: 400 14px/1 "Dela", system-ui;
+}
 /* Their cards squeeze together as the hand grows, so any number fits. */
 .fanned { display: flex; min-height: 0; max-width: 100%; }
 .fanned i { position: relative; flex: 0 1 21px; min-width: 0; min-height: 0; }
@@ -125,7 +146,15 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
 .right .fanned { flex-direction: column-reverse; padding-top: 13px; }
 .left .card { transform-origin: 0 0; transform: translateX(calc(var(--cw) * 1.46)) rotate(90deg); }
 .right .card { bottom: 0; transform-origin: 0 100%; transform: translateX(calc(var(--cw) * 1.46)) rotate(-90deg); }
-.seat.now .who { background: var(--ink); color: var(--sky); }
+/* Whose turn it is: a glowing avatar and name, while everyone else stays quiet. */
+.seat.now .who { background: var(--glow); color: var(--glow-ink); animation: spotbox 1.2s ease-in-out infinite; }
+.seat.now { position: relative; z-index: 2; }
+.seat.now .n { box-shadow: 0 0 0 2px var(--glow); }
+.av.on { box-shadow: 0 0 0 3px #fff, 0 0 0 7px var(--glow); animation: spot 1.2s ease-in-out infinite; }
+.seat.now .av.on { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--ink); animation-name: spotseat; }
+@keyframes spot { 50% { box-shadow: 0 0 0 3px #fff, 0 0 0 7px var(--glow), 0 0 22px 12px var(--glow); transform: scale(1.08); } }
+@keyframes spotseat { 50% { transform: scale(1.09); } }
+@keyframes spotbox { 0%, 100% { box-shadow: 0 0 0 3px var(--ink), 0 0 10px 4px var(--glow); } 50% { box-shadow: 0 0 0 3px var(--ink), 0 0 24px 14px var(--glow); } }
 .seat.away .nm { opacity: .55; text-decoration: line-through; }
 
 #mid { grid-area: mid; min-width: 0; min-height: 0; position: relative; display: grid; place-items: center; overflow: hidden; }
@@ -165,13 +194,16 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
 #ticker { min-height: 22px; text-align: center; font-size: 14px; color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .shelf { background: var(--land); color: var(--land-ink); padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); transition: background-color .6s; }
-#status { padding: 0 16px 6px; font-weight: 700; font-size: 17px; text-align: center; min-height: 30px; }
+.turnrow { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 8px; padding: 4px 14px 0; }
+#status { padding: 0; font-weight: 700; font-size: 17px; text-align: center; min-height: 30px; }
 #hand { overflow-x: auto; overflow-y: hidden; padding: 22px 16px 12px; scrollbar-width: none; }
 #hand::-webkit-scrollbar { display: none; }
 .hrow { display: flex; width: max-content; min-width: 100%; justify-content: center; }
 .hrow + .hrow { margin-top: 18px; }
 .hrow .card + .card { margin-left: calc(var(--step) - var(--cw)); }
 #hand.mine .card:not(.ok):not(.risky) { filter: brightness(.45) saturate(.6); }
+#hand.waiting .card { filter: brightness(.42) saturate(.55); }
+#hand .card { transition: filter .3s; }
 #hand .card.ok { transform: translateY(-12px); box-shadow: 0 0 0 2px #fff, 0 0 0 6px var(--glow); animation: invite 1.3s ease-in-out infinite; }
 #hand .card.risky { transform: translateY(-5px); }
 @keyframes invite { 50% { box-shadow: 0 0 0 2px #fff, 0 0 0 6px var(--glow), 0 0 20px 8px var(--glow); } }
@@ -239,7 +271,50 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
   position: fixed; z-index: 9; left: 0; right: 0; top: 40%; pointer-events: none; padding: 14px 12px 16px; text-align: center;
   background: var(--glow); color: var(--glow-ink); border-block: 4px solid var(--glow-ink); font-weight: 700;
 }
-#shout b { display: block; font: 400 clamp(34px, 11vw, 48px)/1.3 "Dela", system-ui; }
+#shout b { display: block; font: 400 clamp(28px, 8.6vw, 46px)/1.3 "Dela", system-ui; }
+
+/* ---------- friends, profile, invites, teasing ---------- */
+.links { display: flex; justify-content: space-around; }
+.fbadge { display: inline-grid; place-items: center; min-width: 21px; height: 21px; margin-left: 6px; padding: 0 5px; border-radius: 11px; background: #d3222f; color: #fff; font: 700 13px/1 system-ui, sans-serif; vertical-align: 2px; }
+.linkish .fbadge { text-decoration: none; }
+.who-card { display: flex; align-items: center; gap: 16px; }
+.who-card .av { --s: 68px; } .who-card .dot { width: 18px; height: 18px; left: 2px; bottom: 1px; }
+.who-card b { display: block; font: 400 22px/1.2 "Dela", system-ui; overflow-wrap: anywhere; }
+.codeline { display: flex; align-items: center; gap: 12px; background: var(--sky); border-radius: 14px; padding: 10px 10px 10px 16px; }
+.codeline span { flex: 1; min-width: 0; } .codeline b { display: block; font-size: 21px; letter-spacing: .08em; overflow-wrap: anywhere; }
+.sheet .codeline .btn { background: var(--paper); min-height: 44px; }
+.addrow { display: flex; gap: 8px; }
+.addrow input { flex: 1; min-width: 0; height: 50px; border: 2px solid var(--line); border-radius: 14px; padding: 0 14px; font-size: 16px; background: transparent; color: var(--ink); }
+.addrow input::placeholder { color: var(--soft); }
+#friendlist { display: grid; gap: 4px; }
+.friend { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.friend .nm { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.friend small { display: block; color: var(--soft); font-size: 13px; font-weight: 400; white-space: normal; }
+.friend .do { display: flex; gap: 6px; }
+.friend .do button { min-height: 44px; padding: 0 13px; border-radius: 12px; background: var(--sky); font-weight: 700; font-size: 14px; }
+.friend .do .go { background: var(--glow); color: var(--glow-ink); }
+.friend .do .drop { background: none; color: var(--soft); padding: 0 6px; text-decoration: underline; font-weight: 400; }
+#invite {
+  position: fixed; z-index: 14; left: 50%; top: calc(12px + env(safe-area-inset-top)); translate: -50% 0; width: min(94vw, 420px); padding: 16px; border-radius: 20px;
+  background: var(--paper); color: var(--ink); box-shadow: 0 0 0 4px var(--glow), 0 18px 50px #000a; display: grid; gap: 12px; text-align: left;
+}
+#invite .btn { background: var(--sky); } #invite .btn.main { background: var(--glow); }
+.emo { font: 26px/1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
+.targets { display: flex; flex-wrap: wrap; gap: 8px; }
+.targets button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 14px 4px 6px; border-radius: 22px; background: var(--sky); font-weight: 700; }
+.targets button:first-child { padding-left: 14px; } .targets .av { --s: 32px; }
+.targets [aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.emojis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.emojis button { height: 52px; border-radius: 14px; background: var(--sky); font: 28px/1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
+.lines { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.lines button { min-height: 50px; padding: 8px 12px; border-radius: 14px; background: var(--sky); font-weight: 600; font-size: 15px; line-height: 1.25; text-align: left; }
+.thrown { position: fixed; z-index: 9; left: 0; top: 0; pointer-events: none; font: 44px/1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
+.speech {
+  position: fixed; z-index: 9; pointer-events: none; width: max-content; max-width: 220px; padding: 10px 14px; border-radius: 18px; background: #fff; color: #12304a;
+  font-weight: 700; line-height: 1.25; text-align: center; box-shadow: 0 0 0 3px #12304a, 0 8px 20px #0006;
+}
+.speech small { display: block; font-size: 12px; font-weight: 600; color: #3d5b73; }
+.msg time { display: block; font-size: 11px; opacity: .75; margin-top: 2px; }
 
 /* ---------- chat ---------- */
 .chatbtn { position: relative; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: var(--paper); color: var(--ink); }
@@ -258,6 +333,9 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
 #chatturn:empty + #chatclose { margin-left: auto; }
 #chatlog { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 8px 16px; display: flex; flex-direction: column; gap: 8px; }
 #chatlog .none { margin: auto; color: var(--soft); text-align: center; }
+.line { display: flex; gap: 10px; align-items: flex-start; max-width: 88%; align-self: flex-start; }
+.line .av { --s: 34px; margin-top: 2px; }
+.line .msg { max-width: none; }
 .msg { max-width: 82%; align-self: flex-start; background: var(--sky); border-radius: 4px 16px 16px 16px; padding: 8px 13px; overflow-wrap: anywhere; }
 .msg b { display: block; font-size: 13px; color: var(--soft); }
 .msg.mine { align-self: flex-end; background: var(--glow); color: var(--glow-ink); border-radius: 16px 4px 16px 16px; }
@@ -272,11 +350,13 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
   border-radius: 22px 22px 0 0; padding: 24px 20px calc(20px + env(safe-area-inset-bottom)); display: grid; gap: 14px;
 }
 .sheet:focus { outline: 0; }
+.sheet { grid-template-columns: minmax(0, 1fr); }
 .sheet h2 { font-size: 24px; }
 .sheet h3 { font-size: 16px; margin-top: 4px; }
 .sheet .btn { background: var(--sky); }
 .sheet .btn.main { background: var(--glow); }
 .sheet .btn.quiet { background: transparent; }
+.sheet p.note { margin: 6px 0; }
 .held { display: flex; gap: 10px; overflow-x: auto; padding: 3px; --cw: 50px; }
 .odds { padding-left: 20px; display: grid; gap: 6px; }
 .swatches { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 6px; }
@@ -294,6 +374,8 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
 .score td, .score th { padding: 9px 4px; border-bottom: 1px solid var(--line); text-align: left; }
 .score td:not(:first-child), .score th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
 .score .win { font-weight: 800; }
+.score .p { display: flex; align-items: center; gap: 10px; }
+.score .av { --s: 30px; }
 #toast {
   position: fixed; left: 50%; top: calc(58px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 20; width: max-content; max-width: 88vw;
   background: var(--ink); color: var(--sky); padding: 11px 18px; border-radius: 14px; font-weight: 700; text-align: center; pointer-events: none;
@@ -302,7 +384,7 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
 #lobby:not([hidden]) ~ #toast, #table:not([hidden]) ~ #toast { top: calc(4px + env(safe-area-inset-top)); padding-block: 9px; }
 #net { position: fixed; inset: 0 0 auto; z-index: 30; background: #a3271f; color: #fff; text-align: center; font-weight: 600; padding: calc(8px + env(safe-area-inset-top)) 16px 8px; }
 
-@media (max-height: 640px) { :root { --cw: 58px; } .seat { --cw: 28px; } }
+@media (max-height: 640px) { :root { --cw: 58px; } .seat .av { --s: 34px; } .seat { --cw: 28px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
 </style>
 </head>
@@ -320,13 +402,16 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
 <main id="home" class="screen">
   <div class="horizon"><div class="sun"></div><h1>Duskturn</h1></div>
   <div class="dock">
-    <label>Your name<input id="name" maxlength="14" autocomplete="nickname" placeholder="What friends call you"></label>
+    <div class="namerow">
+      <button id="face" aria-label="Change your avatar"></button>
+      <label>Your name<input id="name" maxlength="14" autocomplete="nickname" placeholder="What friends call you"></label>
+    </div>
     <button class="btn main" id="create">Create a room</button>
     <div class="joinrow">
       <label>Room code<input id="code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE"></label>
       <button class="btn" id="join" style="height:52px;color:#12304a;background:#fff">Join room</button>
     </div>
-    <button class="linkish" data-rules>How to play</button>
+    <div class="links"><button class="linkish" data-rules>How to play</button><button class="linkish" data-friends>Friends<span class="fbadge" hidden></span></button><button class="linkish" id="openprofile">My profile</button></div>
   </div>
 </main>
 
@@ -335,12 +420,13 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
     <button class="chatbtn" data-chat aria-label="Open room chat"><svg aria-hidden="true"><use href="#k-chat"/></svg><span class="badge" hidden></span></button>
     <p>Room code</p>
     <p class="big" id="lcode"></p>
-    <button class="btn main" id="share">Invite friends</button>
+    <div class="row"><button class="btn main" id="share">Share link</button><button class="btn" data-friends>Invite friend<span class="fbadge" hidden></span></button></div>
   </div>
   <ul class="people" id="people"></ul>
   <button class="btn quiet" id="addbot">Add a robot player</button>
   <div class="opts">
-    <label class="full">Play to<select id="target"><option value="0">One round</option><option value="200">200 points</option><option value="500">500 points</option></select></label>
+    <label>Starting cards<select id="handsize"><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option></select></label>
+    <label>Play to<select id="target"><option value="0">One round</option><option value="200">200 points</option><option value="500">500 points</option></select></label>
     <label class="full">1 card per turn<select id="single"><option value="on">On</option><option value="off">Off, play all matching numbers or +4s</option></select></label>
   </div>
   <div class="push">
@@ -351,7 +437,7 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
 </main>
 
 <main id="table" class="screen" hidden>
-  <div class="bar"><span id="nextup"></span><button id="menu">Menu</button></div>
+  <div class="bar"><span id="nextup"></span><button id="menu">Menu<span class="fbadge" hidden></span></button></div>
   <div id="board">
   <div id="seats"></div>
   <div id="mid">
@@ -360,9 +446,9 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
     <p id="choosing" role="status" hidden></p>
   </div>
   </div>
-  <div class="under"><span></span><div id="ticker"></div><button class="chatbtn" data-chat aria-label="Open room chat"><svg aria-hidden="true"><use href="#k-chat"/></svg><span class="badge" hidden></span></button></div>
+  <div class="under"><button class="chatbtn" id="teasebtn" aria-label="Tease the others"><span class="emo" aria-hidden="true">😜</span></button><div id="ticker"></div><button class="chatbtn" data-chat aria-label="Open room chat"><svg aria-hidden="true"><use href="#k-chat"/></svg><span class="badge" hidden></span></button></div>
   <div class="shelf">
-    <p id="status" aria-live="polite"></p>
+    <div class="turnrow"><span id="myface"></span><p id="status" aria-live="polite"></p><span></span></div>
     <div id="hand"></div>
     <div class="acts"><button class="btn quiet" id="last">Last card!</button><button class="btn main" id="draw">Draw a card</button></div>
   </div>
@@ -371,11 +457,12 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
 <div id="veil" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true" tabindex="-1"></div></div>
 <div id="chat" hidden>
   <section class="chatbox" role="dialog" aria-modal="true" aria-label="Room chat">
-    <header><h2>Room chat</h2><span id="chatturn"></span><button id="chatclose">Close</button></header>
+    <header><h2 id="chattitle">Room chat</h2><span id="chatturn"></span><button id="chatclose">Close</button></header>
     <div id="chatlog" aria-live="polite"></div>
     <form id="chatform"><input id="chattext" maxlength="200" autocomplete="off" aria-label="Message" placeholder="Message the room" enterkeyhint="send"><button class="btn main">Send</button></form>
   </section>
 </div>
+<div id="invite" role="dialog" aria-label="Invite" hidden></div>
 <div id="shout" role="status" hidden></div>
 <div id="toast" role="status" hidden></div>
 <div id="net" role="status" hidden></div>
@@ -443,6 +530,25 @@ function cardEl(face, side, tag = 'div') {
 
 const backEl = () => el('div', { class: 'card back', 'aria-hidden': 'true' }, el('b', {}, 'Dusk'), el('b', {}, 'turn'));
 
+// ---------- avatars ----------
+const FACES = [['🦊', '#ffd9b8'], ['🐼', '#cfe3d4'], ['🦁', '#ffe39a'], ['🐸', '#cdeeb0'], ['🐯', '#ffd08a'], ['🐨', '#d5dcea'], ['🐵', '#f1d3b8'], ['🐧', '#bfe0f5'],
+  ['🦄', '#f3cdf0'], ['🐙', '#ffc2cf'], ['🦉', '#e2d2bd'], ['🐰', '#fbdbe6'], ['🐲', '#b9ead0'], ['👻', '#cfc8f2'], ['👽', '#bfe8dd'], ['😎', '#ffeaa3'],
+  ['👨🏻', '#a9d3f5'], ['👨🏼', '#b7e3c0'], ['👨🏽', '#ffe08a'], ['👨🏾', '#ffc9a8'], ['👨🏿', '#d6cbf7'],
+  ['👩🏻', '#f7c4d4'], ['👩🏼', '#a8e0dc'], ['👩🏽', '#d9e8a0'], ['👩🏾', '#ffd59e'], ['👩🏿', '#c3dcff'], ['🐣', '#fff0b3']];
+const ROBOTS = ['#c5d3e0', '#f6c9c0', '#cfe8b8', '#dccbf5']; // robot players use 100 and up
+const PICKABLE = FACES.length;
+const FACE_GROUPS = [['People', [16, 17, 18, 19, 20, 21, 22, 23, 24, 25]], ['Animals and friends', [26, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]]];
+function avatarEl(n, cls = '', ...kids) {
+  const [face, color] = n >= 100 ? ['🤖', ROBOTS[n % ROBOTS.length]] : FACES[n] || FACES[0];
+  const node = el('span', { class: `av ${cls}`, 'aria-hidden': 'true' }, face, ...kids);
+  node.style.setProperty('--bg', color);
+  return node;
+}
+const STATUS = { online: 'Online', away: 'Away', offline: 'Offline' };
+const dot = (status) => el('i', { class: `dot ${status || 'offline'}`, title: STATUS[status] || 'Offline' });
+let myAvatar = parseInt(store.get('dt-avatar'), 10);
+if (!(myAvatar >= 0 && myAvatar < PICKABLE)) { myAvatar = Math.floor(Math.random() * PICKABLE); store.set('dt-avatar', String(myAvatar)); }
+
 // ---------- connection ----------
 let ws = null, tries = 0, retry = null, queued = null, state = null;
 let session = null;
@@ -459,6 +565,8 @@ function connect() {
   ws = sock;
   sock.onopen = () => {
     tries = 0; net('');
+    if (document.hidden) raw({ t: 'away', on: true });
+    identify();
     if (session) raw({ t: 'resume', code: session.code, token: session.token });
     else if (queued) raw(queued);
     queued = null;
@@ -478,31 +586,38 @@ function say(t, extra) {
 }
 function enter(msg) {
   session = null;
-  if (ws && ws.readyState === 1) return raw(msg);
+  if (ws && ws.readyState === 1) { identify(); return raw(msg); }
   queued = msg; net('Connecting…'); connect();
 }
 function net(msg) { $('net').textContent = msg; $('net').hidden = !msg; }
 setInterval(() => { if (ws && ws.readyState === 1) raw({ t: 'ping' }); }, 25000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { connect(); keepAwake(); } });
+document.addEventListener('visibilitychange', () => {
+  if (ws && ws.readyState === 1) raw({ t: 'away', on: document.hidden });
+  if (!document.hidden) { connect(); keepAwake(); } });
 
 function receive(m) {
   if (m.t === 'joined') {
-    session = { code: m.code, token: m.token }; myId = m.id;
+    if (sheetName) closeSheet();
+    session = { code: m.code, token: m.token }; myId = m.id; sent = null; answering = false;
     store.set('dt-session', JSON.stringify(session));
     try { history.replaceState(null, '', `?room=${m.code}`); } catch { /* file preview */ }
   } else if (m.t === 'state') {
     m.at = performance.now(); queue.push(m); pump();
   } else if (m.t === 'chat') {
     receiveChat(m);
+  } else if (SOCIAL[m.t]) {
+    SOCIAL[m.t](m);
   } else if (m.t === 'error') {
     toast(m.msg);
+    if (!m.soft && (sent || answering)) { sent = null; answering = false; render(state); }
   } else if (m.t === 'gone') {
     goHome(); toast(m.msg);
   }
 }
 function goHome() {
+  sent = null;
   queue.length = 0; epoch++; lastPlay = null;
-  chatLog = []; unread = 0; closeChat();
+  chatLog = []; unread = 0; if (!chatWith) closeChat();
   session = null; state = null; store.set('dt-session', null);
   try { history.replaceState(null, '', location.pathname); } catch { /* file preview */ }
   document.body.classList.remove('dark'); closeSheet(); show('home');
@@ -531,6 +646,8 @@ async function pump() {
       if (e.t === 'flip') lastPlay = null; // a different card is on top now
     }
     if (!state || m.round !== state.round) lastPlay = null;
+    // Unlock the hand once this player's own move has come back, not on other news.
+    if (!live || m.phase !== state.phase || m.game.turn !== state.game.turn || m.game.hand.length !== state.game.hand.length) sent = null;
     const before = state; state = m;
     try { render(before); } catch (err) { console.error(err); }
   }
@@ -574,7 +691,7 @@ let shoutTimer;
 function shout(big, small, ms = 1300) {
   $('shout').replaceChildren(el('b', {}, big), small); $('shout').hidden = false;
   clearTimeout(shoutTimer); shoutTimer = setTimeout(() => { $('shout').hidden = true; }, ms);
-  if (!calm.matches) $('shout').animate([{ transform: 'translateX(-100%)' }, { transform: 'none', offset: 0.2 }, { transform: 'none', offset: 0.8 }, { transform: 'translateX(100%)' }], { duration: ms, easing: 'ease-in-out', fill: 'both' });
+  if (!calm.matches) $('shout').animate([{ transform: 'translateX(-100%)', easing: 'ease-out' }, { transform: 'none', offset: 170 / ms }, { transform: 'none', offset: 1 - 170 / ms, easing: 'ease-in' }, { transform: 'translateX(100%)' }], { duration: ms, fill: 'both' });
 }
 
 // Show what just happened, one step at a time, on the table as it was before.
@@ -582,7 +699,16 @@ async function playOut(m) {
   const { side } = state.game;
   for (const e of m.events) {
     if (e.t === 'last') { shout('Last card!', who(e.who)); await wait(calm.matches ? 0 : 950); if (!state) return; }
-    if (e.t === 'challenge') { shout(e.caught ? 'Caught!' : 'Fair play!', describe(e)); await wait(calm.matches ? 0 : 1250); if (!state) return; }
+    if (e.t === 'challenge') {
+      const { n } = m.events.find((x) => x.t === 'penalty') || { n: 4 };
+      const by = nameOf(e.by), asker = nameOf(e.who), none = pileWords(e.from).none;
+      const [big, small] = e.who === state.you
+        ? (e.caught ? ['You were right!', `${by} still had a card that matched, so ${by} takes ${cards(n)}.`] : ['Not a bluff!', `${by} had ${none}, so you take ${cards(n)}.`])
+        : e.by === state.you
+          ? (e.caught ? ['You got caught!', `You still had a card that matched, so you take ${cards(n)}.`] : ['Fair play!', `${asker} challenged you and takes ${cards(n)}.`])
+          : (e.caught ? ['Caught!', `${by} was bluffing and takes ${cards(n)}.`] : ['Fair play!', `${by} had ${none}. ${asker} takes ${cards(n)}.`]);
+      shout(big, small, 2100); await wait(calm.matches ? 0 : 1800); if (!state) return;
+    }
     if (e.t === 'forgot') {
       shout('Penalty: +2', e.who === state.you ? 'You didn’t say “Last card!” before playing.' : `${nameOf(e.who)} didn’t say “Last card!”`, 2300);
       await wait(calm.matches ? 0 : 1900); if (!state) return;
@@ -670,6 +796,8 @@ function openRules() {
     p('A +4 is only fair when none of your other cards match the pile by color, number or symbol. Wilds don’t count. If someone plays one on you and you think they still have a match, challenge them. If you’re right, they take the 4 cards. If you’re wrong, you take 6. No other card can be challenged.'),
     el('h3', {}, 'More than one card per turn'),
     p('The host can turn “1 card per turn” off. Then, after you play a number, you can add your other cards with the same number, and the last one sets the color. You can add +4s together too, and each one adds 4 cards. Tap Done when you’re finished.'),
+    el('h3', {}, 'Teasing and friends'),
+    p('Tap 😜 to throw an emoji or a cheeky line at someone. Tap a player’s avatar to add them as a friend. You can chat with friends and invite them to your room from the menu.'),
     el('h3', {}, 'Points'),
     p('The round winner scores every card left in other hands. Numbers count their value, action cards 10 to 30, and wilds 40 to 60.'),
     btn('Close', () => { closeSheet(); render(state); }, 'main'));
@@ -685,13 +813,15 @@ document.querySelectorAll('[data-leave]').forEach((b) => b.addEventListener('cli
 // ---------- chat ----------
 // Messages come only from the room you are in, and are gone when it closes.
 let chatLog = [], unread = 0, myId = null;
+let chatWith = null; // a friend's id, or null for the room
 const chatOpen = () => !$('chat').hidden;
+const roomChatOpen = () => chatOpen() && !chatWith;
 
 function receiveChat(m) {
   if (m.all) { chatLog = m.messages; unread = 0; } else {
     chatLog = [...chatLog, ...m.messages].slice(-50);
     const others = m.messages.filter((x) => x.from !== myId);
-    if (!chatOpen() && others.length) {
+    if (!roomChatOpen() && others.length) {
       unread += others.length;
       const { name, text } = others[others.length - 1];
       toast(`${name}: ${text.length > 60 ? `${text.slice(0, 60)}…` : text}`);
@@ -704,13 +834,18 @@ function drawChat() {
   document.querySelectorAll('[data-chat]').forEach((b) => b.setAttribute('aria-label', unread ? `Open room chat, ${unread} new` : 'Open room chat'));
   if (!chatOpen()) return;
   const log = $('chatlog');
+  if (chatWith) { drawDm(log); return; }
+  $('chattitle').textContent = 'Room chat'; $('chattext').placeholder = 'Message the room';
   log.replaceChildren(...(chatLog.length ? chatLog.map((x) => (x.from === myId
-    ? el('div', { class: 'msg mine' }, x.text) : el('div', { class: 'msg' }, el('b', {}, x.name), x.text)))
+    ? el('div', { class: 'msg mine' }, x.text) : el('div', { class: 'line' }, avatarEl(x.avatar), el('div', { class: 'msg' }, el('b', {}, x.name), x.text))))
     : [el('p', { class: 'none' }, 'No messages yet. Say hi to the room.')]));
   log.scrollTop = log.scrollHeight;
 }
-function openChat() { $('chat').hidden = false; unread = 0; fitChat(); drawChat(); $('chatclose').focus({ preventScroll: true }); }
-function closeChat() { $('chat').hidden = true; $('chattext').blur(); drawChat(); }
+function openChat(friend) {
+  chatWith = typeof friend === 'string' ? friend : null;
+  $('chat').hidden = false; if (!chatWith) unread = 0; fitChat(); drawChat(); $('chatclose').focus({ preventScroll: true });
+}
+function closeChat() { $('chat').hidden = true; chatWith = null; $('chattext').blur(); drawChat(); }
 // Keep the message box above the phone's keyboard.
 function fitChat() {
   const v = window.visualViewport;
@@ -728,10 +863,24 @@ $('chatform').addEventListener('submit', (e) => {
   const text = $('chattext').value.trim();
   if (!text) return;
   if (!ws || ws.readyState !== 1) { toast('Not connected right now. Trying again…'); return; }
-  raw({ t: 'chat', text }); $('chattext').value = '';
+  raw(chatWith ? { t: 'dm', to: chatWith, text } : { t: 'chat', text }); $('chattext').value = '';
 });
 
 // ---------- home ----------
+$('name').addEventListener('change', () => { const n = $('name').value.trim(); if (n) { store.set('dt-name', n); identify(); } });
+function drawFace() { $('face').replaceChildren(avatarEl(myAvatar), 'Change'); }
+drawFace();
+function openFaces() {
+  const choice = (i) => el('button', {
+    'aria-label': `Avatar ${FACES[i][0]}`, 'aria-pressed': String(i === myAvatar),
+    onclick: () => { setAvatar(i); if (ws && ws.readyState === 1 && (profile || state)) raw({ t: 'profile', avatar: i }); closeSheet(); render(state); },
+  }, avatarEl(i));
+  sheet('faces-sheet', el('h2', {}, 'Pick your avatar'),
+    ...FACE_GROUPS.flatMap(([title, ids]) => [el('h3', {}, title), el('div', { class: 'faces' }, ...ids.map(choice))]),
+    btn('Close', () => { closeSheet(); render(state); }, 'quiet'));
+}
+function setAvatar(i) { myAvatar = i; store.set('dt-avatar', String(i)); drawFace(); }
+$('face').onclick = openFaces;
 $('name').value = store.get('dt-name') || '';
 $('code').value = linkCode;
 function myName() {
@@ -739,13 +888,236 @@ function myName() {
   if (!n) { toast('Enter your name first.'); $('name').focus(); return null; }
   store.set('dt-name', n); return n;
 }
-$('create').onclick = () => { const name = myName(); if (name) enter({ t: 'create', name }); };
+$('create').onclick = () => { const name = myName(); if (name) enter({ t: 'create', name, avatar: myAvatar }); };
 $('join').onclick = () => {
   const code = $('code').value.trim().toUpperCase();
   if (code.length !== 5) { toast('Room codes have 5 characters.'); $('code').focus(); return; }
-  const name = myName(); if (name) enter({ t: 'join', name, code });
+  const name = myName(); if (name) enter({ t: 'join', name, code, avatar: myAvatar });
 };
 $('code').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('join').click(); });
+
+// ---------- profile ----------
+// The profile lives on the server. This secret, made on this device, opens it.
+const SECRET_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+let mySecret = store.get('dt-secret'), profile = null, circle = { friends: [], requests: [], sent: [] }, circleLoaded = false;
+if (!mySecret) {
+  mySecret = Array.from(crypto.getRandomValues(new Uint32Array(16)), (n) => SECRET_CHARS[n % SECRET_CHARS.length]).join('');
+  store.set('dt-secret', mySecret);
+}
+const readJson = (key) => { try { return JSON.parse(store.get(key)) || {}; } catch { return {}; } };
+// The server forgets everything when it restarts, so this browser keeps a copy.
+function keepBackup() {
+  if (!profile) return;
+  const face = (f) => ({ id: f.id, name: f.name, avatar: f.avatar });
+  store.set('dt-backup', JSON.stringify({
+    games: profile.games, wins: profile.wins, sent: circle.sent, requests: circle.requests.map(face),
+    friends: circle.friends.map((f) => ({ ...face(f), lastSeen: f.status === 'offline' ? f.lastSeen : Date.now() })),
+  }));
+}
+function identify() {
+  const name = store.get('dt-name') || $('name').value.trim();
+  if (!name || !ws || ws.readyState !== 1) return;
+  if (!profile || profile.on !== ws) raw({ t: 'hello', secret: mySecret, name, avatar: myAvatar, backup: readJson('dt-backup') });
+  else if (profile.name !== name || profile.avatar !== myAvatar) raw({ t: 'profile', name, avatar: myAvatar });
+}
+const when = (ms) => new Date(ms).toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+async function copy(text, done) {
+  try { await navigator.clipboard.writeText(text); toast(done); } catch { toast(text); }
+}
+function codeLine(label, code, done) {
+  return el('div', { class: 'codeline' }, el('span', {}, label, el('b', {}, code)), btn('Copy', () => copy(code, done)));
+}
+function openProfile() {
+  if (!profile) { needName(); return; }
+  const input = el('input', { placeholder: 'XXXX-XXXX-XXXX-XXXX', 'aria-label': 'Profile code from another device', autocomplete: 'off' });
+  const secret = mySecret.match(/.{4}/g).join('-');
+  const reveal = btn('Show my profile code', () => reveal.replaceWith(codeLine('Your profile code. Keep it private.', secret, 'Profile code copied.')));
+  sheet('profile', el('div', { class: 'who-card' }, avatarEl(profile.avatar, '', dot('online')), el('div', {}, el('b', {}, profile.name), `${profile.games} game${profile.games === 1 ? '' : 's'}, ${profile.wins} win${profile.wins === 1 ? '' : 's'}`)),
+    btn('Change avatar', openFaces),
+    codeLine('Your friend code. Share it.', profile.code, 'Friend code copied.'),
+    el('h3', {}, 'Use this profile on another device'),
+    el('p', {}, 'Your name, avatar, wins and friends are saved in this browser. To open them on another phone or browser, keep the game open here and enter your profile code there. Anyone with this code can use your profile.'),
+    reveal,
+    state ? null : el('h3', {}, 'Already have a profile?'),
+    state ? null : el('form', { class: 'addrow', onsubmit: (e) => { e.preventDefault(); if (input.value.trim()) say('signin', { secret: input.value }); } }, input, el('button', { class: 'btn main' }, 'Open')),
+    btn('Close', () => { closeSheet(); render(state); }, 'quiet'));
+}
+function needName() {
+  if (!store.get('dt-name')) { toast('Enter your name first.'); if (!$('home').hidden) $('name').focus(); } else { identify(); toast('Loading your profile. Try again in a moment.'); }
+}
+$('openprofile').onclick = openProfile;
+
+// ---------- friends ----------
+const isFriend = (uid) => circle.friends.some((f) => f.id === uid);
+function friendsButton() {
+  const n = news();
+  return el('button', { class: 'btn', onclick: openFriends }, 'Friends', n ? el('span', { class: 'fbadge' }, String(n)) : null);
+}
+const news = () => circle.requests.length + circle.friends.reduce((sum, f) => sum + (f.unread ? 1 : 0), 0);
+function drawNews() {
+  const n = news();
+  for (const b of document.querySelectorAll('.fbadge')) { b.hidden = !n; b.textContent = n; }
+}
+function openFriends() {
+  if (!profile) { needName(); return; }
+  const input = el('input', { placeholder: 'Friend’s code', maxLength: 12, 'aria-label': 'Friend’s code', autocomplete: 'off', autocapitalize: 'characters' });
+  sheet('friends', el('h2', {}, 'Friends'),
+    codeLine('Your friend code', profile.code, 'Friend code copied.'),
+    el('form', { class: 'addrow', onsubmit: (e) => { e.preventDefault(); if (input.value.trim()) { say('friendAdd', { code: input.value }); input.value = ''; } } }, input, el('button', { class: 'btn main' }, 'Add friend')),
+    el('div', { id: 'friendlist' }),
+    btn('Close', () => { closeSheet(); render(state); }, 'quiet'));
+  drawFriends();
+}
+function drawFriends() {
+  const box = $('friendlist');
+  if (!box) return;
+  const order = { online: 0, away: 1, offline: 2 };
+  const row = (f, sub, status, ...actions) => el('div', { class: 'friend' }, avatarEl(f.avatar, '', status ? dot(status) : ''), el('div', { class: 'nm' }, f.name, el('small', {}, sub)), el('div', { class: 'do' }, ...actions.filter(Boolean)));
+  const small = (label, onclick, cls = '') => el('button', { class: cls, onclick }, label);
+  box.replaceChildren(
+    ...circle.requests.map((f) => row(f, 'Wants to be your friend', null, small('Accept', () => say('friendAnswer', { id: f.id, ok: true }), 'go'), small('No', () => say('friendAnswer', { id: f.id, ok: false })))),
+    ...[...circle.friends].sort((a, b) => order[a.status] - order[b.status] || b.lastSeen - a.lastSeen).map((f) => {
+      const here = state && f.status !== 'offline' && state.players.some((p) => p.uid === f.id);
+      const sub = here ? 'In this room' : f.status === 'online' ? (f.inRoom ? 'Online, in a room' : 'Online') : `${f.status === 'away' ? 'Away' : 'Last seen'} ${f.status === 'away' ? '' : when(f.lastSeen)}`.trim();
+      const drop = small('Remove', () => { if (drop.dataset.sure) say('friendRemove', { id: f.id }); else { drop.dataset.sure = '1'; drop.textContent = 'Sure?'; } }, 'drop');
+      const talk = small('Chat', () => openDm(f.id)); if (f.unread) talk.append(el('span', { class: 'fbadge' }, String(f.unread)));
+      return row(f, sub, f.status, state && !here && f.status !== 'offline' ? small('Invite', () => say('invite', { to: f.id }), 'go') : null, talk, drop);
+    }),
+    ...(circle.friends.length || circle.requests.length ? [] : [el('p', { class: 'note' }, 'No friends yet. Share your code, or tap a player’s avatar in a game to add them.')]),
+    ...(circle.sent.length ? [el('p', { class: 'note' }, `${circle.sent.length} request${circle.sent.length === 1 ? '' : 's'} waiting for an answer.`)] : []));
+}
+document.querySelectorAll('[data-friends]').forEach((b) => b.addEventListener('click', openFriends));
+
+// Tapping a player's avatar.
+function openPlayer(id) {
+  const p = state && state.players.find((x) => x.id === id);
+  if (!p) return;
+  const mine = id === state.you, uid = p.uid;
+  const known = uid && isFriend(uid), asked = uid && circle.sent.includes(uid);
+  sheet('player', el('div', { class: 'who-card' }, avatarEl(p.avatar, '', dot(p.status)), el('div', {}, el('b', {}, p.name), p.bot ? 'Robot player' : known ? `Your friend. ${STATUS[p.status]}.` : STATUS[p.status])),
+    mine ? btn('Change avatar', openFaces) : null,
+    mine ? btn('My profile', openProfile) : null,
+    !mine && known ? btn('Chat', () => openDm(uid)) : null,
+    !mine && uid && !known ? el('button', { class: 'btn main', disabled: !!asked, onclick: () => { say('friendAdd', { player: id }); closeSheet(); render(state); } }, asked ? 'Friend request sent' : 'Add friend') : null,
+    !mine && !$('table').hidden ? btn('Tease', () => openTease(id)) : null,
+    btn('Close', () => { closeSheet(); render(state); }, 'quiet'));
+}
+
+// ---------- friend messages ----------
+const dms = new Map(Object.entries(readJson('dt-dms')));
+function mergeDm(id, list) {
+  const seen = new Map([...(dms.get(id) || []), ...list].map((x) => [`${x.at}|${x.from}|${x.text}`, x]));
+  dms.set(id, [...seen.values()].sort((a, b) => a.at - b.at).slice(-60));
+  store.set('dt-dms', JSON.stringify(Object.fromEntries(dms)));
+}
+function openDm(id) {
+  closeSheet(); render(state);
+  if (ws && ws.readyState === 1) raw({ t: 'dmOpen', with: id });
+  openChat(id);
+}
+function drawDm(log) {
+  const f = circle.friends.find((x) => x.id === chatWith), list = dms.get(chatWith) || [];
+  $('chattitle').textContent = f ? f.name : 'Chat'; $('chattext').placeholder = f ? `Message ${f.name}` : 'Message';
+  log.replaceChildren(...(list.length ? list.map((x) => el('div', { class: `msg${x.from === profile.id ? ' mine' : ''}` }, x.text, el('time', {}, when(x.at))))
+    : [el('p', { class: 'none' }, 'No messages yet. Say hi!')]));
+  log.scrollTop = log.scrollHeight;
+}
+
+// ---------- teasing ----------
+const EMOJI = ['😂', '😜', '🍅', '🥚', '💩', '👏', '😭', '🔥', '🐢', '😴', '🤡', '👑'];
+const LINES = ['My grandma plays faster!', 'Enjoy your new cards!', 'I smell a bluff…', 'Was that your best card?', 'Too easy!', 'Wake me up when you play.',
+  'Oops, was that your plan?', 'Keep collecting, champ!', 'Somebody’s about to cry…', 'Bye bye, first place!', 'I let you win. Almost.', 'Even the robot is laughing.'];
+let teaseTo = null;
+function openTease(to) {
+  teaseTo = typeof to === 'string' ? to : teaseTo;
+  const others = state.players.filter((p) => p.id !== state.you);
+  if (!others.some((p) => p.id === teaseTo)) teaseTo = null;
+  const pick = (id, ...kids) => el('button', { 'aria-pressed': String(teaseTo === id), onclick: () => { teaseTo = id; openTease(); } }, ...kids);
+  const go = (what) => { say('tease', { ...what, to: teaseTo }); closeSheet(); render(state); };
+  sheet('tease', el('h2', {}, 'Tease'),
+    el('div', { class: 'targets' }, pick(null, 'Everyone'), ...others.map((p) => pick(p.id, avatarEl(p.avatar), p.name))),
+    el('div', { class: 'emojis' }, ...EMOJI.map((x, i) => el('button', { 'aria-label': `Send ${x}`, onclick: () => go({ emoji: i }) }, x))),
+    el('div', { class: 'lines' }, ...LINES.map((x, i) => el('button', { onclick: () => go({ line: i }) }, x))),
+    btn('Close', () => { closeSheet(); render(state); }, 'quiet'));
+}
+$('teasebtn').onclick = () => openTease();
+const faceOf = (id) => (id === state.you ? $('myface').querySelector('.av') : (seatOf(id) || document.createElement('i')).querySelector('.av'));
+
+function showTease(m) {
+  if (!state) return;
+  const words = m.emoji !== null ? EMOJI[m.emoji] : LINES[m.line], from = !$('table').hidden && faceOf(m.from);
+  if (!words) return;
+  if (!from || (calm.matches && m.emoji !== null)) { toast(`${nameOf(m.from)}: ${words}`); return; }
+  const a = middle(from), target = m.to && faceOf(m.to);
+  if (m.emoji !== null) {
+    const place = (x, y, size, turn) => `translate(${x - 22}px, ${y - 22}px) rotate(${turn}deg) scale(${size})`;
+    if (target) {
+      const b = middle(target);
+      for (let i = 0; i < 4; i++) {
+        const node = el('span', { class: 'thrown' }, words); document.body.append(node);
+        const off = (i - 1.5) * 12;
+        const anim = node.animate([{ transform: place(a.x, a.y, 0.4, 0) }, { transform: place((a.x + b.x) / 2 + off, (a.y + b.y) / 2 - 70, 1.25, 200), offset: 0.5 }, { transform: place(b.x + off, b.y, 1, 360), offset: 0.85, opacity: 1 }, { transform: place(b.x + off * 2, b.y + 26, 1.5, 380), opacity: 0 }], { duration: 950, delay: i * 130, easing: 'ease-in-out', fill: 'both' });
+        done(anim, 950 + i * 130).then(() => node.remove());
+      }
+      const box = target.closest('.who') || target;
+      setTimeout(() => box.animate([0, -7, 7, -6, 6, -3, 0].map((x) => ({ transform: `translateX(${x}px) rotate(${x / 2}deg)` })), { duration: 620 }), 800);
+    } else {
+      const node = el('span', { class: 'thrown' }, words); document.body.append(node);
+      const up = a.y > innerHeight / 2 ? -90 : 80;
+      done(node.animate([{ transform: place(a.x, a.y, 0.3, 0), opacity: 0 }, { transform: place(a.x, a.y + up * 0.6, 2.3, -14), opacity: 1, offset: 0.3 }, { transform: place(a.x, a.y + up * 0.8, 2.1, 12), offset: 0.6 }, { transform: place(a.x, a.y + up, 2.3, 0), opacity: 0 }], { duration: 1700, easing: 'ease-out', fill: 'both' }), 1700).then(() => node.remove());
+    }
+    return;
+  }
+  const node = el('div', { class: 'speech' }, m.to ? el('small', {}, `To ${m.to === state.you ? 'you' : nameOf(m.to)}`) : null, words);
+  document.body.append(node);
+  const x = Math.max(8, Math.min(innerWidth - node.offsetWidth - 8, a.x - node.offsetWidth / 2));
+  node.style.left = `${x}px`; node.style.top = `${a.y > innerHeight / 2 ? a.y - a.h / 2 - node.offsetHeight - 10 : a.y + a.h / 2 + 10}px`;
+  if (!calm.matches) node.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1.08)', opacity: 1, offset: 0.7 }, { transform: 'none' }], { duration: 260 });
+  setTimeout(() => node.remove(), 3400);
+}
+
+// ---------- invites ----------
+let inviteTimer;
+function closeInvite() { clearTimeout(inviteTimer); $('invite').hidden = true; }
+function showInvite(m) {
+  if (state && state.code === m.code) return;
+  $('invite').replaceChildren(
+    el('div', { class: 'who-card' }, avatarEl(m.from.avatar, '', dot('online')), el('div', {}, el('b', {}, `${m.from.name} invited you!`), m.playing ? 'Their game has started. You’ll get cards next round.' : 'Want to join their room?')),
+    ...(state ? [el('p', {}, 'If you join, you’ll leave the room you’re in now.')] : []),
+    el('div', { class: 'row' }, btn('Not now', () => { closeInvite(); say('inviteNo', { to: m.from.id }); }), btn('Join room', () => {
+      closeInvite();
+      if (state) { say('leave'); goHome(); }
+      closeSheet(); closeChat();
+      enter({ t: 'join', name: profile.name, code: m.code, avatar: myAvatar });
+    }, 'main')));
+  $('invite').hidden = false; $('toast').hidden = true;
+  if (navigator.vibrate) { try { navigator.vibrate([80, 60, 80]); } catch { /* blocked */ } }
+  clearTimeout(inviteTimer); inviteTimer = setTimeout(closeInvite, 60000);
+}
+
+// Everything the server says about people rather than cards.
+const SOCIAL = {
+  me(m) {
+    profile = { ...m, on: ws };
+    store.set('dt-name', m.name); if (document.activeElement !== $('name')) $('name').value = m.name;
+    setAvatar(m.avatar);
+    if (circleLoaded) keepBackup();
+    if (sheetName === 'profile' && !document.activeElement.matches('.sheet input')) openProfile();
+  },
+  friends(m) { circle = m; circleLoaded = true; keepBackup(); drawNews(); if (sheetName === 'friends') drawFriends(); if (chatOpen() && chatWith) drawChat(); },
+  note(m) { toast(m.msg); },
+  signedin(m) { mySecret = m.secret; store.set('dt-secret', m.secret); store.set('dt-backup', null); circleLoaded = false; closeSheet(); toast('Your profile is open on this device.'); },
+  dm(m) {
+    mergeDm(m.with, m.messages);
+    const last = m.messages[m.messages.length - 1];
+    if (chatOpen() && chatWith === m.with) {
+      drawChat();
+      if (!m.all && last.from !== profile.id && ws && ws.readyState === 1) raw({ t: 'dmOpen', with: m.with });
+    } else if (!m.all && last.from !== profile.id) toast(`${m.name}: ${last.text.length > 60 ? `${last.text.slice(0, 60)}…` : last.text}`);
+  },
+  invite: showInvite,
+  tease: showTease,
+};
 
 // ---------- lobby ----------
 $('share').onclick = async () => {
@@ -757,21 +1129,22 @@ $('share').onclick = async () => {
 };
 $('addbot').onclick = () => say('addBot');
 $('start').onclick = () => say('start');
-$('target').onchange = $('single').onchange = () => say('settings', { target: +$('target').value, single: $('single').value === 'on' });
+$('target').onchange = $('single').onchange = $('handsize').onchange = () => say('settings', { target: +$('target').value, hand: +$('handsize').value, single: $('single').value === 'on' });
 
 function renderLobby() {
   $('chatturn').textContent = '';
   show('lobby'); document.body.classList.remove('dark');
   const host = state.host === state.you, n = state.players.length;
   $('lcode').textContent = state.code;
-  $('people').replaceChildren(...state.players.map((p) => el('li', {},
+  $('people').replaceChildren(...state.players.map((p) => el('li', {}, el('button', { class: 'face', 'aria-label': `About ${p.name}`, onclick: () => openPlayer(p.id) }, avatarEl(p.avatar, '', dot(p.status))),
     el('span', { class: 'nm' }, p.name + (p.id === state.you ? ' (you)' : '')),
+    p.id === state.you ? el('button', { onclick: openFaces }, 'Change avatar') : null,
     p.id === state.host ? el('span', { class: 'tag' }, 'Host') : !p.online ? el('span', { class: 'tag' }, 'Reconnecting') : null,
     host && p.id !== state.you ? el('button', { onclick: () => say('kick', { id: p.id }), 'aria-label': `Remove ${p.name}` }, 'Remove') : null)));
   $('addbot').hidden = !host || n >= state.max;
-  $('target').value = state.settings.target;
+  $('target').value = state.settings.target; $('handsize').value = state.settings.hand;
   $('single').value = state.settings.single ? 'on' : 'off';
-  $('target').disabled = $('single').disabled = !host;
+  $('target').disabled = $('handsize').disabled = $('single').disabled = !host;
   $('start').hidden = !host; $('start').disabled = n < 2;
   $('lnote').textContent = !host ? 'Waiting for the host to start.' : n < 2 ? 'You need at least 2 players.' : `${n} of ${state.max} players are in.`;
 }
@@ -794,6 +1167,7 @@ function describe(e) {
     case 'challenge': return e.caught ? `${who(e.by)} still had a card that matched` : `${who(e.by)} had ${pileWords(e.from).none}`;
     case 'timeout': return `${who(e.who)} ran out of time`;
     case 'left': return `${e.name} left`;
+    case 'joined': return `${e.name} joined and will play next round`;
     case 'open': return 'No cards left to draw, so play any card';
     case 'reshuffle': return 'Discard pile reshuffled';
     default: return '';
@@ -808,7 +1182,7 @@ function pileWords({ color, face }) {
     one: `${an(`${color} card`)}${!symbol ? '' : number ? ` or a card with the number ${symbol}` : ` or ${an(`${symbol} card`)}`}`,
   };
 }
-const LOUD = ['open', 'flip', 'forgot', 'left'];
+const LOUD = ['open', 'flip', 'forgot', 'left', 'joined'];
 
 const runName = (g) => (g.run.kind === 'number' ? g.run.value : '+4');
 function sayWhatToPlay(g) {
@@ -819,19 +1193,42 @@ function sayWhatToPlay(g) {
 }
 
 let lastCardTaught = store.get('dt-last-card-taught') === 'true', taughtNow = false;
+let answering = false; // the +4 question was answered; wait for the result
 let handEls = new Map(), handOrder = '', timerEnd = 0, timerLen = 0, choosing = null;
 const RANK = Object.fromEntries([...COLORS.light, ...COLORS.dark].map((c, i) => [c, i]));
 const sortKey = (f) => (f.color ? RANK[f.color] * 100 : 900) + (f.kind === 'number' ? f.value : 10 + Object.keys(NAMES).indexOf(f.kind));
+
+// The moment a move is made, the old highlights are out of date. Until the server
+// answers, light only cards that could still be added this turn, and ignore taps.
+let sent = null;
+function moveSent(face, cardId) {
+  if (!ws || ws.readyState !== 1 || !state) return; // nothing was sent
+  sent = { face, cardId };
+  dimHand();
+}
+function dimHand() {
+  const { face, cardId } = sent, many = face && !state.settings.single && ['number', 'wild4'].includes(face.kind);
+  let more = false;
+  for (const node of $('hand').querySelectorAll('.card')) {
+    const card = state.game.hand.find((c) => c.id === +node.dataset.id);
+    const again = many && card && card.id !== cardId && card.face.kind === face.kind && card.face.value === face.value;
+    node.classList.toggle('ok', !!again); node.classList.remove('risky');
+    if (again) more = true;
+  }
+  $('hand').classList.toggle('waiting', !more);
+  $('draw').disabled = $('last').disabled = $('deck').disabled = true;
+  $('deck').classList.remove('can'); $('last').classList.remove('teach');
+}
 
 function renderHand(g, myTurn) {
   const sorted = [...g.hand].sort((a, b) => sortKey(a.face) - sortKey(b.face) || a.id - b.id);
   const n = sorted.length, box = $('hand');
   const rows = n > 9 ? 2 : 1, per = Math.ceil(n / rows);
-  const order = `${state.round}|${g.side}|${rows}|${box.clientWidth}|${sorted.map((c) => c.id)}`;
+  const order = `${rows}|${box.clientWidth}|${sorted.map((c) => `${c.id}${g.side}${faceName(c.face)}`)}`;
   const next = new Map();
   // Reuse card elements so an update from another player never swallows a tap.
   for (const c of sorted) {
-    const key = `${state.round}${g.side}${c.id}`; // ids repeat each round
+    const key = `${c.id}|${g.side}|${c.face.kind}|${c.face.color}|${c.face.value}`; // ids repeat in every game, so include the face
     let node = handEls.get(key);
     if (!node) { node = cardEl(c.face, g.side, 'button'); node.dataset.id = c.id; }
     node.classList.toggle('ok', c.ok && !c.bluff);
@@ -850,6 +1247,7 @@ function renderHand(g, myTurn) {
     box.scrollLeft = keep; handOrder = order;
   }
   box.classList.toggle('mine', myTurn);
+  if (sent) dimHand();
 }
 
 function renderTable(before) {
@@ -867,13 +1265,13 @@ function renderTable(before) {
   // Clockwise from you: left, top, right.
   const places = [[], ['top'], ['left', 'right'], ['left', 'top', 'right']][rivals.length] || [];
   $('seats').replaceChildren(...rivals.slice(0, 3).map((s, i) => {
-    const p = state.players.find((x) => x.id === s.id) || { name: '?', online: true };
-    return el('div', {
+    const p = state.players.find((x) => x.id === s.id) || { name: '?', online: true, status: 'online' };
+    return el('button', {
       class: `seat ${places[i]}${g.turn === s.id ? ' now' : ''}${p.online ? '' : ' away'}`,
-      'aria-label': `${p.name}, ${cards(s.count)}`,
-      'data-id': s.id, role: 'group',
+      'aria-label': `${p.name}, ${cards(s.count)}, ${STATUS[p.status] || ''}`,
+      'data-id': s.id, type: 'button', onclick: () => openPlayer(s.id),
     },
-    el('span', { class: 'who' }, el('span', { class: 'nm' }, p.name), el('span', { class: 'n' }, String(s.count))),
+    el('span', { class: 'who' }, avatarEl(p.avatar, g.turn === s.id ? 'on' : '', dot(p.status), el('span', { class: 'n' }, String(s.count))), el('span', { class: 'nm' }, p.name)),
     el('span', { class: 'fanned' }, ...Array.from({ length: Math.min(s.count, 30) }, () => el('i', {}, backEl()))));
   }));
   $('dirs').classList.toggle('back', g.dir < 0);
@@ -907,7 +1305,11 @@ function renderTable(before) {
         : g.hasDrawn ? 'You can play the card you drew.'
         : g.hand.some((c) => c.ok) ? sayWhatToPlay(g) : 'No match. Tap the deck to draw.';
 
+  const self = state.players.find((x) => x.id === me);
+  $('myface').replaceChildren(avatarEl(self ? self.avatar : 0, g.turn === me ? 'on' : '', dot(self && self.status)));
+  $('hand').classList.toggle('waiting', g.turn !== me);
   $('chatturn').textContent = g.turn === me ? 'Your turn' : '';
+  if (!g.seats.some((x) => x.id === me) && state.phase === 'playing') $('status').textContent = 'You’re in! You’ll get cards when this round ends.';
   renderHand(g, myTurn);
   const mine = g.seats.find((s) => s.id === me);
   const count = g.hand.length;
@@ -928,7 +1330,8 @@ function renderTable(before) {
   if (g.turn === me && (!old || old.turn !== me || before.phase !== 'playing') && navigator.vibrate) { try { navigator.vibrate(60); } catch { /* blocked */ } }
 
   // sheets that belong to a moment in the game
-  if (g.pending && g.pending.target === me) openAnswer(g);
+  if (!g.pending) answering = false;
+  if (g.pending && g.pending.target === me) { if (!answering) openAnswer(g); }
   else if (sheetName === 'answer' || sheetName === 'results') closeSheet();
   if (['pick', 'warn'].includes(sheetName) && !(myTurn && g.hand.some((c) => c.id === choosing && c.ok))) closeSheet();
 }
@@ -938,6 +1341,10 @@ setInterval(() => {
   $('orb').style.setProperty('--left', left.toFixed(3));
 }, 200);
 
+function answer(choice, words) {
+  if (!ws || ws.readyState !== 1) { say(choice); return; }
+  answering = true; closeSheet(); say(choice); $('status').textContent = words;
+}
 function openAnswer(g) {
   if (sheetName === 'answer') return;
   const by = nameOf(g.pending.by), { color } = g.pending, pile = pileWords(g.pending.from);
@@ -946,8 +1353,8 @@ function openAnswer(g) {
     k > 1 ? el('p', {}, `That adds up to ${total} cards.`) : null,
     el('p', {}, el('b', {}, pile.last), ` A +4 is only fair if ${by} had ${pile.none}.`),
     el('p', {}, `Do you think ${by} is still hiding ${pile.one}?`),
-    btn(`I’ll take ${total} cards`, () => { say('accept'); }, 'main'),
-    btn(`Challenge ${by}`, () => { say('challenge'); }),
+    btn(`I’ll take ${total} cards`, () => answer('accept', 'Taking the cards…'), 'main'),
+    btn(`Challenge ${by}`, () => answer('challenge', `Checking ${by}’s cards…`)),
     el('ul', { class: 'odds' },
       el('li', {}, el('b', {}, 'If you’re right: '), `${by} takes the ${total} cards and you play your turn.`),
       el('li', {}, el('b', {}, 'If you’re wrong: '), `you take ${total + 2} cards and miss your turn.`)),
@@ -988,7 +1395,7 @@ function openPick(card) {
       ? [`You have ${list(have, 'and')} card${total === 1 ? '' : 's'}.`, el('b', {}, `Suggestion: choose ${list(best, 'or')}.`)]
       : ['You have no colored cards left, so any color works.'])),
     el('div', { class: 'swatches' }, ...COLORS[side].map((c) => el('button', {
-      class: `${c}${best.includes(c) ? ' best' : ''}`, onclick: () => { choosingOn = false; closeSheet(); say('play', { card: card.id, color: c }); },
+      class: `${c}${best.includes(c) ? ' best' : ''}`, onclick: () => { choosingOn = false; closeSheet(); say('play', { card: card.id, color: c }); moveSent(card.face, card.id); },
     }, el('span', {}, cap(c)), el('small', {}, cards(held[c]))))),
     btn('Cancel', () => { closeSheet(); render(state); }, 'quiet'));
 }
@@ -1003,7 +1410,7 @@ function openResults() {
     el('table', { class: 'score' },
       el('tr', {}, el('th', {}, 'Player'), el('th', {}, 'Cards left'), el('th', {}, multi ? 'Total' : 'Points left')),
       ...rows.map((x) => el('tr', { class: x.id === r.winner ? 'win' : '' },
-        el('td', {}, who(x.id)), el('td', {}, String(x.cards.length)), el('td', {}, String(multi ? x.score : x.points))))),
+        el('td', {}, el('span', { class: 'p' }, avatarEl((state.players.find((p) => p.id === x.id) || { avatar: 0 }).avatar), who(x.id))), el('td', {}, String(x.cards.length)), el('td', {}, String(multi ? x.score : x.points))))),
     multi && !final ? el('p', {}, `${who(r.winner)} scored ${r.gained}. First to ${state.settings.target} wins.`) : '',
     host ? btn(final ? 'Back to lobby' : 'Next round', () => say(final ? 'lobby' : 'next'), 'main') : el('p', { class: 'note' }, 'Waiting for the host.'),
     btn('Leave room', askLeave, 'quiet'));
@@ -1011,17 +1418,17 @@ function openResults() {
 
 $('hand').addEventListener('click', (e) => {
   const node = e.target.closest('.card');
-  if (!node || !state || !state.game) return;
+  if (!node || !state || !state.game || sent) return;
   const g = state.game, card = g.hand.find((c) => c.id === +node.dataset.id);
   if (!card) return;
   if (g.turn !== state.you) return toast(`Wait for ${nameOf(g.turn)}.`);
   if (!card.ok) return toast(g.run ? `You can only add another ${runName(g)}. Tap Done to finish.` : g.hasDrawn ? 'You can only play the card you just drew.' : `${faceName(card.face)} doesn’t match.`);
-  if (card.face.color || g.run) say('play', { card: card.id }); else if (card.bluff) openWarn(card); else openPick(card);
+  if (card.face.color || g.run) { say('play', { card: card.id }); moveSent(card.face, card.id); } else if (card.bluff) openWarn(card); else openPick(card);
 });
-$('deck').onclick = () => say('draw');
-$('draw').onclick = () => say(state.game.run ? 'done' : state.game.hasDrawn ? 'keep' : 'draw');
+$('deck').onclick = () => { say('draw'); moveSent(null); };
+$('draw').onclick = () => { say(state.game.run ? 'done' : state.game.hasDrawn ? 'keep' : 'draw'); moveSent(null); };
 $('last').onclick = () => say('last');
-$('menu').onclick = () => sheet('menu', el('h2', {}, `Room ${state.code}`), btn('How to play', openRules), btn('Leave room', askLeave), btn('Back to game', () => { closeSheet(); render(state); }, 'main'));
+$('menu').onclick = () => sheet('menu', el('h2', {}, `Room ${state.code}`), friendsButton(), btn('My profile', openProfile), btn('How to play', openRules), btn('Leave room', askLeave), btn('Back to game', () => { closeSheet(); render(state); }, 'main'));
 addEventListener('resize', () => { if (state && state.phase === 'playing') renderHand(state.game, state.game.turn === state.you && !state.game.pending); });
 
 let lock = null;
