@@ -13,14 +13,15 @@ const { Game, RuleError, botMove, MIN_PLAYERS, MAX_PLAYERS } = require('./game')
 const PORT = process.env.PORT || 3000;
 const MAX_ROOMS = Number(process.env.MAX_ROOMS) || 500;
 const BOT_DELAY = Number(process.env.BOT_DELAY_MS) || 1500;
-const AWAY_TURN_MS = 12_000;          // turn length for someone who dropped out
+const AWAY_TURN_MS = 12_000;          // only for someone who lost connection
 const LOBBY_GRACE_MS = 60_000;        // how long a dropped player keeps a lobby seat
 const HOST_GRACE_MS = 15_000;         // then someone else becomes host
 const EMPTY_ROOM_MS = 10 * 60_000;    // delete a room after everyone has gone
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O, 1/I/L
 const BOT_NAMES = ['Robo Asha', 'Robo Kabir', 'Robo Mina', 'Robo Zed', 'Robo Tara', 'Robo Leo', 'Robo Nia', 'Robo Omar', 'Robo Pia'];
 const TARGETS = [0, 200, 500];        // 0 = a single round
-const TIMERS = [0, 20, 30, 60];       // seconds, 0 = no limit
+const CHAT_KEEP = 50;                 // messages a room remembers
+const CHAT_LENGTH = 200;
 
 // ---------- app files ----------
 const MANIFEST = JSON.stringify({
@@ -109,14 +110,14 @@ function clearTurn(room) {
   room.turnKey = null;
 }
 
-// Decide who acts next and how long they get. Safe to call after any change:
-// the clock only restarts when the turn itself has moved on.
+// Decide who acts next. Turns have no time limit; the clock only runs for robots
+// and for players who lost connection, so a game never gets stuck.
 function schedule(room) {
   const { game } = room;
   if (room.phase !== 'playing' || !game || game.over || !anyoneHere(room)) return clearTurn(room);
   const actor = room.players.find((p) => p.id === game.current);
   const here = online(actor);
-  const key = `${game.moves}:${here}`;
+  const key = `${game.moves}:${here}:${game.choosing}`;
   if (key === room.turnKey) return undefined;
   clearTurn(room);
   room.turnKey = key;
@@ -124,19 +125,13 @@ function schedule(room) {
     room.timer = setTimeout(() => act(room, () => botMove(game, actor.id)), BOT_DELAY * (0.8 + Math.random() * 0.5));
     return undefined;
   }
-  const ms = here ? room.settings.timer * 1000 : AWAY_TURN_MS;
-  if (!ms) return undefined;
-  room.turnMs = ms;
-  room.deadline = Date.now() + ms;
+  if (here) return undefined;
+  room.turnMs = AWAY_TURN_MS;
+  room.deadline = Date.now() + AWAY_TURN_MS;
   room.timer = setTimeout(() => act(room, () => {
     game.log({ t: 'timeout', who: actor.id });
-    if (game.pending) game.respond(actor.id, false);
-    else if (game.drawn !== null) game.keep(actor.id);
-    else {
-      game.drawOne(actor.id);
-      if (game.drawn !== null) game.keep(actor.id);
-    }
-  }), ms);
+    game.passFor(actor.id);
+  }), AWAY_TURN_MS);
   return undefined;
 }
 
@@ -159,7 +154,7 @@ function settle(room) {
 
 function startRound(room) {
   const ids = room.players.map((p) => p.id);
-  room.game = new Game(ids, { first: room.round % ids.length });
+  room.game = new Game(ids, { first: room.round % ids.length, multi: !room.settings.single });
   room.round++;
   room.results = null;
   room.phase = 'playing';
@@ -241,6 +236,7 @@ function seat(room, player, ws) {
   player.ws = ws;
   ws.seat = { room, player };
   send(ws, { t: 'joined', code: room.code, id: player.id, token: player.token });
+  send(ws, { t: 'chat', all: true, messages: room.chat });
 }
 
 function onDisconnect(ws) {
@@ -249,6 +245,7 @@ function onDisconnect(ws) {
   ws.seat = null;
   if (player.ws !== ws) return;
   player.ws = null;
+  if (room.phase === 'playing') room.game.setChoosing(player.id, false);
   if (room.host === player.id) {
     player.hostTimer = setTimeout(() => { pickHost(room); broadcast(room); }, HOST_GRACE_MS);
   }
@@ -272,8 +269,8 @@ const outside = {
     if (rooms.size >= MAX_ROOMS) stop('The server is full right now. Try again in a few minutes.');
     const room = {
       code: newCode(), phase: 'lobby', host: null, players: [], game: null, results: null, round: 0,
-      settings: { target: 0, timer: 30 },
-      timer: null, deadline: null, turnMs: 0, turnKey: null, emptyTimer: null,
+      settings: { target: 0, single: true }, // single: one card per turn
+      chat: [], timer: null, deadline: null, turnMs: 0, turnKey: null, emptyTimer: null,
     };
     rooms.set(room.code, room);
     room.host = addPlayer(room, { name: cleanName(m.name), ws }).id;
@@ -313,7 +310,7 @@ const hostOnly = {
   settings(room, m) {
     if (room.phase !== 'lobby') stop('Settings can only change in the lobby.');
     if (TARGETS.includes(m.target)) room.settings.target = m.target;
-    if (TIMERS.includes(m.timer)) room.settings.timer = m.timer;
+    if (typeof m.single === 'boolean') room.settings.single = m.single;
   },
   start(room) {
     if (room.phase !== 'lobby') return;
@@ -334,11 +331,25 @@ const moves = {
   play: (game, id, m) => game.play(id, m.card, m.color),
   draw: (game, id) => game.drawOne(id),
   keep: (game, id) => game.keep(id),
+  done: (game, id) => game.done(id),
   accept: (game, id) => game.respond(id, false),
   challenge: (game, id) => game.respond(id, true),
   last: (game, id) => game.callLast(id),
-  catch: (game, id, m) => game.catchPlayer(id, m.id),
+  choosing: (game, id, m) => game.setChoosing(id, m.on === true),
 };
+
+// Chat stays inside its room: it is only sent to that room's players, and it is
+// forgotten when the room closes.
+function chat(room, player, ws, m) {
+  const text = [...String(m.text ?? '').replace(/[\p{Cc}\s]+/gu, ' ').trim()].slice(0, CHAT_LENGTH).join('');
+  if (!text) return;
+  if (Date.now() - (ws.lastChat || 0) < 500) stop('Slow down a little.');
+  ws.lastChat = Date.now();
+  const message = { from: player.id, name: player.name, text };
+  room.chat.push(message);
+  if (room.chat.length > CHAT_KEEP) room.chat.shift();
+  for (const p of humans(room)) send(p.ws, { t: 'chat', messages: [message] });
+}
 
 const has = (table, key) => Object.prototype.hasOwnProperty.call(table, key);
 
@@ -362,6 +373,7 @@ function onMessage(ws, raw) {
     }
     const { room, player } = ws.seat;
     if (m.t === 'leave') { removePlayer(room, player.id); return; }
+    if (m.t === 'chat') { chat(room, player, ws, m); return; }
     if (has(hostOnly, m.t)) {
       if (room.host !== player.id) stop('Only the host can do that.');
       hostOnly[m.t](room, m);

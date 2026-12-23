@@ -12,11 +12,11 @@ const COLORS = {
 };
 const HAND_SIZE = 7;
 const MIN_PLAYERS = 2;
-const MAX_PLAYERS = 10;
+const MAX_PLAYERS = 4;
 
 const POINTS = {
   draw1: 10, draw5: 20, reverse: 20, skip: 20, skipall: 30, flip: 20,
-  wild: 40, wild2: 50, wildcolor: 60,
+  wild: 40, wild2: 50, wild4: 50, wildcolor: 60,
 };
 
 class RuleError extends Error {}
@@ -32,12 +32,14 @@ function shuffle(list, int) {
   return list;
 }
 
-// 56 distinct faces, two of each = 112 per side.
+// 72 numbers, 32 action cards and 16 wilds = 120 per side.
 function facesFor(side) {
   const actions = side === 'light'
     ? ['draw1', 'reverse', 'skip', 'flip']
     : ['draw5', 'reverse', 'skipall', 'flip'];
-  const wilds = side === 'light' ? ['wild', 'wild2'] : ['wild', 'wildcolor'];
+  const wilds = side === 'light'
+    ? ['wild', 'wild2', 'wild4', 'wildcolor']
+    : ['wild', 'wild', 'wild4', 'wildcolor'];
   const out = [];
   for (const color of COLORS[side]) {
     for (let copy = 0; copy < 2; copy++) {
@@ -60,15 +62,15 @@ function buildDeck(int) {
 }
 
 const isWild = (face) => face.kind.startsWith('wild');
-const isDrawWild = (face) => face.kind === 'wild2' || face.kind === 'wildcolor';
 const pointsFor = (face) => (face.kind === 'number' ? face.value : POINTS[face.kind]);
 
 class Game {
-  constructor(playerIds, { int = secureInt, first = 0 } = {}) {
+  constructor(playerIds, { int = secureInt, first = 0, multi = false } = {}) {
     if (playerIds.length < MIN_PLAYERS || playerIds.length > MAX_PLAYERS) {
       fail(`A game needs ${MIN_PLAYERS} to ${MAX_PLAYERS} players.`);
     }
     this.int = int;
+    this.multi = multi;      // house rule: several matching cards in one turn
     this.side = 'light';
     this.order = [...playerIds];
     this.turn = first % playerIds.length;
@@ -76,13 +78,15 @@ class Game {
     this.draw = buildDeck(int);
     this.discard = [];
     this.hands = new Map(this.order.map((id) => [id, []]));
-    this.pending = null;     // a draw wild waiting for accept / challenge
+    this.pending = null;     // a +4 waiting for accept / challenge
     this.drawn = null;       // id of a card just drawn that may still be played
+    this.run = null;         // cards being laid together this turn (house rule)
     this.called = new Set(); // players who have called "last card"
-    this.exposed = null;     // player with one card who forgot to call
+    this.choosing = null;    // player who is picking a colour right now
     this.over = false;
     this.winner = null;
     this.moves = 0;
+    this.emptyDraws = 0;     // turns in a row with nothing left to draw
     this.events = [];
 
     for (let i = 0; i < HAND_SIZE; i++) {
@@ -112,11 +116,18 @@ class Game {
     return face.kind === top.kind && (face.kind !== 'number' || face.value === top.value);
   }
 
-  // A draw wild is only legal with no card of the current colour. It can still
-  // be played as a bluff, and that is what a challenge tests.
+  // With the house rule on, a number or a +4 can be followed by more of the same.
+  fitsRun(face) {
+    const { kind, value } = this.run;
+    return face.kind === kind && (kind !== 'number' || face.value === value);
+  }
+
+  // A +4 is only fair with no other card that matches the pile by colour,
+  // number or symbol (wilds don't count). It can still be played as a bluff,
+  // and that is what a challenge tests.
   isBluff(id, card) {
-    if (!isDrawWild(card[this.side]) || this.color === null) return false;
-    return this.hands.get(id).some((c) => c.id !== card.id && c[this.side].color === this.color);
+    if (card[this.side].kind !== 'wild4' || this.color === null) return false;
+    return this.hands.get(id).some((c) => c.id !== card.id && !isWild(c[this.side]) && this.matches(c[this.side]));
   }
 
   // ---------- internals ----------
@@ -128,8 +139,7 @@ class Game {
     if (id !== this.current) fail("It isn't your turn.");
   }
 
-  // Once anyone takes their next action, the chance to catch someone is gone.
-  beginMove() { this.exposed = null; this.moves++; }
+  beginMove() { this.choosing = null; this.moves++; }
 
   advance(steps) { this.turn = this.seat(steps); this.drawn = null; }
 
@@ -169,11 +179,7 @@ class Game {
     return n;
   }
 
-  applyWildPenalty(id, kind, color, extra) {
-    let n = kind === 'wild2' ? this.give(id, 2) : this.giveUntilColor(id, color);
-    if (extra) n += this.give(id, extra);
-    this.log({ t: 'penalty', who: id, n });
-  }
+  penalize(id, count) { this.log({ t: 'penalty', who: id, n: this.give(id, count) }); }
 
   flipTable() {
     this.side = this.backSide;
@@ -189,7 +195,8 @@ class Game {
     this.winner = id;
     this.pending = null;
     this.drawn = null;
-    this.exposed = null;
+    this.run = null;
+    this.choosing = null;
     this.log({ t: 'win', who: id });
   }
 
@@ -210,27 +217,38 @@ class Game {
     if (this.drawn !== null && this.drawn !== cardId) fail('You can only play the card you just drew.');
     const card = hand[index];
     const face = card[this.side];
+    if (this.run) {
+      if (!this.fitsRun(face)) fail('You can only add the same card again. Tap Done to finish.');
+      this.addToRun(id, hand, index);
+      return;
+    }
     if (!this.matches(face)) fail("That card doesn't match.");
     if (isWild(face) && !COLORS[this.side].includes(color)) fail('Pick a color first.');
 
     const bluff = this.isBluff(id, card);
-    const from = this.color;
+    const from = { color: this.color, face: this.top() }; // what had to be matched
     this.beginMove();
     hand.splice(index, 1);
+    this.emptyDraws = 0;
     this.discard.push(card);
     this.color = isWild(face) ? color : face.color;
     this.drawn = null;
     this.log({ t: 'play', who: id, face, color: this.color });
 
-    if (hand.length === 1 && !this.called.has(id)) this.exposed = id;
     if (hand.length > 1) this.called.delete(id);
+    if (face.kind === 'number' || face.kind === 'wild4') {
+      this.run = { kind: face.kind, value: face.value, count: 1, color: this.color, from, bluff };
+      this.continueRun(id);
+      return;
+    }
+    this.checkLast(id);
 
     const next = this.order[this.seat(1)];
     const isLast = hand.length === 0;
     switch (face.kind) {
       case 'draw1':
       case 'draw5':
-        this.log({ t: 'penalty', who: next, n: this.give(next, face.kind === 'draw1' ? 1 : 5) });
+        this.penalize(next, face.kind === 'draw1' ? 1 : 5);
         this.advance(2);
         break;
       case 'reverse':
@@ -249,13 +267,12 @@ class Game {
         this.advance(1);
         break;
       case 'wild2':
+        this.penalize(next, 2);
+        this.advance(2);
+        break;
       case 'wildcolor':
-        if (isLast) {
-          this.applyWildPenalty(next, face.kind, color, 0);
-        } else {
-          this.pending = { by: id, target: next, kind: face.kind, color, from, bluff };
-        }
-        this.advance(1);
+        this.log({ t: 'penalty', who: next, n: this.giveUntilColor(next, color), until: color });
+        this.advance(2);
         break;
       default:
         this.advance(1);
@@ -263,17 +280,89 @@ class Game {
     if (isLast) this.finish(id);
   }
 
+  // Down to one card without calling it first: take 2 cards.
+  checkLast(id) {
+    if (this.hands.get(id).length === 1 && !this.called.has(id)) {
+      this.log({ t: 'forgot', who: id, n: this.give(id, 2) });
+    }
+  }
+
+  // Lets everyone else see that this player is picking a colour.
+  setChoosing(id, on) {
+    if (on) this.requireTurn(id);
+    if (on && !this.pending) this.choosing = id;
+    else if (!on && this.choosing === id) this.choosing = null;
+  }
+
+  addToRun(id, hand, index) {
+    this.beginMove();
+    const [card] = hand.splice(index, 1);
+    const face = card[this.side];
+    this.discard.push(card);
+    if (face.color) this.color = face.color; // the last number down sets the colour
+    this.run.count++;
+    if (hand.length > 1) this.called.delete(id);
+    this.log({ t: 'play', who: id, face, color: this.color });
+    this.continueRun(id);
+  }
+
+  // Keep the turn open only while the player has another card that could be added.
+  continueRun(id) {
+    const more = this.multi && this.hands.get(id).some((c) => this.fitsRun(c[this.side]));
+    if (!more) this.endRun(id);
+  }
+
+  endRun(id) {
+    const { kind, count, color, from, bluff } = this.run;
+    const next = this.order[this.seat(1)];
+    const isLast = this.hands.get(id).length === 0;
+    this.run = null;
+    this.checkLast(id);
+    if (kind === 'number') {
+      this.advance(1);
+    } else if (isLast || from.color === null) {
+      // With no colour in force, or as a final card, a +4 cannot be a bluff.
+      this.penalize(next, 4 * count);
+      this.advance(2);
+    } else {
+      this.pending = { by: id, target: next, color, from, bluff, count };
+      this.advance(1);
+    }
+    if (isLast) this.finish(id);
+  }
+
+  done(id) {
+    this.requireTurn(id);
+    if (!this.run) fail('Play a card first.');
+    this.beginMove();
+    this.endRun(id);
+  }
+
+  // The gentlest legal move, for someone who ran out of time.
+  passFor(id) {
+    if (this.pending) this.respond(id, false);
+    else if (this.run) this.done(id);
+    else {
+      if (this.drawn === null) this.drawOne(id);
+      if (this.drawn !== null) this.keep(id);
+    }
+  }
+
   drawOne(id) {
     this.requireTurn(id);
     if (this.pending) fail('Take the cards or challenge first.');
+    if (this.run) fail('Tap Done to finish your turn.');
     if (this.drawn !== null) fail('You already drew. Play that card or keep it.');
     this.beginMove();
     const n = this.give(id, 1);
     this.log({ t: 'draw', who: id, n });
     const hand = this.hands.get(id);
     const card = hand[hand.length - 1];
-    if (n && this.matches(card[this.side])) this.drawn = card.id;
-    else this.advance(1);
+    if (n && this.matches(card[this.side])) { this.drawn = card.id; return; }
+    // Every card is in someone's hand and nobody can move: let any card be played.
+    this.emptyDraws = n ? 0 : this.emptyDraws + 1;
+    if (this.emptyDraws >= this.order.length) { this.color = null; this.log({ t: 'open' }); }
+    this.advance(1);
   }
 
   keep(id) {
@@ -286,35 +375,26 @@ class Game {
   respond(id, challenge) {
     this.requireTurn(id);
     if (!this.pending) fail('There is nothing to answer.');
-    const { by, kind, color, bluff } = this.pending;
+    const { by, from, bluff, count } = this.pending;
     this.beginMove();
     this.pending = null;
-    if (challenge) this.log({ t: 'challenge', who: id, by, caught: bluff });
+    if (challenge) this.log({ t: 'challenge', who: id, by, caught: bluff, from });
     if (challenge && bluff) {
-      this.applyWildPenalty(by, kind, color, 0); // challenger keeps their turn
+      this.penalize(by, 4 * count); // challenger keeps their turn
     } else {
-      this.applyWildPenalty(id, kind, color, challenge ? 2 : 0);
+      this.penalize(id, 4 * count + (challenge ? 2 : 0));
       this.advance(1);
     }
   }
 
   callLast(id) {
     if (this.over) fail('This round is over.');
-    const count = this.hands.get(id)?.length;
-    const early = count === 2 && id === this.current && !this.pending;
-    if (!(early || count === 1)) fail('Call it when you are down to your last card.');
     if (this.called.has(id)) return;
+    if (this.hands.get(id)?.length !== 2 || id !== this.current || this.pending) {
+      fail('Say it on your turn when you have 2 cards, before you play one.');
+    }
     this.called.add(id);
-    if (this.exposed === id) this.exposed = null;
     this.log({ t: 'last', who: id });
-  }
-
-  catchPlayer(id, target) {
-    if (this.over || !this.hands.has(id)) fail('This round is over.');
-    if (target === id || this.exposed !== target) fail('Too late to catch them.');
-    this.exposed = null;
-    this.give(target, 2);
-    this.log({ t: 'caught', who: target, by: id });
   }
 
   removePlayer(id) {
@@ -323,14 +403,14 @@ class Game {
     if (!this.over) this.draw.unshift(...shuffle(this.hands.get(id), this.int));
     this.hands.delete(id);
     this.called.delete(id);
-    if (this.exposed === id) this.exposed = null;
+    if (this.choosing === id) this.choosing = null;
     if (this.pending && (this.pending.by === id || this.pending.target === id)) this.pending = null;
     const wasCurrent = index === this.turn;
     this.order.splice(index, 1);
     if (!this.order.length) { this.over = true; return; }
     if (index < this.turn || (wasCurrent && this.dir === -1)) this.turn--;
     this.turn = ((this.turn % this.order.length) + this.order.length) % this.order.length;
-    if (wasCurrent) this.drawn = null;
+    if (wasCurrent) { this.drawn = null; this.run = null; }
     this.moves++;
     if (!this.over && this.order.length < MIN_PLAYERS) this.finish(this.order[0]);
   }
@@ -338,7 +418,6 @@ class Game {
   // ---------- what one player is allowed to see ----------
   view(id) {
     const mine = this.current === id && !this.over && !this.pending;
-    const back = this.backSide;
     return {
       side: this.side,
       top: this.top(),
@@ -346,26 +425,26 @@ class Game {
       dir: this.dir,
       turn: this.over ? null : this.current,
       drawCount: this.draw.length,
-      drawBack: this.draw.length ? this.draw[this.draw.length - 1][back] : null,
       drawn: this.current === id ? this.drawn : null,
       hasDrawn: this.drawn !== null,
-      exposed: this.exposed,
+      run: this.run && { kind: this.run.kind, value: this.run.value, count: this.run.count },
+      choosing: this.choosing,
       pending: this.pending && {
         by: this.pending.by, target: this.pending.target,
-        kind: this.pending.kind, color: this.pending.color, from: this.pending.from,
+        color: this.pending.color, from: this.pending.from, count: this.pending.count,
       },
       hand: (this.hands.get(id) || []).map((c) => ({
         id: c.id,
         face: c[this.side],
-        ok: mine && (this.drawn === null || this.drawn === c.id) && this.matches(c[this.side]),
-        bluff: mine && this.isBluff(id, c),
+        ok: mine && (this.run ? this.fitsRun(c[this.side])
+          : (this.drawn === null || this.drawn === c.id) && this.matches(c[this.side])),
+        bluff: mine && !this.run && this.isBluff(id, c),
       })),
-      // Rivals hold their cards up, so you see the side facing you: the back.
+      // Other players' cards stay secret: only how many they hold is sent.
       seats: this.order.map((pid) => ({
         id: pid,
         count: this.hands.get(pid).length,
         called: this.called.has(pid),
-        backs: pid === id ? [] : this.hands.get(pid).map((c) => c[back]),
       })),
     };
   }
@@ -382,11 +461,24 @@ function botColor(game, id, exceptId) {
 }
 
 function botMove(game, id, rnd = Math.random) {
-  if (game.exposed && game.exposed !== id && rnd() < 0.5) game.catchPlayer(id, game.exposed);
   if (game.pending) return game.respond(id, rnd() < 0.2);
   const hand = game.hands.get(id);
+  if (game.run) {
+    const more = hand.find((c) => game.fitsRun(c[game.side]));
+    if (more && rnd() < 0.9) {
+      if (hand.length === 2 && rnd() < 0.9) game.callLast(id);
+      return game.play(id, more.id);
+    }
+    return game.done(id);
+  }
+  if (game.choosing === id && game.botPick) {
+    const pick = game.botPick;
+    game.botPick = null;
+    return game.play(id, pick, botColor(game, id, pick));
+  }
+  const bold = rnd() < 0.25; // robots bluff now and then, so challenging can pay off
   const options = hand.filter((c) => (game.drawn === null || c.id === game.drawn)
-    && game.matches(c[game.side]) && !game.isBluff(id, c));
+    && game.matches(c[game.side]) && (bold || !game.isBluff(id, c)));
   if (!options.length) return game.drawn === null ? game.drawOne(id) : game.keep(id);
   const nextCount = game.hands.get(game.order[game.seat(1)]).length;
   const score = (c) => {
@@ -395,7 +487,12 @@ function botMove(game, id, rnd = Math.random) {
     return (nextCount <= 2 && face.kind !== 'number' ? 40 : 0) + pointsFor(face) + rnd() * 8;
   };
   const card = options.map((c) => [score(c), c]).sort((a, b) => b[0] - a[0])[0][1];
-  if (hand.length === 2 && rnd() < 0.85) game.callLast(id);
+  if (hand.length === 2 && rnd() < 0.9) game.callLast(id);
+  if (isWild(card[game.side])) {
+    // Pause on the colour, as a person would, and play it on the next call.
+    game.botPick = card.id;
+    return game.setChoosing(id, true);
+  }
   return game.play(id, card.id, botColor(game, id, card.id));
 }
 
