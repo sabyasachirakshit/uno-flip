@@ -236,6 +236,16 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
 .prizes .emo { font-size: 25px; line-height: 1; }
 .prizes b { display: block; } .prizes small { font-size: 14px; color: var(--soft); }
 .score .teamtag { margin-left: 6px; }
+.wins { display: inline-flex; align-items: center; gap: 4px; flex: none; font-weight: 700; font-size: 15px; white-space: nowrap; }
+.wins i { font: 16px/1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; font-style: normal; }
+.score .wins { margin-left: 6px; }
+/* 2 vs 2: your partner's cards are face up for you, so they are drawn bigger. */
+.seat.top.partner { --cw: 44px; }
+.matehand { display: flex; flex-wrap: wrap; gap: 6px; --cw: 50px; }
+.matehand .card { position: relative; }
+.msg.secret { font-family: ui-monospace, Menlo, Consolas, monospace; letter-spacing: .04em; word-break: break-all; opacity: .75; }
+.msg small { display: block; font: 600 12px/1.4 system-ui, sans-serif; letter-spacing: 0; color: var(--soft); }
+.chatnote { font-size: 13px; font-weight: 600; color: var(--soft); padding: 0 20px 6px; } .chatnote[hidden] { display: none; }
 .gone-tag { padding: 5px 12px; border-radius: 11px; background: #d3222f; color: #fff; font-weight: 700; font-size: 14px; }
 .seat.out .n { background: var(--glow); color: var(--glow-ink); }
 .medal { font: 34px/1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
@@ -588,7 +598,7 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
   <button class="btn quiet" id="addbot">Choose robot players</button>
   <div class="opts">
     <label>Starting cards<select id="handsize"><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option></select></label>
-    <label>Play to<select id="target"><option value="0">One round</option><option value="200">200 points</option><option value="500">500 points</option></select></label>
+    <label>Play to<select id="target"><option value="0">One round</option><option value="200">200 points</option><option value="500">500 points</option><option value="b3">Best of 3 (first to 3 wins)</option><option value="b5">Best of 5 (first to 5 wins)</option></select></label>
     <label class="full">Teams<select id="teams"><option value="off">Off, everyone for themselves</option><option value="on">2 vs 2</option></select></label>
     <label class="full">When someone wins<select id="playon"><option value="on">Keep playing until one player is left</option><option value="off">End the game</option></select><small id="playonnote"></small></label>
     <label class="full">1 card per turn<select id="single"><option value="off">Off, play all matching cards together</option><option value="on">On</option></select></label>
@@ -637,6 +647,7 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
 <div id="chat" hidden>
   <section class="chatbox" role="dialog" aria-modal="true" aria-label="Room chat">
     <header><h2 id="chattitle">Room chat</h2><span id="chatturn"></span><button id="chatclose">Close</button></header>
+    <p class="chatnote" id="chatnote" hidden></p>
     <div id="chatlog" aria-live="polite"></div>
     <form id="chatform"><input id="chattext" maxlength="200" autocomplete="off" aria-label="Message" placeholder="Message the room" enterkeyhint="send"><button class="btn main">Send</button></form>
   </section>
@@ -1226,7 +1237,7 @@ const seatOf = (id) => document.querySelector(`.seat[data-id="${id}"]`);
 let watching = null, dealing = false;
 const isWatching = () => !!(state && state.game && state.game.hands);
 const bottomId = () => (isWatching() && state.game.hands[watching] ? watching : state.you);
-const handOf = (st, id) => (st.game.hands && st.game.hands[id]) || (id === st.you ? st.game.hand : []);
+const handOf = (st, id) => (st.game.hands && st.game.hands[id]) || (st.game.partner && st.game.partner.id === id && st.game.partner.cards) || (id === st.you ? st.game.hand : []);
 const spotOf = (id) => {
   if (id === bottomId()) return { ...middle($('hand')), turn: 0, size: 0.9 };
   const seat = seatOf(id); if (!seat) return null;
@@ -1263,6 +1274,17 @@ function shout(big, small, ms = 1300) {
   $('shout').replaceChildren(el('b', {}, big), small); $('shout').hidden = false;
   clearTimeout(shoutTimer); shoutTimer = setTimeout(() => { $('shout').hidden = true; }, ms);
   if (!calm.matches) $('shout').animate([{ transform: 'translateX(-100%)', easing: 'ease-out' }, { transform: 'none', offset: 170 / ms }, { transform: 'none', offset: 1 - 170 / ms, easing: 'ease-in' }, { transform: 'translateX(100%)' }], { duration: ms, fill: 'both' });
+}
+
+// A card leaves its hand the moment it is thrown, not when it lands.
+function takeFromSeat(e) {
+  const seat = seatOf(e.who), badge = seat && seat.querySelector('.n'), fan = seat && seat.querySelector('.fanned');
+  if (!fan || !/^\d+$/.test(badge.textContent)) return;
+  const left = Math.max(0, +badge.textContent - 1), slots = [...fan.children];
+  badge.textContent = left;
+  const same = handOf(state, e.who).find((c) => c.face.kind === e.face.kind && c.face.color === e.face.color && c.face.value === e.face.value && fan.querySelector(`[data-card="${c.id}"]`));
+  if (same) fan.querySelector(`[data-card="${same.id}"]`).remove();
+  else if (slots.length > left) slots[slots.length - 1].remove();
 }
 
 // Show what just happened, one step at a time, on the table as it was before.
@@ -1310,12 +1332,13 @@ async function playOut(m) {
         const now = handOf(m, e.who), held = handOf(state, e.who).find((c) => !now.some((x) => x.id === c.id));
         const node = held && $('hand').querySelector(`[data-id="${held.id}"]`);
         if (node) { from = { ...middle(node), size: node.offsetWidth / pile.w }; node.style.visibility = 'hidden'; }
-      } else seatOf(e.who).classList.add('acting');
+      } else { seatOf(e.who).classList.add('acting'); takeFromSeat(e); }
       await fly(cardEl(e.face, side), pile, from, { x: pile.x, y: pile.y }, { ms: mine ? 380 : 620, reveal: !mine && !isWatching() });
       if (!state) return;
       sfx.place();
       showTop(e.face, side, e.who);
       $('orb').className = `orb ${e.color}`;
+      if (state.settings.mercy && DRAW_SIZE[e.face.kind]) showPile((+$('pileup').textContent || 0) + DRAW_SIZE[e.face.kind]);
     } else if (['draw', 'penalty', 'forgot'].includes(e.t)) {
       const { n } = e, to = spotOf(e.who), pack = $('deck').querySelector('.card');
       if (!n || !to || !pack) continue;
@@ -1326,6 +1349,11 @@ async function playOut(m) {
       await Promise.all(Array.from({ length: shown }, (_, i) => fly(null, deck, { x: deck.x, y: deck.y }, to, { ms: 430, delay: i * 90, faceDown: true })));
       if (!state) return;
     }
+  }
+  if (flips === 1) {
+    const night = m.events.find((e) => e.t === 'flip').side === 'dark';
+    shout(night ? '🌙 Night falls!' : '🌞 Day breaks!', night ? 'All cards are flipped to their night side.' : 'All cards are flipped back to their day side.', 2100);
+    await wait(calm.matches ? 0 : 750); if (!state) return; // the table turns over behind the banner
   }
   if (flips > 1) {
     shout(`Flip × ${flips}`, flips % 2 ? (m.game.side === 'dark' ? 'Night falls' : 'Day breaks') : 'Over and back again: same side!', 1700);
@@ -1496,9 +1524,12 @@ function rulesText() {
     p('The Mercy rule: if you ever have 25 cards or more, you’re out of the game. You can keep watching.'),
     el('h3', {}, '2 vs 2 teams'),
     p('With 4 players, the host can turn on teams and pick who plays together. Partners sit opposite each other, and the team wins as soon as either partner finishes. In a points match, both partners score the cards left in the other team’s hands. If one partner is knocked out, the other plays on alone.'),
+    p('You can see your partner’s cards during the game, but only the side that is up. Tap your partner for a bigger look. The room chat becomes a team chat: only your partner can read it, and the other team sees scrambled text.'),
+    el('h3', {}, 'Best of 3 and best of 5'),
+    p('In a best of 3, the first to win 3 rounds wins the match. In a best of 5, it’s the first to win 5 rounds. The room also counts how many games each player has won.'),
     el('h3', {}, 'Time limit'),
     p('The host can set how long the game lasts. Then you have 5 seconds to play on each turn, or 10 to answer a +4. Drawing a card or adding another one gives you 5 more. Each player has 3 green dots, and one turns red every time their turn runs out. After 3 red dots you’re out, but you can keep watching.'),
-    p('When the game’s time is up, the player with the fewest cards wins. If two players have the same number, the one with fewer points in hand wins. In a points match, the highest score wins.'),
+    p('When the game’s time is up, the player with the fewest cards wins. If two players have the same number, the one with fewer points in hand wins. In a points match, the highest score wins. In a best of 3 or 5, the most rounds won wins.'),
     el('h3', {}, 'After someone wins'),
     p('In a one-round game, the others can keep playing until one player is left. Once you finish, you can watch everyone’s cards and switch between players.'),
     el('h3', {}, 'Robots'),
@@ -1568,10 +1599,20 @@ function receiveChat(m) {
     if (!roomChatOpen() && others.length) {
       unread += others.length;
       const { name, text } = others[others.length - 1];
-      toast(`${name}: ${text.length > 60 ? `${text.slice(0, 60)}…` : text}`);
+      toast(`${others[others.length - 1].secret ? '🔒 ' : ''}${name}: ${text.length > 60 ? `${text.slice(0, 60)}…` : text}`);
     }
   }
   drawChat();
+}
+// In a 2 vs 2 game the room chat becomes a private line to your partner.
+const teamChat = () => !!(state && state.settings.teams && state.phase !== 'lobby');
+function nameChat() {
+  if (!roomChatOpen()) { $('chatnote').hidden = true; return; }
+  const team = teamChat(), mate = team && partnerOf(state.you);
+  $('chattitle').textContent = team ? '🔒 Team chat' : 'Room chat';
+  $('chattext').placeholder = team ? `Message ${mate ? mate.name : 'your partner'}` : 'Message the room';
+  $('chatnote').hidden = !team;
+  $('chatnote').textContent = !team ? '' : mate && mate.bot ? `${mate.name} is a robot, so nobody will read this. The other team only sees scrambled text.` : 'Only your partner can read this. The other team sees scrambled text.';
 }
 function drawChat() {
   for (const b of document.querySelectorAll('.badge')) { b.hidden = !unread; b.textContent = unread > 9 ? '9+' : unread; }
@@ -1579,10 +1620,11 @@ function drawChat() {
   if (!chatOpen()) return;
   const log = $('chatlog');
   if (chatWith) { drawDm(log); return; }
-  $('chattitle').textContent = 'Room chat'; $('chattext').placeholder = 'Message the room';
+  nameChat();
   log.replaceChildren(...(chatLog.length ? chatLog.map((x) => (x.from === myId
-    ? el('div', { class: 'msg mine' }, x.text) : el('div', { class: 'line' }, avatarEl(x.avatar), el('div', { class: 'msg' }, el('b', {}, x.name), x.text))))
-    : [el('p', { class: 'none' }, 'No messages yet. Say hi to the room.')]));
+    ? el('div', { class: 'msg mine' }, x.text, x.team ? el('small', {}, '🔒 Team only') : null)
+    : el('div', { class: 'line' }, avatarEl(x.avatar), el('div', { class: `msg${x.secret ? ' secret' : ''}` }, el('b', {}, x.name), x.text, x.secret ? el('small', {}, '🔒 Encrypted') : x.team ? el('small', {}, '🔒 Team only') : null))))
+    : [el('p', { class: 'none' }, teamChat() ? 'No messages yet. Plan something with your partner.' : 'No messages yet. Say hi to the room.')]));
   log.scrollTop = log.scrollHeight;
 }
 function openChat(friend) {
@@ -1607,7 +1649,7 @@ $('chatform').addEventListener('submit', (e) => {
   const text = $('chattext').value.trim();
   if (!text) return;
   if (!ws || ws.readyState !== 1) { toast('Not connected right now. Trying again…'); return; }
-  raw(chatWith ? { t: 'dm', to: chatWith, text } : { t: 'chat', text }); $('chattext').value = '';
+  raw(chatWith ? { t: 'dm', to: chatWith, text } : { t: 'chat', text, team: teamChat() }); $('chattext').value = '';
 });
 
 // ---------- home ----------
@@ -1735,12 +1777,20 @@ function drawFriends() {
 document.querySelectorAll('[data-friends]').forEach((b) => b.addEventListener('click', openFriends));
 
 // Tapping a player's avatar.
+// In the partner's player card: their hand again, big enough to read easily.
+function drawMateHand() {
+  const box = $('matehand'), mate = state && state.game && state.phase === 'playing' && state.game.partner;
+  if (box && mate) box.replaceChildren(...sortHand(mate.cards).map((c) => cardEl(c.face, state.game.side)));
+}
 function openPlayer(id) {
   const p = state && state.players.find((x) => x.id === id);
   if (!p) return;
   const mine = id === state.you, uid = p.uid;
   const known = uid && isFriend(uid), asked = uid && circle.sent.includes(uid);
   sheet('player', el('div', { class: 'who-card' }, avatarEl(p.avatar, '', dotFor(p)), el('div', {}, el('b', {}, p.name), p.bot ? 'Robot player' : known ? `Your friend. ${STATUS[p.status]}.` : STATUS[p.status])),
+    p.wins ? el('p', {}, `Won ${p.wins} game${p.wins === 1 ? '' : 's'} in this room.`) : null,
+    state.settings.bestOf && state.phase !== 'lobby' ? el('p', {}, `Rounds won: ${p.rounds || 0} of ${state.settings.bestOf}.`) : null,
+    ...(state.phase === 'playing' && state.game && state.game.partner && state.game.partner.id === id ? [el('h3', {}, 'Your partner’s cards'), el('div', { class: 'matehand', id: 'matehand' })] : []),
     mine ? btn('Change avatar', openFaces) : null,
     p.bot && state.host === state.you && robots.some((x) => x.id === p.rid) ? btn('Edit robots', openSettings) : null,
     mine ? btn('My profile', openProfile) : null,
@@ -1748,6 +1798,7 @@ function openPlayer(id) {
     !mine && uid && !known ? el('button', { class: 'btn main', disabled: !!asked, onclick: () => { say('friendAdd', { player: id }); closeSheet(); render(state); } }, asked ? 'Friend request sent' : 'Add friend') : null,
     !mine && !$('table').hidden ? btn('Tease', () => openTease(id)) : null,
     btn('Close', () => { closeSheet(); render(state); }, 'quiet'));
+  drawMateHand();
 }
 
 // ---------- friend messages ----------
@@ -1997,10 +2048,14 @@ $('minutes').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('minu
 
 $('teams').onchange = () => { say('settings', { teams: $('teams').value === 'on' }); $('teams').value = state.settings.teams ? 'on' : 'off'; };
 $('mercy').onchange = () => { say('settings', { mercy: $('mercy').value === 'on' }); $('mercy').value = state.settings.mercy ? 'on' : 'off'; };
+// "Play to" is one list: a round, a number of points, or a number of rounds won.
+const playTo = () => { const v = $('target').value; return v[0] === 'b' ? { target: 0, bestOf: +v.slice(1) } : { target: +v, bestOf: 0 }; };
 for (const id of ['target', 'handsize', 'single', 'hard', 'playon']) {
-  $(id).onchange = () => say('settings', { target: +$('target').value, hand: +$('handsize').value, single: $('single').value === 'on', hard: $('hard').value === 'on', ...(+$('target').value || $('playon').disabled ? {} : { playOn: $('playon').value === 'on' }) });
+  $(id).onchange = () => say('settings', { ...playTo(), hand: +$('handsize').value, single: $('single').value === 'on', hard: $('hard').value === 'on', ...($('target').value !== '0' || $('playon').disabled ? {} : { playOn: $('playon').value === 'on' }) });
 }
 
+// Games won in this room, shown once somebody has won one.
+const winsEl = (p) => (p && p.wins ? el('span', { class: 'wins', role: 'img', 'aria-label': `${p.wins} game${p.wins === 1 ? '' : 's'} won` }, el('i', {}, '🏆'), String(p.wins)) : null);
 const TEAMS = ['Day team', 'Night team'];
 const teamOf = (id) => { const p = state.players.find((x) => x.id === id); return state.settings.teams && p ? p.team : null; };
 const teamTag = (team, text = TEAMS[team]) => el('span', { class: `teamtag t${team}` }, text);
@@ -2026,18 +2081,19 @@ function renderLobby() {
   $('lcode').textContent = state.code;
   $('people').replaceChildren(...state.players.map((p) => el('li', {}, el('button', { class: 'face', 'aria-label': `About ${p.name}`, onclick: () => openPlayer(p.id) }, avatarEl(p.avatar, '', dotFor(p))),
     el('span', { class: 'nm' }, p.name + (p.id === state.you ? ' (you)' : '')),
-    p.id === state.you ? el('button', { onclick: openFaces }, 'Change avatar') : null,
+    winsEl(p),
+    p.id === state.you ? el('button', { onclick: openFaces, 'aria-label': 'Change your avatar' }, 'Avatar') : null,
     p.id === state.host ? el('span', { class: 'tag' }, 'Host') : p.bot ? el('span', { class: 'tag' }, 'Robot') : !p.online ? el('span', { class: 'tag' }, 'Reconnecting') : null,
     host && p.id !== state.you ? el('button', { onclick: () => say('kick', { id: p.id }), 'aria-label': `Remove ${p.name}` }, 'Remove') : null)));
   $('addbot').hidden = !host;
   if (sheetName === 'robots') { if (host) drawRobots(); else closeSheet(); }
-  $('target').value = state.settings.target; $('handsize').value = state.settings.hand;
+  $('target').value = state.settings.bestOf ? `b${state.settings.bestOf}` : state.settings.target; $('handsize').value = state.settings.hand;
   $('single').value = state.settings.single ? 'on' : 'off';
   $('hard').value = state.settings.hard ? 'on' : 'off';
   // Points matches always end a round at the first win.
-  const points = state.settings.target > 0;
+  const points = state.settings.target > 0 || state.settings.bestOf > 0;
   $('playon').value = !points && state.settings.playOn ? 'on' : 'off';
-  $('playonnote').textContent = points ? 'In a points match, each round ends as soon as someone wins.' : '';
+  $('playonnote').textContent = points ? 'In a longer match, each round ends as soon as someone wins.' : '';
   $('target').disabled = $('handsize').disabled = $('single').disabled = $('hard').disabled = !host;
   $('playon').disabled = !host || points;
   $('mercy').value = state.settings.mercy ? 'on' : 'off'; $('mercy').disabled = !host; $('mercynote').hidden = !state.settings.mercy;
@@ -2090,7 +2146,7 @@ function pileWords({ color, face }) {
     one: `${an(`${color} card`)}${!symbol ? '' : number ? ` or a card with the number ${symbol}` : ` or ${an(`${symbol} card`)}`}`,
   };
 }
-const LOUD = ['open', 'flip', 'forgot', 'left', 'joined'];
+const LOUD = ['open', 'forgot', 'left', 'joined'];
 
 const STACKS = ['number', 'draw1', 'draw5', 'wild2', 'wild4', 'wild6', 'wild10', 'skip', 'flip']; // can be laid together
 const DRAW_SIZE = { draw1: 1, draw5: 5, wild2: 2, wild4: 4, wild6: 6, wild10: 10 };
@@ -2236,6 +2292,8 @@ function renderHand(g, myTurn) {
   if (sent) dimHand();
 }
 
+function showPile(total) { $('pileup').hidden = !total; $('pileup').textContent = total ? `+${total}` : ''; }
+
 // Three dots: green for a chance left, red for a turn that ran out.
 const livesEl = (g, s) => (g.chances && s ? el('span', { class: 'lives', role: 'img', 'aria-label': `${g.chances - s.missed} of ${g.chances} chances left` },
   ...Array.from({ length: g.chances }, (_, i) => el('i', { class: i < s.missed ? 'gone' : '' }))) : null);
@@ -2264,15 +2322,16 @@ function renderTable(before) {
   const places = [[], ['top'], ['left', 'right'], ['left', 'top', 'right']][rivals.length] || [];
   $('seats').replaceChildren(...rivals.slice(0, 3).map((s, i) => {
     const p = state.players.find((x) => x.id === s.id) || { name: '?', online: true, status: 'online' };
-    const seen = spectate && g.hands[s.id];
+    const seen = spectate && g.hands[s.id], mate = !spectate && state.phase !== 'dealing' && g.partner && g.partner.id === s.id;
+    const faces = seen || (mate && g.partner.cards);
     return el('button', {
-      class: `seat ${places[i]}${g.turn === s.id ? ' now' : ''}${p.online ? '' : ' away'}${s.place || s.eliminated ? ' out' : ''}${seen ? ' open' : ''}`,
+      class: `seat ${places[i]}${g.turn === s.id ? ' now' : ''}${p.online ? '' : ' away'}${s.place || s.eliminated ? ' out' : ''}${seen ? ' open' : ''}${mate ? ' partner' : ''}`,
       'aria-label': seen ? `Watch ${p.name}, ${cards(s.count)}` : `${p.name}, ${s.eliminated ? 'out of the game' : s.place ? `finished ${ordinal(s.place)}` : cards(s.count)}, ${STATUS[p.status] || ''}`,
       'data-id': s.id, type: 'button', onclick: () => { if (seen) { watching = s.id; render(state); } else openPlayer(s.id); },
     },
     el('span', { class: 'who' }, avatarEl(p.avatar, g.turn === s.id ? 'on' : '', dotFor(p), el('span', { class: 'n' }, s.place ? ordinal(s.place) : String(s.count))), el('span', { class: `nm${state.settings.teams ? ` t${p.team}` : ''}` }, s.id === me ? 'You' : p.name), livesEl(g, s)),
     s.eliminated ? el('span', { class: 'gone-tag' }, 'Out') : s.place ? el('span', { class: 'fanned medal' }, ['', '🥇', '🥈', '🥉', '🏁'][s.place])
-      : el('span', { class: 'fanned' }, ...(seen ? sortHand(seen).slice(0, 30).map((c) => el('i', {}, cardEl(c.face, g.side))) : Array.from({ length: Math.min(s.count, 30) }, () => el('i', {}, backEl())))));
+      : el('span', { class: 'fanned' }, ...(faces ? sortHand(faces).slice(0, 30).map((c) => el('i', { 'data-card': c.id }, cardEl(c.face, g.side))) : Array.from({ length: Math.min(s.count, 30) }, () => el('i', {}, backEl())))));
   }));
   $('dirs').classList.toggle('back', g.dir < 0);
 
@@ -2288,7 +2347,8 @@ function renderTable(before) {
   $('deck').setAttribute('aria-label', `Draw pile, ${g.drawCount} left`);
   $('deck').disabled = !canDraw;
   $('deck').classList.toggle('can', mustDraw);
-  $('pileup').hidden = !g.stack; $('pileup').textContent = g.stack ? `+${g.stack.total}` : '';
+  // Cards still being added this turn count too.
+  showPile((g.stack ? g.stack.total : 0) + (state.settings.mercy && g.run ? (DRAW_SIZE[g.run.kind] || 0) * g.run.count : 0));
 
   const picking = g.choosing && g.choosing !== me;
   $('choosing').hidden = !picking;
@@ -2297,8 +2357,7 @@ function renderTable(before) {
   // words
   const lines = state.events.map(describe).filter(Boolean);
   if (lines.length) $('ticker').textContent = lines.join('. ');
-  const turned = state.events.filter((e) => e.t === 'flip').length; // several flips have their own banner
-  const loud = state.events.filter((e) => LOUD.includes(e.t) && !(e.t === 'flip' && turned > 1));
+  const loud = state.events.filter((e) => LOUD.includes(e.t)); // flips have their own banner
   if (loud.length) toast(loud.map(describe).join('. '));
   $('status').textContent = state.phase === 'dealing' ? (dealing ? 'Dealing the cards…' : 'Get ready…') : g.turn === null ? 'Round over' : g.pending ? (g.pending.target === me ? 'Your answer?' : `${nameOf(g.pending.target)} is deciding on the +4…`)
     : !myTurn ? `${nameOf(g.turn)}’s turn`
@@ -2317,6 +2376,7 @@ function renderTable(before) {
   if (!g.seats.some((x) => x.id === me) && state.phase === 'playing') $('status').textContent = 'You’re in! You’ll get cards when this round ends.';
   renderHand(spectate ? { ...g, hand: g.hands[base].map((c) => ({ ...c, ok: false, bluff: false })) } : g, myTurn);
   fitCircle();
+  drawMateHand();
   const mine = g.seats.find((s) => s.id === me);
   const count = g.hand.length;
   const canCall = !!mine && !mine.called && count === 2 && myTurn;
@@ -2453,22 +2513,25 @@ const PRIZES = {
 };
 function openResults() {
   const r = state.results, final = state.phase === 'gameEnd', host = state.host === state.you;
-  const multi = state.settings.target > 0;
-  const rows = r.rows.map((x) => ({ ...x, score: (state.players.find((p) => p.id === x.id) || { score: 0 }).score }))
-    .sort((a, b) => (multi ? b.score - a.score : 0) || a.points - b.points);
+  const { bestOf = 0 } = state.settings, multi = state.settings.target > 0 || bestOf > 0;
+  const person = (id) => state.players.find((p) => p.id === id);
+  const rows = r.rows.map((x) => ({ ...x, score: (person(x.id) || { score: 0 }).score, rounds: (person(x.id) || {}).rounds || 0 }))
+    .sort((a, b) => (bestOf ? b.rounds - a.rounds || b.score - a.score : multi ? b.score - a.score : 0) || a.points - b.points);
   const places = !multi && r.rows.length > 1 && (r.team === null || r.team === undefined) && (r.playOn || r.timeUp || r.rows.some((x) => x.eliminated));
   if (places) rows.sort((a, b) => a.place - b.place);
   const teams = r.team !== null && r.team !== undefined, myTeam = teams && r.rows.some((x) => x.id === state.you && x.team === r.team);
   if (teams && !multi) rows.sort((a, b) => (b.team === r.team) - (a.team === r.team));
-  const title = teams ? `${myTeam ? 'Your team' : TEAMS[r.team]} ${final ? 'wins!' : 'won the round!'}` : r.winner === state.you ? (final ? 'You win!' : 'You won the round!') : `${nameOf(r.winner)} ${final ? 'wins' : 'won the round'}`;
+  const title = teams ? `${myTeam ? 'Your team' : TEAMS[r.team]} ${final ? (bestOf ? 'wins the match!' : 'wins!') : 'won the round!'}` : r.winner === state.you ? (final ? (bestOf ? 'You win the match!' : 'You win!') : 'You won the round!') : `${nameOf(r.winner)} ${final ? (bestOf ? 'wins the match' : 'wins') : 'won the round'}`;
   sheet('results', el('h2', {}, r.timeUp ? `Time’s up! ${title}` : title),
-    r.timeUp ? el('p', {}, multi ? 'The highest score wins.' : teams ? 'The team with the fewest cards wins.' : 'The player with the fewest cards wins.') : '',
+    r.timeUp ? el('p', {}, bestOf ? 'The most rounds won wins.' : multi ? 'The highest score wins.' : teams ? 'The team with the fewest cards wins.' : 'The player with the fewest cards wins.') : '',
     el('table', { class: 'score' },
-      el('tr', {}, el('th', {}, 'Player'), el('th', {}, 'Cards left'), el('th', {}, places ? 'Place' : multi ? 'Total' : 'Points left')),
+      el('tr', {}, el('th', {}, 'Player'), el('th', {}, 'Cards left'), el('th', {}, places ? 'Place' : bestOf ? 'Rounds won' : multi ? 'Total' : 'Points left')),
       ...rows.map((x) => el('tr', { class: (teams ? x.team === r.team : x.id === r.winner) ? 'win' : '' },
-        el('td', {}, el('span', { class: 'p' }, avatarEl((state.players.find((p) => p.id === x.id) || { avatar: 0 }).avatar), who(x.id), teams ? teamTag(x.team, ['Day', 'Night'][x.team]) : null)), el('td', {}, String(x.cards.length)), el('td', {}, places ? (x.eliminated ? 'Out' : ordinal(x.place)) : String(multi ? x.score : x.points))))),
+        el('td', {}, el('span', { class: 'p' }, avatarEl((state.players.find((p) => p.id === x.id) || { avatar: 0 }).avatar), who(x.id), teams ? teamTag(x.team, ['Day', 'Night'][x.team]) : null, final ? winsEl(person(x.id)) : null)), el('td', {}, String(x.cards.length)), el('td', {}, places ? (x.eliminated ? 'Out' : ordinal(x.place)) : bestOf ? `${x.rounds} of ${bestOf}` : String(multi ? x.score : x.points))))),
     places && !rows[rows.length - 1].eliminated ? el('p', {}, `${who(rows[rows.length - 1].id)} finished last.`) : '',
-    multi && !final ? el('p', {}, `${teams ? TEAMS[r.team] : who(r.winner)} scored ${r.gained}. First to ${state.settings.target} wins.`) : '',
+    final && state.players.some((p) => p.wins) ? el('p', { class: 'note' }, '🏆 shows how many games each player has won in this room.') : null,
+    bestOf && !final ? el('p', {}, `Round ${state.round} is over. The first ${teams ? 'team' : 'player'} to win ${bestOf} rounds wins the match.`) : '',
+    multi && !bestOf && !final ? el('p', {}, `${teams ? TEAMS[r.team] : who(r.winner)} scored ${r.gained}. First to ${state.settings.target} wins.`) : '',
     ...(final && r.awards && r.awards.length ? [el('h3', {}, 'Awards'), el('ul', { class: 'prizes' }, ...r.awards.map((a) => {
       const [emoji, name, words] = PRIZES[a.kind];
       return el('li', {}, el('span', { class: 'emo', 'aria-hidden': 'true' }, emoji), el('div', {}, el('b', {}, `${name}: ${who(a.who)}`), el('small', {}, words(a.n))));
@@ -2554,7 +2617,7 @@ function render(before) {
     renderTable(before === state ? null : before);
     if (['roundEnd', 'gameEnd'].includes(state.phase) && !['rules', 'leave'].includes(sheetName)) openResults();
   }
-  keepAwake();
+  keepAwake(); nameChat();
   state.events = [];
 }
 

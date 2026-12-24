@@ -548,6 +548,13 @@ class Game {
   }
 
   // ---------- what one player is allowed to see ----------
+  // Partners see each other's cards, but only the side that is up right now.
+  partnerCards(id) {
+    if (!this.teams || this.over || !this.order.includes(id)) return null;
+    const mate = this.playing.find((p) => p !== id && this.teams.get(p) === this.teams.get(id));
+    return mate ? { id: mate, cards: this.hands.get(mate).map((c) => ({ id: c.id, face: c[this.side] })) } : null;
+  }
+
   view(id) {
     const mine = this.current === id && !this.over && !this.pending;
     return {
@@ -586,6 +593,7 @@ class Game {
         eliminated: this.eliminated.includes(pid),
       })),
       chances: this.timed ? CHANCES : 0,
+      partner: this.partnerCards(id),
       // Players who have finished, or are out, may watch everyone's cards. In teams
       // they only see their partner's, so nobody can pass on what the others hold.
       hands: !this.over && this.order.includes(id) && this.isOut(id)

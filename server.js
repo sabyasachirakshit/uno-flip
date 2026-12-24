@@ -26,6 +26,7 @@ const EMPTY_ROOM_MS = 10 * 60_000;    // delete a room after everyone has gone
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O, 1/I/L
 const BOT_NAMES = ['Ayesha', 'Omar', 'Michelle', 'Daniel', 'Sarah', 'Kabir']; // if the app doesn't pick one
 const TARGETS = [0, 200, 500];        // 0 = a single round
+const BEST_OF = [0, 3, 5];            // or: the first to win this many rounds
 const AVATARS = 27;                   // pictures players can pick, 0 to 26
 const BOT_AVATAR = 100;               // robots use 100 to 103
 const TEASE_EMOJI = 12;               // how many of each the app offers
@@ -108,6 +109,9 @@ function send(ws, msg) {
   if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg));
 }
 
+// Games won in this room. Kept by person, so leaving and coming back doesn't lose them.
+const winKey = (p) => (p.bot ? `robot:${p.rid || p.id}` : p.uid ? `user:${p.uid}` : p.id);
+
 function broadcast(room) {
   const events = room.game ? room.game.takeEvents() : [];
   const base = {
@@ -121,6 +125,7 @@ function broadcast(room) {
     players: room.players.map((p) => ({
       id: p.id, name: p.name, avatar: p.avatar, bot: p.bot, online: online(p), status: statusOf(p),
       waiting: isWaiting(room, p), uid: p.uid, rid: p.rid, score: p.score, team: p.team,
+      rounds: p.rounds, wins: room.wins.get(winKey(p)) || 0,
     })),
     results: room.results,
     shuffle: room.phase === 'shuffling' ? { seed: room.shuffle.seed, ms: Date.now() - room.shuffle.at, hold: room.shuffle.hold } : null,
@@ -144,7 +149,8 @@ function showTime(events) {
     else if (e.t === 'forgot' || e.t === 'out' || e.t === 'eliminated') ms += 2300;
     else if (e.t === 'miss' || e.t === 'stack') ms += 700;
     else if (e.t === 'challenge') ms += 1800;
-    else if (e.t === 'last' || e.t === 'flip') ms += 950;
+    else if (e.t === 'last') ms += 950;
+    else if (e.t === 'flip') ms += 1300;
   }
   return Math.min(ms, 12_000);
 }
@@ -360,10 +366,10 @@ function startRound(room) {
 function dealCards(room, by) {
   if (room.phase !== 'shuffling') return;
   clearTimeout(room.stageTimer);
-  const ids = seating(room).map((p) => p.id), { single, hand, hard, playOn, target, mercy } = room.settings;
+  const ids = seating(room).map((p) => p.id), { single, hand, hard, playOn, target, bestOf, mercy } = room.settings;
   room.game = new Game(ids, {
     // The host starts the first game, and a rematch passes the first turn on.
-    first: (room.round + room.games - 1) % ids.length, multi: !single, hand, hard, playOn: playOn && target === 0, // points rounds always end at once
+    first: (room.round + room.games - 1) % ids.length, multi: !single, hand, hard, playOn: playOn && target === 0 && bestOf === 0, // rounds of a longer match always end at once
     timed: room.settings.time > 0, mercy,
     teams: room.settings.teams ? new Map(room.players.map((p) => [p.id, p.team])) : null,
   });
@@ -393,13 +399,15 @@ function endRound(room) {
   const { teams } = game, team = teams ? teams.get(game.winner) : null;
   const won = (id) => (teams ? teams.get(id) === team : id === game.winner);
   const gained = rows.filter((r) => !won(r.id)).reduce((sum, r) => sum + r.points, 0);
-  room.players.filter((p) => won(p.id)).forEach((p) => { p.score += gained; });
-  const { target } = room.settings;
-  const done = target === 0 || room.timeUp || (winner && winner.score >= target) || room.players.length < MIN_PLAYERS;
+  room.players.filter((p) => won(p.id)).forEach((p) => { p.score += gained; p.rounds++; });
+  const { target, bestOf } = room.settings, match = target > 0 || bestOf > 0;
+  const done = !match || room.timeUp || (winner && (target > 0 ? winner.score >= target : winner.rounds >= bestOf)) || room.players.length < MIN_PLAYERS;
   room.phase = done ? 'gameEnd' : 'roundEnd';
-  // Out of time in a points match: the highest score so far wins.
-  const best = Math.max(...room.players.map((p) => p.score));
-  const champion = room.timeUp && target > 0 && winner && winner.score < best ? room.players.find((p) => p.score === best) : winner;
+  // Out of time in a longer match: whoever is ahead wins. In a best-of match that is
+  // the most rounds, then the most points.
+  const standing = (p) => (target > 0 ? p.score : p.rounds * 1e6 + p.score);
+  const best = Math.max(...room.players.map(standing));
+  const champion = room.timeUp && match && winner && standing(winner) < best ? room.players.find((p) => standing(p) === best) : winner;
   const top = champion ? champion.id : game.winner, topTeam = teams ? teams.get(top) : null;
   room.results = {
     winner: top, gained, playOn: game.playOn, timeUp: room.timeUp, team: topTeam,
@@ -409,6 +417,7 @@ function endRound(room) {
   if (done) {
     const uids = rows.map((row) => room.players.find((p) => p.id === row.id)?.uid).filter(Boolean);
     const champions = room.players.filter((p) => (teams ? teams.get(p.id) === topTeam : p === champion));
+    for (const p of champions) if (p) room.wins.set(winKey(p), (room.wins.get(winKey(p)) || 0) + 1);
     social.record(uids, champions.map((p) => p.uid).filter(Boolean));
   }
   clearTurn(room);
@@ -420,7 +429,7 @@ function backToLobby(room) {
   room.game = null;
   room.results = null;
   room.round = 0;
-  room.players.forEach((p) => { p.score = 0; });
+  room.players.forEach((p) => { p.score = 0; p.rounds = 0; });
   resetClock(room);
   room.clockLeft = null;
   // Free the seats of anyone who never came back.
@@ -461,7 +470,7 @@ function removePlayer(room, id) {
 function addPlayer(room, { name, avatar, bot = false, rid = null, ws = null }) {
   const player = {
     id: newId(), token: bot ? null : crypto.randomBytes(18).toString('base64url'),
-    name: uniqueName(room, name), avatar, bot, rid, uid: null, ws: null, score: 0, team: sideOf(room, 0).length > sideOf(room, 1).length ? 1 : 0, awayTimer: null, hostTimer: null,
+    name: uniqueName(room, name), avatar, bot, rid, uid: null, ws: null, score: 0, rounds: 0, team: sideOf(room, 0).length > sideOf(room, 1).length ? 1 : 0, awayTimer: null, hostTimer: null,
   };
   room.players.push(player);
   if (ws) seat(room, player, ws);
@@ -483,7 +492,7 @@ function seat(room, player, ws) {
   if (ws.user) player.uid = ws.user.id;
   social.changed(ws);
   send(ws, { t: 'joined', code: room.code, id: player.id, token: player.token });
-  send(ws, { t: 'chat', all: true, messages: room.chat });
+  send(ws, { t: 'chat', all: true, messages: room.chat.map((x) => chatFor(x, player.id)) });
 }
 
 function onDisconnect(ws) {
@@ -522,9 +531,9 @@ const outside = {
       // mercy: "No Mercy", with +6 and +10 cards and plus cards that pile up.
       // teams: 2 vs 2, with sides chosen by the host.
       // single: one card per turn. hard: draw until a card fits. playOn: go on after someone wins.
-      settings: { target: 0, single: false, hand: HAND_SIZE, hard: false, playOn: true, time: 0, mercy: false, teams: false },
+      settings: { target: 0, bestOf: 0, single: false, hand: HAND_SIZE, hard: false, playOn: true, time: 0, mercy: false, teams: false },
       chat: [], shuffle: null, stageTimer: null, shownAt: 0, timer: null, deadline: null, turnMs: 0, turnKey: null, emptyTimer: null,
-      clockLeft: null, clockEnd: null, clockTimer: null, timeUp: false, games: 0, stats: new Map(), lastPlay: null, thinking: null, thinkingSince: 0, picked: false, pickMoves: null, readyMoves: null,
+      clockLeft: null, clockEnd: null, clockTimer: null, timeUp: false, games: 0, wins: new Map(), stats: new Map(), lastPlay: null, thinking: null, thinkingSince: 0, picked: false, pickMoves: null, readyMoves: null,
     };
     rooms.set(room.code, room);
     room.host = addPlayer(room, { name: cleanName(m.name), avatar: cleanAvatar(m.avatar), ws }).id;
@@ -585,7 +594,10 @@ const hostOnly = {
   },
   settings(room, m) {
     if (room.phase !== 'lobby') stop('Settings can only change in the lobby.');
+    if (BEST_OF.includes(m.bestOf)) room.settings.bestOf = m.bestOf;
     if (TARGETS.includes(m.target)) room.settings.target = m.target;
+    if (m.target > 0 && room.settings.target > 0) room.settings.bestOf = 0;
+    else if (room.settings.bestOf > 0) room.settings.target = 0;
     if (Number.isInteger(m.hand) && m.hand >= MIN_HAND && m.hand <= MAX_HAND) room.settings.hand = m.hand;
     if (Number.isInteger(m.time) && m.time >= 0 && m.time <= MAX_MINUTES) room.settings.time = m.time;
     if (m.mercy === true && !room.settings.mercy) {
@@ -645,15 +657,32 @@ const moves = {
 
 // Chat stays inside its room: it is only sent to that room's players, and it is
 // forgotten when the room closes.
+// In a 2 vs 2 game, chat goes to your partner only. The other team gets made-up
+// characters: the real words never leave the server, so there is nothing to crack.
+const CIPHER = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789#$%&@*+=?!<>';
+function scramble() {
+  const word = () => Array.from({ length: crypto.randomInt(3, 9) }, () => CIPHER[crypto.randomInt(CIPHER.length)]).join('');
+  return Array.from({ length: crypto.randomInt(2, 6) }, word).join(' ');
+}
+function chatFor({ to, code, ...message }, id) {
+  if (!to) return message;
+  return to.includes(id) ? { ...message, team: true } : { ...message, text: code, secret: true };
+}
+
 function chat(room, player, ws, m) {
   const text = [...String(m.text ?? '').replace(/[\p{Cc}\s]+/gu, ' ').trim()].slice(0, CHAT_LENGTH).join('');
   if (!text) return;
   if (Date.now() - (ws.lastChat || 0) < 500) stop('Slow down a little.');
   ws.lastChat = Date.now();
   const message = { from: player.id, name: player.name, avatar: player.avatar, text };
+  // m.team: the app was showing team chat, so keep it private whatever has changed since.
+  if (room.settings.teams && (room.phase !== 'lobby' || m.team === true)) {
+    message.to = sideOf(room, player.team).map((p) => p.id);
+    message.code = scramble();
+  }
   room.chat.push(message);
   if (room.chat.length > CHAT_KEEP) room.chat.shift();
-  for (const p of humans(room)) send(p.ws, { t: 'chat', messages: [message] });
+  for (const p of humans(room)) send(p.ws, { t: 'chat', messages: [chatFor(message, p.id)] });
 }
 
 // Quick jokes: an emoji thrown at someone, or a ready-made line. Only numbers

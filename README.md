@@ -47,6 +47,8 @@ Then open http://localhost:3000. To test as two players, use a normal window and
 - The host can set a time limit for the game (off by default). Then every turn lasts 5 seconds, and a player who lets 3 turns run out is eliminated but can keep watching. When time is up, whoever has the fewest cards wins.
 - **No Mercy** (off by default) adds +6 and +10 cards to both sides. Plus cards pile up: answer with an equal or higher one, or take the whole pile. Everyone starts with at least one +4, +6 or +10, and those cards leave the deck once played, so games still end. Anyone who reaches 25 cards is out.
 - **2 vs 2 teams** (off by default) needs 4 players. The host picks the sides, partners sit opposite each other, and a team wins when either partner finishes.
+- In a team game, partners see each other's cards (only the side that is up). Room chat goes to your partner only, and the other team gets scrambled text.
+- **Best of 3 / best of 5**: the first player or team to win 3 or 5 rounds wins the match. The room also counts how many games each player has won.
 - After a game there are awards, and the host can start a rematch with the same players and settings.
 - A player who loses connection keeps their seat. Their turn is played for them after 12 seconds until they return.
 - People who join in the middle of a round watch until it ends, then get cards.
