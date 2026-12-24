@@ -1274,21 +1274,36 @@ class Game {
 }
 
 // ---------- computer players ----------
+// How many cards of each color a robot wants to steer the game towards. In a 2 vs 2
+// game that is its partner's hand, which partners can see anyway. Otherwise, and to
+// settle ties, it is its own.
+function botTally(game, id, exceptId) {
+  const count = (cards) => {
+    const tally = Object.fromEntries(COLORS[game.side].map((c) => [c, 0]));
+    for (const { color } of cards) if (color) tally[color]++;
+    return tally;
+  };
+  const own = count(game.hands.get(id).filter((c) => c.id !== exceptId).map((c) => c[game.side]));
+  const mate = game.partnerCards(id), theirs = mate && count(mate.cards.map((c) => c.face));
+  const helping = !!theirs && Object.values(theirs).some((n) => n > 0);
+  return { helping, wanted: helping ? theirs : own, own };
+}
+
 function botColor(game, id, exceptId) {
-  const tally = Object.fromEntries(COLORS[game.side].map((c) => [c, 0]));
-  for (const c of game.hands.get(id)) {
-    const { color } = c[game.side];
-    if (c.id !== exceptId && color) tally[color]++;
-  }
-  return Object.entries(tally).sort((a, b) => b[1] - a[1])[0][0];
+  const { wanted, own } = botTally(game, id, exceptId);
+  return [...COLORS[game.side]].sort((a, b) => wanted[b] - wanted[a] || own[b] - own[a])[0];
 }
 
 function botMove(game, id, rnd = Math.random) {
   if (game.pending) return game.respond(id, rnd() < 0.2);
   const hand = game.hands.get(id);
   if (game.run) {
-    const more = hand.find((c) => game.fitsRun(c[game.side]));
-    if (more && rnd() < 0.9) {
+    // The last card laid sets the color, so the most useful color goes last. With a
+    // partner to help, stop rather than leave them a color they don't have.
+    const { helping, wanted } = botTally(game, id), use = (c) => wanted[c[game.side].color] || 0;
+    const fits = hand.filter((c) => game.fitsRun(c[game.side])).sort((a, b) => use(a) - use(b)), more = fits[0];
+    const spoils = helping && more && more[game.side].color && wanted[game.color] > 0 && fits.every((c) => use(c) === 0) && fits.length < hand.length;
+    if (more && !spoils && rnd() < 0.9) {
       if (hand.length === 2 && rnd() < 0.9) game.callLast(id);
       return game.play(id, more.id);
     }
@@ -1303,12 +1318,20 @@ function botMove(game, id, rnd = Math.random) {
   const options = hand.filter((c) => (game.drawn === null || c.id === game.drawn)
     && game.matches(c[game.side]) && (bold || !game.isBluff(id, c)));
   if (!options.length) return game.drawn === null ? game.drawOne(id) : game.keep(id);
-  const nextCount = game.hands.get(game.order[game.seat(1)]).length;
+  const { helping } = botTally(game, id), nextCount = game.hands.get(game.order[game.seat(1)]).length;
   const score = (c) => {
     const face = c[game.side];
-    if (game.stack) return 100 - PLUS[face.kind]; // answer a pile with the smallest card that works
+    const { wanted } = botTally(game, id, c.id), n = wanted[face.color] || 0;
+    if (game.stack) return 100 - PLUS[face.kind] + n / 100; // answer a pile with the smallest card that works
+    if (helping) {
+      // Stopping an opponent who is nearly out comes first. Then a color the partner
+      // holds, then a wild card to change to one, and anything else last.
+      const stop = nextCount <= 2 && face.kind !== 'number' && face.kind !== 'wild' ? 100 : 0;
+      if (isWild(face)) return stop + 40 + rnd();
+      return stop + (n > 0 ? 60 + n * 6 : 0) + pointsFor(face) / 2 + rnd() * 4;
+    }
     if (isWild(face)) return (nextCount <= 2 ? 25 : -20) + rnd();
-    return (nextCount <= 2 && face.kind !== 'number' ? 40 : 0) + pointsFor(face) + rnd() * 8;
+    return (nextCount <= 2 && face.kind !== 'number' ? 40 : 0) + n * 6 + pointsFor(face) + rnd() * 8;
   };
   const card = options.map((c) => [score(c), c]).sort((a, b) => b[0] - a[0])[0][1];
   if (hand.length === 2 && rnd() < 0.9) game.callLast(id);
