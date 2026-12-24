@@ -812,7 +812,7 @@ function goHome() {
   chatLog = []; unread = 0; if (!chatWith) closeChat();
   session = null; state = null; store.set('dt-session', null);
   try { history.replaceState(null, '', location.pathname); } catch { /* file preview */ }
-  sfx.quiet(); shuffleShow.stop(); dealing = false; watching = null;
+  shuffleShow.stop(); dealing = false; watching = null;
   document.body.classList.remove('dark'); closeSheet(); show('home');
 }
 
@@ -913,6 +913,61 @@ const shuffleShow = (() => {
     return p;
   }
 
+  // ----- sound cues -----
+  // The moments in a trick that make a noise, taken from the same motion that is
+  // drawn: a card landing or turning over (tick), a packet dropping on the deck,
+  // and the cards being knocked square again. t runs from 0 to 1 through the trick.
+  function cuesFor({ name, mirror, ms }) {
+    const out = [], flip = mirror ? -1 : 1, half = N / 2;
+    const add = (t, kind, loud = 1, pan = 0) => out.push({ t, kind, loud, pan: Math.max(-1, Math.min(1, pan * flip)) });
+    if (name === 'riffle') {
+      for (let i = 0; i < N; i++) add(0.27 + 0.36 * (Math.floor(i / 2) / half) + (i % 2) * 0.004, 'tick', 0.8, i % 2 ? 0.35 : -0.35); // each card drops
+      for (let k = 0; k < 18; k++) add(0.75 + k * 0.006, 'tick', 0.45); // the bridge falls flat
+      add(0.91, 'square');
+    } else if (name === 'overhand') {
+      for (let k = 0; k < 6; k++) { add(0.05 + 0.125 * k + 0.03, 'slide', 0.8, k % 2 ? -0.4 : 0.4); add(0.05 + 0.125 * k + 0.235, 'packet'); }
+    } else if (name === 'cascade') {
+      for (let i = 0; i < N; i += 2) add(0.2 + (1 - i / (N - 1)) * 0.42, 'tick', 0.8, i % 4 ? 0.3 : -0.3); // each card is let go
+      add(0.985, 'square');
+    } else if (name === 'fountain') {
+      for (let i = 0; i < N; i += 2) { const u = i / (N - 1); add((u * 0.48) / 1.5 + 0.01, 'tick', 0.55); add((1 + u * 0.48) / 1.5 - 0.005, 'tick', 0.9); } // up, and back down
+    } else {
+      // Listen for cards turning over, and in the spinning tricks for cards passing
+      // the top, like a wheel clicking round. Every third card is plenty.
+      const spins = ['spiral', 'sunmoon', 'infinity', 'wave'].includes(name);
+      for (let i = 0; i < N; i += 3) {
+        let a = pose(name, i, 0, mirror), b = pose(name, i, 1 / 180, mirror);
+        for (let k = 2; k <= 180; k++) {
+          const c = pose(name, i, k / 180, mirror), t = (k - 1) / 180, pan = Math.max(-1, Math.min(1, b.x / 2.4));
+          if ((Math.cos(a.f) >= 0) !== (Math.cos(b.f) >= 0)) out.push({ t, kind: 'tick', loud: 0.75, pan });
+          else if (spins && t > 0.15 && t < 0.85 && b.y < a.y && b.y <= c.y && b.y < -0.3) out.push({ t, kind: 'tick', loud: 0.5, pan });
+          a = b; b = c;
+        }
+      }
+      if (name === 'butterfly') for (const t of [0.125, 0.375, 0.625, 0.875]) add(t - 0.02, 'slide', 1); // each beat of the wings
+      add(0.975, 'square');
+    }
+    out.sort((a, b) => a.t - b.t);
+    // Clicks on top of each other blur into noise, so keep them a little apart.
+    return out.filter((c, i, all) => c.kind !== 'tick' || i === 0 || all[i - 1].kind !== 'tick' || (c.t - all[i - 1].t) * ms > 0.5 || i % 3 === 0);
+  }
+  let cues = [], cueAt = 0, cueKey = -1, lastTime = 0, steady = 0;
+  function makeNoise(now, key, trick, t) {
+    if (key !== cueKey) { cueKey = key; cues = cuesFor(trick); cueAt = 0; }
+    // Slightly ahead of time, so each sound can start on its exact moment.
+    while (cueAt < cues.length && cues[cueAt].t * trick.ms <= t + 45) {
+      const c = cues[cueAt++], delay = c.t * trick.ms - t;
+      if (delay > -60) sfx.shuffle(c, Math.max(0, delay));
+    }
+  }
+  // How fast the cards are moving, in card widths a second.
+  function speedOf(before, after, ms) {
+    if (before.length !== after.length || ms <= 0 || ms > 120) return 0;
+    let sum = 0, n = 0;
+    for (let i = 0; i < N; i += 4) { sum += Math.hypot(after[i].x - before[i].x, after[i].y - before[i].y); n++; }
+    return (sum / n) / (ms / 1000);
+  }
+
   // ----- drawing -----
   const canvas = $('stage');
   let ctx, W = 0, H = 0, dpr = 1, cw = 80, backs = null, faces = [], frame = 0, plan = [], began = 0, ending = null, last = [], sky = 0;
@@ -977,12 +1032,18 @@ const shuffleShow = (() => {
     frame = requestAnimationFrame(tick);
     if (ending) { ending(now); return; }
     let t = now - began, k = 0;
-    const loop = plan.reduce((sum, p) => sum + p.ms, 0);
+    const loop = plan.reduce((sum, p) => sum + p.ms, 0), lap = Math.floor(t / loop);
     t = ((t % loop) + loop) % loop;
     while (t >= plan[k].ms) { t -= plan[k].ms; k++; }
     const want = k % 2; sky += (want - sky) * 0.05; // day and night take turns
+    const before = last;
     last = Array.from({ length: N }, (_, i) => pose(plan[k].name, i, t / plan[k].ms, plan[k].mirror));
     paint(last, 1, stageCenter());
+    makeNoise(now, lap * plan.length + k, plan[k], t);
+    // A rush of air when cards speed up; steady spinning settles to a whisper.
+    const speed = speedOf(before, last, now - lastTime);
+    steady += (speed - steady) * Math.min(1, (now - lastTime) / 350);
+    sfx.air(Math.max(0, speed - steady * 0.72)); lastTime = now;
   }
 
   return {
@@ -995,16 +1056,17 @@ const shuffleShow = (() => {
       // Open with the classic riffle, and come back to it halfway.
       names.splice(6, 0, 'riffle'); names.unshift('riffle');
       plan = names.map((name) => ({ name, ms: TIME[name] || 3700, mirror: random() < 0.5 }));
-      sky = 0; ending = null; resize(); began = performance.now() - ms;
+      sky = 0; ending = null; last = []; cueKey = -1; steady = 0; resize(); began = performance.now() - ms;
       frame = requestAnimationFrame(tick);
       if (document.fonts && document.fonts.load) document.fonts.load('20px Dela').then(() => { if (frame) makeSprites(); }).catch(() => {});
     },
-    stop() { cancelAnimationFrame(frame); frame = 0; ending = null; },
+    stop() { cancelAnimationFrame(frame); frame = 0; ending = null; sfx.air(0); },
     get running() { return frame !== 0; },
     resize() { if (frame && !ending) resize(); },
     // Every card flies back into one neat deck.
     gather() {
       const from = last, t0 = performance.now();
+      sfx.air(0); sfx.gather();
       return new Promise((ok) => {
         ending = (now) => {
           const g = sm(cl((now - t0) / 620)), tap = arc((now - t0 - 620) / 260);
@@ -1020,6 +1082,7 @@ const shuffleShow = (() => {
     // The deck moves to its place on the table while the table appears.
     land(spot) {
       const t0 = performance.now(), c = stageCenter(), scale = spot.w / cw;
+      sfx.shuffle({ kind: 'slide', loud: 0.7, pan: 0 }, 60); sfx.shuffle({ kind: 'packet', loud: 0.7, pan: 0 }, 600);
       return new Promise((ok) => {
         ending = (now) => {
           const g = sm(cl((now - t0) / 620));
@@ -1032,18 +1095,23 @@ const shuffleShow = (() => {
 })();
 
 // ---------- sounds ----------
-// Only the cards: riffling, dealing and landing on the pile. Every sound is made
+// Only the cards: shuffling, dealing and landing on the pile. Every sound is made
 // here from filtered noise, so there are no audio files to load.
 function cardSounds(ctx, out) {
   const noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), data = noise.getChannelData(0);
   for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
   const vary = (n, by = 0.12) => n * (1 - by + Math.random() * by * 2);
-  function brush(at, { ms, from, to = from, q = 0.8, loud, rise = 0.004 }) {
+  // Left or right, to match where the card is on screen.
+  const place = (pan) => {
+    if (!pan || !ctx.createStereoPanner) return out;
+    const p = ctx.createStereoPanner(); p.pan.value = pan * 0.7; p.connect(out); return p;
+  };
+  function brush(at, { ms, from, to = from, q = 0.8, loud, rise = 0.004, pan = 0 }) {
     const src = ctx.createBufferSource(), band = ctx.createBiquadFilter(), vol = ctx.createGain(), end = at + ms / 1000;
     src.buffer = noise; band.type = 'bandpass'; band.Q.value = q;
     band.frequency.setValueAtTime(vary(from), at); band.frequency.exponentialRampToValueAtTime(vary(to), end);
     vol.gain.setValueAtTime(0.0001, at); vol.gain.exponentialRampToValueAtTime(vary(loud), at + rise); vol.gain.exponentialRampToValueAtTime(0.0001, end);
-    src.connect(band); band.connect(vol); vol.connect(out); src.start(at, Math.random() * 0.8, ms / 1000 + 0.02);
+    src.connect(band); band.connect(vol); vol.connect(place(pan)); src.start(at, Math.random() * 0.8, ms / 1000 + 0.02);
   }
   function tap(at, loud) {
     const tone = ctx.createOscillator(), vol = ctx.createGain();
@@ -1056,20 +1124,30 @@ function cardSounds(ctx, out) {
     deal(at) { brush(at, { ms: 85, from: 2600, to: 5200, loud: 0.5, rise: 0.02 }); brush(at + 0.075, { ms: 26, from: 3200, q: 1.4, loud: 0.55 }); },
     // A card is put down on the pile.
     place(at) { brush(at, { ms: 48, from: 1900, to: 900, q: 0.7, loud: 1.1 }); brush(at, { ms: 16, from: 5200, q: 1, loud: 0.6, rise: 0.001 }); tap(at, 0.55); },
-    // Two halves of the deck fall together, then get pushed square. Returns its length.
-    riffle(at) {
-      const n = 26, len = vary(0.62);
-      for (let i = 0; i < n; i++) {
-        const x = i / n, t = len * (x - 0.16 * Math.sin(x * Math.PI * 2) / Math.PI);
-        brush(at + t, { ms: 20, from: 2300 + 1500 * x, q: 1.3, loud: 0.3 + 0.3 * Math.sin(x * Math.PI), rise: 0.001 });
-      }
-      brush(at + len + 0.06, { ms: 170, from: 1500, to: 3400, q: 0.6, loud: 0.4, rise: 0.05 }); tap(at + len + 0.23, 0.3);
-      return len + 0.34;
+    // Shuffling: one card, a card or packet sliding out, a packet dropping, the
+    // deck knocked square, and every card flying back into one deck.
+    tick(at, { loud, pan }) { brush(at, { ms: 24, from: 3000, q: 1.2, loud: 0.62 * loud, rise: 0.001, pan }); },
+    slide(at, { loud, pan }) { brush(at, { ms: 190, from: 1300, to: 3200, q: 0.7, loud: 0.3 * loud, rise: 0.07, pan }); },
+    packet(at, { loud }) { brush(at, { ms: 60, from: 1700, to: 850, q: 0.7, loud: 0.85 * loud }); tap(at, 0.4 * loud); },
+    square(at, { loud }) { brush(at, { ms: 80, from: 2600, to: 1500, q: 0.7, loud: 0.4 * loud }); tap(at + 0.01, 0.28 * loud); },
+    gather(at) {
+      brush(at, { ms: 640, from: 900, to: 2800, q: 0.6, loud: 0.42, rise: 0.42 });
+      this.square(at + 0.61, { loud: 1 }); this.packet(at + 0.88, { loud: 0.9 });
+    },
+    // The air moved by flying cards: always running, silent until they move.
+    air() {
+      const src = ctx.createBufferSource(), band = ctx.createBiquadFilter(), vol = ctx.createGain();
+      src.buffer = noise; src.loop = true; band.type = 'bandpass'; band.Q.value = 0.9; band.frequency.value = 600; vol.gain.value = 0;
+      src.connect(band); band.connect(vol); vol.connect(out); src.start();
+      return (speed) => {
+        const k = Math.min(1, speed / 5);
+        vol.gain.setTargetAtTime(0.15 * k ** 1.3, ctx.currentTime, 0.045); band.frequency.setTargetAtTime(450 + 1500 * k, ctx.currentTime, 0.06);
+      };
     },
   };
 }
 const sfx = (() => {
-  let ctx = null, play = null, timer = null;
+  let ctx = null, play = null, air = null;
   let on = store.get('dt-sound') !== 'off';
   // Browsers allow sound only after the first tap.
   const wake = () => {
@@ -1078,29 +1156,27 @@ const sfx = (() => {
       if (!ctx) {
         ctx = new (window.AudioContext || window.webkitAudioContext)();
         const vol = ctx.createGain(); vol.gain.value = 1.25; vol.connect(ctx.destination);
-        play = cardSounds(ctx, vol);
+        play = cardSounds(ctx, vol); air = null;
       }
       if (ctx.state === 'suspended') ctx.resume();
     } catch { ctx = null; }
   };
   for (const type of ['pointerdown', 'pointerup', 'keydown']) addEventListener(type, wake, { capture: true, passive: true });
-  const make = (kind, delay = 0) => {
+  const make = (kind, delay = 0, how) => {
     if (!on || !ctx || document.hidden || ctx.state !== 'running') return 0;
-    return play[kind](ctx.currentTime + 0.01 + delay / 1000) || 0;
+    return play[kind](ctx.currentTime + 0.005 + delay / 1000, how) || 0;
   };
-  function shuffling() {
-    if (timer) return;
-    const again = () => {
-      if (!shuffleShow.running) { timer = null; return; }
-      timer = setTimeout(again, make('riffle') * 1000 + 180 + Math.random() * 420);
-    };
-    timer = setTimeout(again, 150);
+  function blow(speed) {
+    if (!ctx || ctx.state !== 'running') return;
+    if (!air) { if (!on || !speed) return; air = play.air(); }
+    air(on && !document.hidden ? speed : 0);
   }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) blow(0); });
   return {
-    deal: (delay) => make('deal', delay), place: () => make('place'), shuffling,
-    quiet() { clearTimeout(timer); timer = null; },
+    deal: (delay) => make('deal', delay), place: () => make('place'),
+    shuffle: (cue, delay) => make(cue.kind, delay, cue), gather: () => make('gather'), air: blow,
     get on() { return on; },
-    set(value) { on = value; store.set('dt-sound', on ? 'on' : 'off'); if (on) { wake(); setTimeout(() => make('place'), 60); } else if (ctx) { ctx.close(); ctx = null; } },
+    set(value) { on = value; store.set('dt-sound', on ? 'on' : 'off'); if (on) { wake(); setTimeout(() => make('place'), 60); } else if (ctx) { ctx.close(); ctx = null; air = null; } },
   };
 })();
 
@@ -1313,7 +1389,6 @@ async function dealOut(m) {
   $('stop').disabled = true; $('stop').classList.add('pressed');
   $('stopnote').textContent = stopped && stopped.by ? `${who(stopped.by)} stopped the shuffle` : 'Time to deal!';
   if (!shuffleShow.running || calm.matches) { shuffleShow.stop(); return; }
-  sfx.quiet();
   await shuffleShow.gather(); if (gone()) return;
 
   const g = m.game, ids = g.seats.map((x) => x.id), total = g.seats.reduce((sum, x) => sum + x.count, 0);
@@ -2444,7 +2519,6 @@ function renderShuffle() {
   show('shuffle');
   toldReady = ''; myClock = {};
   if (!shuffleShow.running || shuffleSeed !== seed) { shuffleSeed = seed; shuffleShow.start(seed, ms); }
-  sfx.shuffling();
   $('stop').classList.remove('pressed');
   $('stop').disabled = !host || left > 0;
   $('stopnote').textContent = !host ? `Only ${nameOf(state.host)} can stop the shuffle` : left > 0 ? 'Give everyone a moment to read the rules' : '';
