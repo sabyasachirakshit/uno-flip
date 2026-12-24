@@ -1324,7 +1324,7 @@ function connect() {
     tries = 0; net('');
     if (document.hidden) raw({ t: 'away', on: true });
     identify();
-    if (session) raw({ t: 'resume', v: 2, code: session.code, token: session.token });
+    if (session) raw({ t: 'resume', v: 2, rd: true, code: session.code, token: session.token });
     else if (queued) raw(queued);
     queued = null;
   };
@@ -1343,6 +1343,7 @@ function say(t, extra) {
 }
 function enter(msg) {
   msg.v = 2; // these rules need a server and app of the same age
+  msg.rd = true; // this app says when its animations are done
   session = null;
   if (ws && ws.readyState === 1) { identify(); return raw(msg); }
   queued = msg; net('Connecting…'); connect();
@@ -1353,7 +1354,13 @@ document.addEventListener('visibilitychange', () => {
   if (ws && ws.readyState === 1) raw({ t: 'away', on: document.hidden });
   if (!document.hidden) { connect(); keepAwake(); } });
 
+let build = '';
 function receive(m) {
+  if (m.t === 'build') {
+    // The site was updated while this page was open: load the new version.
+    if (!SERVER_URL && build && build !== m.id) location.reload();
+    build = m.id; return;
+  }
   if (m.t === 'joined') {
     if (sheetName) closeSheet();
     session = { code: m.code, token: m.token }; myId = m.id; sent = null; answering = false;
@@ -1619,7 +1626,7 @@ async function pump() {
     }
     // Skip the motion when catching up after the phone was locked or offline.
     if (live && !document.hidden && queue.length < 3) {
-      if (m.events.length) holdTurnClock();
+      if (m.events.length && m.game && m.game.moves !== state.game.moves) holdTurnClock();
       try { await playOut(m); } catch (err) { console.error(err); }
     }
     if (run !== epoch) continue;
@@ -2665,6 +2672,13 @@ function renderTable(before) {
 
   timerLen = state.msTotal || 0; timerEnd = timerLen ? state.at + state.msLeft : 0;
   clockHeld = !!sent;
+  if (timerLen && g.turn === me && !clockHeld) {
+    // Start this player's seconds now, without waiting for the server to answer.
+    const turn = `${state.round}:${g.moves}`;
+    if (myClock.turn !== turn) myClock = { turn, picked: false, end: performance.now() + timerLen };
+    if (g.choosing === me && !myClock.picked) { myClock.picked = true; myClock.end = performance.now() + timerLen; }
+    timerEnd = Math.min(timerEnd, myClock.end);
+  }
   tickClocks();
   // Everything has been shown, so this player's seconds can start.
   if (state.clock && state.clock.on && g.turn === me && !queue.length && toldReady !== `${state.round}:${g.moves}` && ws && ws.readyState === 1) {
@@ -2680,7 +2694,7 @@ function renderTable(before) {
 }
 
 // While cards are moving nobody can act, so the turn's countdown stops and hides.
-let clockHeld = false, toldReady = '';
+let clockHeld = false, toldReady = '', myClock = {};
 function holdTurnClock() { clockHeld = true; tickClocks(); }
 function tickClocks() {
   const g = state && state.game, clock = g && state.phase !== 'gameEnd' ? state.clock : null, now = performance.now();
@@ -2826,6 +2840,7 @@ function renderShuffle() {
   closeChat(); $('toast').hidden = true;
   document.body.classList.remove('dark');
   show('shuffle');
+  toldReady = ''; myClock = {};
   if (!shuffleShow.running || shuffleSeed !== seed) { shuffleSeed = seed; shuffleShow.start(seed, ms); }
   $('stop').classList.remove('pressed');
   $('stop').disabled = !host || left > 0;

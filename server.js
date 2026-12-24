@@ -45,9 +45,11 @@ const MANIFEST = JSON.stringify({
   orientation: 'portrait', background_color: '#cfe6ee', theme_color: '#cfe6ee',
   icons: [{ src: '/icon.png', sizes: '512x512', type: 'image/png', purpose: 'any' }],
 });
+const page = fs.readFileSync(path.join(__dirname, 'index.html'));
+const BUILD = crypto.createHash('sha256').update(page).digest('hex').slice(0, 12); // so open pages notice an update
 const file = (name) => fs.readFileSync(path.join(__dirname, name));
 const ROUTES = {
-  '/': ['text/html; charset=utf-8', file('index.html')],
+  '/': ['text/html; charset=utf-8', page],
   '/icon.png': ['image/png', file('icon.png')],
   '/manifest.webmanifest': ['application/manifest+json', MANIFEST],
   '/health': ['text/plain', 'ok'],
@@ -194,9 +196,9 @@ function scheduleTimed(room, actor) {
   room.turnMs = game.pending ? ANSWER_MS : TURN_MS;
   // Cards may still be flying on this player's screen. Their app says when it has
   // finished (see ready), and only then do the seconds start. This is the latest
-  // it can be, in case that message never comes.
+  // it can be, in case that message never comes. Older apps don't send it at all.
   const showing = room.readyMoves !== game.moves;
-  room.deadline = (showing ? Math.max(Date.now(), room.shownAt) + (online(actor) ? READY_WAIT_MS : 0) : Date.now()) + room.turnMs;
+  room.deadline = (showing ? Math.max(Date.now(), room.shownAt) + (online(actor) && actor.ws.tellsReady ? READY_WAIT_MS : 0) : Date.now()) + room.turnMs;
   setTurnTimer(room, actor.id);
 }
 
@@ -207,6 +209,7 @@ function setTurnTimer(room, id) {
 
 // The player whose turn it is can now see the table: give them their full time.
 function ready(room, player, m) {
+  player.ws.tellsReady = true;
   const { game } = room;
   if (room.phase !== 'playing' || !room.settings.time || game.over || game.current !== player.id) return;
   if (m.moves !== game.moves || room.readyMoves === game.moves || !room.deadline) return;
@@ -577,6 +580,7 @@ function onMessage(ws, raw) {
     return;
   }
 
+  if (m.rd === true) ws.tellsReady = true;
   try {
     if (!ws.seat) {
       if (has(outside, m.t)) outside[m.t](ws, m);
@@ -624,6 +628,7 @@ wss.on('connection', (ws) => {
   ws.seat = null;
   ws.user = null;
   ws.away = false;
+  ws.tellsReady = false; // this app reports when its animations are done
   ws.alive = true;
   ws.credit = 30;
   ws.lastMsg = Date.now();
@@ -631,6 +636,7 @@ wss.on('connection', (ws) => {
   ws.on('message', (raw) => { ws.alive = true; onMessage(ws, raw); });
   ws.on('close', () => { onDisconnect(ws); social.detach(ws); });
   ws.on('error', () => ws.terminate());
+  send(ws, { t: 'build', id: BUILD });
 });
 
 // Drop connections that have silently died (phone locked, train tunnel).
