@@ -69,16 +69,23 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
 #face .av { --s: 56px; }
 
 /* ---------- home ---------- */
+/* Cards rise from behind the horizon: day cards on the left, night cards on the right. */
+.fan { --cw: clamp(46px, 14vw, 62px); position: absolute; bottom: -12px; width: 0; height: 0; }
+.fan.day { left: 20.5%; } .fan.night { right: 20.5%; }
+.fan .card { position: absolute; left: calc(var(--cw) / -2); bottom: 0; transform-origin: 50% 135%; }
+.fan.day .card:nth-child(1) { transform: rotate(-27deg); } .fan.day .card:nth-child(2) { transform: rotate(-9deg); } .fan.day .card:nth-child(3) { transform: rotate(9deg); }
+.fan.night .card:nth-child(1) { transform: rotate(27deg); } .fan.night .card:nth-child(2) { transform: rotate(9deg); } .fan.night .card:nth-child(3) { transform: rotate(-9deg); }
 #home { overflow-y: auto; }
 .horizon { position: relative; flex: 1 0 250px; overflow: hidden; display: flex; align-items: flex-end; }
+.horizon { --sun: min(82vw, clamp(250px, 41vh, 340px)); }
 .horizon .sun {
-  position: absolute; left: 50%; bottom: -74px; width: 270px; height: 270px; margin-left: -135px;
+  position: absolute; left: 50%; bottom: calc(var(--sun) * -.27); width: var(--sun); height: var(--sun); margin-left: calc(var(--sun) / -2);
   border-radius: 50%; background: linear-gradient(90deg, var(--glow) 50%, #1d1a47 50%);
 }
 .horizon h1 {
-  position: relative; width: 100%; text-align: center; font-size: clamp(42px, 13.5vw, 66px); line-height: 1; padding-bottom: 26px; color: #fff; text-shadow: 0 3px 0 var(--ink), 0 0 1px var(--ink), 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 -2px 0 var(--ink);
+  position: relative; width: 100%; text-align: center; font-size: clamp(42px, 13.5vw, 66px); line-height: 1; padding-bottom: calc(clamp(48px, 15vw, 64px) * 1.62); color: #fff; text-shadow: 0 3px 0 var(--ink), 0 0 1px var(--ink), 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 -2px 0 var(--ink);
 }
-.dt .horizon h1 { font-size: clamp(84px, 27vw, 128px); letter-spacing: .02em; padding-bottom: 20px; }
+.dt .horizon h1 { font-size: clamp(84px, 27vw, 128px); letter-spacing: .02em; padding-bottom: clamp(66px, 19vw, 84px); }
 .dock { background: var(--land); color: var(--land-ink); padding: 22px 20px calc(24px + env(safe-area-inset-bottom)); display: grid; gap: 14px; }
 .dock label { display: grid; gap: 6px; font-weight: 600; }
 .dock input {
@@ -89,6 +96,27 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
 .dock .joinrow { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: end; }
 #code { text-transform: uppercase; letter-spacing: .14em; font-weight: 700; }
 .dock :focus-visible { outline-color: var(--glow); }
+/* Wide screens: the whole page is the scene, half day and half night. */
+@media (min-width: 700px) {
+  #home { max-width: none; background: linear-gradient(90deg, var(--sky) 50%, #1d1a47 50%); }
+  #home .horizon { --sun: clamp(210px, 52vh, 460px); --big: min(8.6vw, clamp(56px, 15vh, 124px)); --cw: min(9.4vw, clamp(66px, 16vh, 128px)); flex-basis: 210px; }
+  #home .horizon .sun { background: linear-gradient(90deg, #ffc531 50%, #d9d2ff 50%); }
+  #home .horizon h1 { font-size: var(--big); padding-bottom: clamp(16px, 4vh, 38px); }
+  #home .fan { --cw: inherit; }
+  .fan.day { left: calc(50% - var(--big) * 2.95 - var(--cw) * 1.08); } .fan.night { right: calc(50% - var(--big) * 2.95 - var(--cw) * 1.08); }
+  #home .dock {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px 48px; padding: 28px max(24px, calc(50% - 430px)) calc(22px + env(safe-area-inset-bottom));
+    background: linear-gradient(90deg, var(--land) 50%, #0f0d2c 50%);
+  }
+  #home .namerow, #home .links, #home #serverbox, #home #editserver { grid-column: 1 / -1; }
+  #home .namerow { justify-self: center; width: min(100%, 460px); }
+  #home #create { align-self: end; min-height: 52px; font-size: 18px; }
+  #home .links { justify-content: center; gap: 36px; }
+}
+@media (min-width: 700px) and (max-height: 480px) {
+  #home .horizon { flex-basis: 130px; }
+  #home .dock { gap: 10px 40px; padding-top: 14px; padding-bottom: 8px; }
+}
 .linkish { text-decoration: underline; text-underline-offset: 3px; min-height: 44px; font-weight: 600; }
 
 /* ---------- lobby ---------- */
@@ -338,7 +366,8 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
 .sethead { display: flex; align-items: baseline; justify-content: space-between; } .sethead span { color: var(--soft); font-weight: 600; }
 
 /* ---------- friends, profile, invites, teasing ---------- */
-.links { display: flex; justify-content: space-between; } .links .linkish { font-size: 15px; }
+.links { display: flex; justify-content: space-between; } .links .linkish { font-size: 15px; white-space: nowrap; }
+@media (max-width: 379px) { .links .linkish { font-size: 13.5px; } }
 .fbadge { display: inline-grid; place-items: center; min-width: 21px; height: 21px; margin-left: 6px; padding: 0 5px; border-radius: 11px; background: #d3222f; color: #fff; font: 700 13px/1 system-ui, sans-serif; vertical-align: 2px; }
 .linkish .fbadge { text-decoration: none; }
 .who-card { display: flex; align-items: center; gap: 16px; }
@@ -416,6 +445,18 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
 .sheet:focus { outline: 0; }
 .sheet { grid-template-columns: minmax(0, 1fr); }
 .sheet h2 { font-size: 24px; }
+/* New players read the rules once before anything else. */
+.sheet.intro { height: 94vh; height: 94dvh; max-height: none; padding-bottom: 0; align-content: start; }
+.intro .lead { font-size: 17px; font-weight: 600; }
+.intro h3 { font-size: 18px; margin-top: 10px; }
+.agree { position: sticky; bottom: 0; margin: 8px -20px 0; padding: 12px 20px calc(16px + env(safe-area-inset-bottom)); background: var(--paper); box-shadow: 0 -2px 0 var(--line); display: grid; gap: 10px; }
+.agree .far { height: 6px; border-radius: 3px; background: var(--sky); overflow: hidden; }
+.agree .far i { display: block; height: 100%; width: 0; border-radius: 3px; background: var(--glow); }
+.agree label { display: flex; align-items: center; gap: 12px; min-height: 48px; font-weight: 700; cursor: pointer; }
+.agree label.locked { color: var(--soft); }
+.agree input { flex: none; width: 26px; height: 26px; margin: 0; accent-color: #2f7f86; }
+.agree small { font-size: 14px; color: var(--soft); }
+@media (min-width: 700px) { #veil.center { align-items: center; } .sheet.intro { max-width: 680px; height: min(86vh, 860px); border-radius: 22px; } }
 .sheet h3 { font-size: 16px; margin-top: 4px; }
 .sheet .btn { background: var(--sky); }
 .sheet .btn.main { background: var(--glow); }
@@ -437,8 +478,8 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
   flex-direction: column; min-height: 78px; border-radius: 16px; background: var(--c); color: #fff; font-weight: 800; font-size: 18px;
   display: flex; align-items: center; justify-content: center; gap: 2px; text-shadow: 0 1px 2px #0009;
 }
-.rules dl { display: grid; grid-template-columns: 52px 1fr; gap: 12px; align-items: center; margin: 4px 0; --cw: 46px; }
-.rules dd { margin: 0; }
+.rules dl , .intro dl { display: grid; grid-template-columns: 52px 1fr; gap: 12px; align-items: center; margin: 4px 0; --cw: 46px; }
+.rules dd , .intro dd { margin: 0; }
 .score { width: 100%; border-collapse: collapse; }
 .score td, .score th { padding: 9px 4px; border-bottom: 1px solid var(--line); text-align: left; }
 .score td:not(:first-child), .score th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
@@ -482,7 +523,7 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
 </svg>
 
 <main id="home" class="screen">
-  <div class="horizon"><div class="sun"></div><h1>DuskTurn</h1></div>
+  <div class="horizon"><div class="sun"></div><div class="fan day" aria-hidden="true"></div><div class="fan night" aria-hidden="true"></div><h1>DuskTurn</h1></div>
   <div class="dock">
     <div class="namerow">
       <button id="face" aria-label="Change your avatar"></button>
@@ -1201,6 +1242,7 @@ function toast(msg) {
 let sheetName = null;
 function sheet(name, ...kids) {
   if (name !== 'pick') stopChoosing();
+  $('veil').classList.toggle('center', name === 'intro');
   sheetName = name; $('sheet').className = `sheet ${name}`; $('sheet').replaceChildren(...kids.filter(Boolean));
   $('veil').hidden = false; $('sheet').scrollTop = 0; $('sheet').focus({ preventScroll: true });
 }
@@ -1213,7 +1255,7 @@ function stopChoosing() {
   choosingOn = false;
   if (ws && ws.readyState === 1) raw({ t: 'choosing', on: false });
 }
-const LOCKED = ['answer', 'results'];
+const LOCKED = ['answer', 'results', 'intro'];
 $('veil').addEventListener('click', (e) => { if (e.target === $('veil') && !LOCKED.includes(sheetName)) { closeSheet(); render(state); } });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheetName && !LOCKED.includes(sheetName)) { closeSheet(); render(state); } });
 const btn = (label, onclick, cls = '') => el('button', { class: `btn ${cls}`, onclick }, label);
@@ -1230,9 +1272,9 @@ const RULES = [
   [{ kind: 'draw5', color: 'pink' }, 'dark', 'Next player draws 5 and misses their turn.'],
   [{ kind: 'skipall', color: 'teal' }, 'dark', 'Everyone is skipped. You go again.'],
 ];
-function openRules() {
+function rulesText() {
   const p = (t) => el('p', {}, t);
-  sheet('rules', el('h2', {}, 'How to play'),
+  return [
     p('Get rid of all your cards. On your turn, play a card that matches the top card by color, number or symbol. If you can’t or don’t want to, draw one.'),
     p('Every card has a day side and a night side. You start on the day side, and a Flip card turns every card over. Nobody can see the other side until then.'),
     el('dl', {}, ...RULES.flatMap(([f, s, t]) => [el('dt', {}, cardEl(f, s)), el('dd', {}, t)])),
@@ -1256,7 +1298,44 @@ function openRules() {
     p('Tap 😜 to throw an emoji or a cheeky line at someone. Tap a player’s avatar to add them as a friend. You can chat with friends and invite them to your room from the menu.'),
     el('h3', {}, 'Points'),
     p('The round winner scores every card left in other hands. Numbers count their value, action cards 10 to 30, and wilds 40 to 60.'),
-    btn('Close', () => { closeSheet(); render(state); }, 'main'));
+  ];
+}
+const openRules = () => sheet('rules', el('h2', {}, 'How to play'), ...rulesText(), btn('Close', () => { closeSheet(); render(state); }, 'main'));
+
+// Someone's first visit: they read the instructions and tick a box before they can
+// do anything else. The flag turns false for good once that is done.
+let newPlayer = store.get('dt-new-player');
+if (newPlayer === null) { newPlayer = store.get('dt-name') || store.get('dt-session') ? 'false' : 'true'; store.set('dt-new-player', newPlayer); }
+newPlayer = newPlayer === 'true';
+
+function openIntro() {
+  if (sheetName === 'intro') return;
+  let read = false;
+  const bar = el('i'), hint = el('small', { role: 'status' }, 'Scroll to the end to unlock the tick box.');
+  const box = el('input', { type: 'checkbox', disabled: true });
+  const label = el('label', { class: 'locked' }, box, 'I have read all the instructions');
+  const go = btn('Let’s play', () => {
+    if (!box.checked) return;
+    newPlayer = false; store.set('dt-new-player', 'false');
+    $('home').inert = false; closeSheet(); $('name').focus();
+  }, 'main');
+  go.disabled = true;
+  box.addEventListener('change', () => { go.disabled = !box.checked; });
+  label.addEventListener('click', () => { if (!read) toast('Please read to the end first.'); });
+  sheet('intro', el('h2', {}, `Welcome to ${BRAND.join('')}!`),
+    el('p', { class: 'lead' }, 'You’re new here, so please read all the instructions before your first game. They cover special cards, challenges and penalties that can cost you the game.'),
+    ...rulesText(), el('div', { class: 'agree' }, el('div', { class: 'far', 'aria-hidden': 'true' }, bar), hint, label, go));
+  $('home').inert = true;
+  const page = $('sheet');
+  const look = () => {
+    if (sheetName !== 'intro') return;
+    const room = page.scrollHeight - page.clientHeight, part = room > 4 ? Math.min(1, page.scrollTop / room) : 1;
+    if (!read) bar.style.width = `${part * 100}%`;
+    if (read || page.scrollTop < room - 24) return;
+    read = true; bar.style.width = '100%'; box.disabled = false; label.classList.remove('locked');
+    hint.textContent = 'Thanks for reading. Tick the box to start.';
+  };
+  page.onscroll = look; look();
 }
 function askLeave() {
   sheet('leave', el('h2', {}, 'Leave this room?'),
@@ -1340,6 +1419,7 @@ $('face').onclick = openFaces;
 $('name').value = store.get('dt-name') || '';
 $('code').value = linkCode;
 function myName() {
+  if (newPlayer) { openIntro(); return ''; }
   const n = $('name').value.trim();
   if (!n) { toast('Enter your name first.'); $('name').focus(); return null; }
   store.set('dt-name', n); return n;
@@ -1399,6 +1479,7 @@ function openProfile() {
     btn('Close', () => { closeSheet(); render(state); }, 'quiet'));
 }
 function needName() {
+  if (newPlayer) { openIntro(); return; }
   if (!store.get('dt-name')) { toast('Enter your name first.'); if (!$('home').hidden) $('name').focus(); } else { identify(); toast('Loading your profile. Try again in a moment.'); }
 }
 $('openprofile').onclick = openProfile;
@@ -2222,6 +2303,10 @@ function render(before) {
   state.events = [];
 }
 
+for (const [side, cards] of [['day', [['number', 'blue', 4], ['draw1', 'red'], ['number', 'yellow', 7]]], ['night', [['number', 'teal', 3], ['draw5', 'orange'], ['number', 'pink', 8]]]]) {
+  document.querySelector(`.fan.${side}`).append(...cards.map(([kind, color, value]) => cardEl({ kind, color, value }, side === 'day' ? 'light' : 'dark')));
+}
+if (newPlayer) openIntro();
 connect();
 </script>
 </body>
