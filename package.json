@@ -2,7 +2,7 @@
   "name": "duskturn",
   "version": "1.0.0",
   "private": true,
-  "description": "Two-sided multiplayer card game for 2 to 10 players",
+  "description": "Two-sided multiplayer card game for 2 to 4 players",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"

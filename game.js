@@ -1,6 +1,6 @@
 'use strict';
 /*
- * Duskturn rules engine.
+ * DuskTurn rules engine.
  * Pure game logic: no networking, no timers. The server is the only thing that
  * creates a Game, so every shuffle, deal and move check happens there.
  */
@@ -20,6 +20,10 @@ const POINTS = {
   draw1: 10, draw5: 20, reverse: 20, skip: 20, skipall: 30, flip: 20,
   wild: 40, wild2: 50, wild4: 50, wildcolor: 60,
 };
+
+// Cards that can be laid together in one turn when the house rule is on.
+const STACKS = ['number', 'draw1', 'draw5', 'wild2', 'wild4', 'skip', 'flip'];
+const DRAWS = { draw1: 1, draw5: 5, wild2: 2 };
 
 class RuleError extends Error {}
 const fail = (msg) => { throw new RuleError(msg); };
@@ -67,12 +71,15 @@ const isWild = (face) => face.kind.startsWith('wild');
 const pointsFor = (face) => (face.kind === 'number' ? face.value : POINTS[face.kind]);
 
 class Game {
-  constructor(playerIds, { int = secureInt, first = 0, multi = false, hand = HAND_SIZE } = {}) {
+  constructor(playerIds, { int = secureInt, first = 0, multi = false, hand = HAND_SIZE, hard = false, playOn = false } = {}) {
     if (playerIds.length < MIN_PLAYERS || playerIds.length > MAX_PLAYERS) {
       fail(`A game needs ${MIN_PLAYERS} to ${MAX_PLAYERS} players.`);
     }
     this.int = int;
     this.multi = multi;      // house rule: several matching cards in one turn
+    this.hard = hard;        // no match: keep drawing until a card fits
+    this.playOn = playOn;    // the round goes on until one player is left
+    this.finished = [];      // players who are out of cards, first one first
     this.side = 'light';
     this.order = [...playerIds];
     this.turn = first % playerIds.length;
@@ -105,9 +112,15 @@ class Game {
   get current() { return this.order[this.turn]; }
   get backSide() { return this.side === 'light' ? 'dark' : 'light'; }
   top() { return this.discard[this.discard.length - 1][this.side]; }
+  get playing() { return this.order.filter((id) => !this.finished.includes(id)); }
+  // Walk around the table, passing over anyone who has already finished.
   seat(steps) {
     const n = this.order.length;
-    return (((this.turn + this.dir * steps) % n) + n) % n;
+    let at = this.turn;
+    for (let i = 0; i < steps; i++) {
+      do at = (at + this.dir + n) % n; while (this.finished.includes(this.order[at]));
+    }
+    return at;
   }
 
   matches(face) {
@@ -118,7 +131,7 @@ class Game {
     return face.kind === top.kind && (face.kind !== 'number' || face.value === top.value);
   }
 
-  // With the house rule on, a number or a +4 can be followed by more of the same.
+  // With the house rule on, more of the same number or symbol can follow.
   fitsRun(face) {
     const { kind, value } = this.run;
     return face.kind === kind && (kind !== 'number' || face.value === value);
@@ -192,20 +205,21 @@ class Game {
     this.log({ t: 'flip', side: this.side });
   }
 
-  finish(id) {
+  finish() {
+    for (const id of this.playing) this.finished.push(id);
     this.over = true;
-    this.winner = id;
+    this.winner = this.finished[0];
     this.pending = null;
     this.drawn = null;
     this.run = null;
     this.choosing = null;
-    this.log({ t: 'win', who: id });
+    this.log({ t: 'win', who: this.winner });
   }
 
   results() {
     return this.order.map((id) => {
       const cards = this.hands.get(id).map((c) => c[this.side]);
-      return { id, cards, points: cards.reduce((sum, f) => sum + pointsFor(f), 0) };
+      return { id, cards, place: this.finished.indexOf(id) + 1, points: cards.reduce((sum, f) => sum + pointsFor(f), 0) };
     });
   }
 
@@ -238,48 +252,8 @@ class Game {
     this.log({ t: 'play', who: id, face, color: this.color });
 
     if (hand.length > 1) this.called.delete(id);
-    if (face.kind === 'number' || face.kind === 'wild4') {
-      this.run = { kind: face.kind, value: face.value, count: 1, color: this.color, from, bluff };
-      this.continueRun(id);
-      return;
-    }
-    this.checkLast(id);
-
-    const next = this.order[this.seat(1)];
-    const isLast = hand.length === 0;
-    switch (face.kind) {
-      case 'draw1':
-      case 'draw5':
-        this.penalize(next, face.kind === 'draw1' ? 1 : 5);
-        this.advance(2);
-        break;
-      case 'reverse':
-        this.dir *= -1;
-        this.advance(this.order.length === 2 ? 2 : 1);
-        break;
-      case 'skip':
-        this.log({ t: 'skip', who: next });
-        this.advance(2);
-        break;
-      case 'skipall':
-        this.log({ t: 'skipall', who: id });
-        break;
-      case 'flip':
-        this.flipTable();
-        this.advance(1);
-        break;
-      case 'wild2':
-        this.penalize(next, 2);
-        this.advance(2);
-        break;
-      case 'wildcolor':
-        this.log({ t: 'penalty', who: next, n: this.giveUntilColor(next, color), until: color });
-        this.advance(2);
-        break;
-      default:
-        this.advance(1);
-    }
-    if (isLast) this.finish(id);
+    this.run = { kind: face.kind, value: face.value, count: 1, color: this.color, from, bluff };
+    this.continueRun(id);
   }
 
   // Down to one card without calling it first: take 2 cards.
@@ -310,27 +284,61 @@ class Game {
 
   // Keep the turn open only while the player has another card that could be added.
   continueRun(id) {
-    const more = this.multi && this.hands.get(id).some((c) => this.fitsRun(c[this.side]));
+    const more = this.multi && STACKS.includes(this.run.kind) && this.hands.get(id).some((c) => this.fitsRun(c[this.side]));
     if (!more) this.endRun(id);
   }
 
+  // The turn's cards are all down: now they take effect.
   endRun(id) {
     const { kind, count, color, from, bluff } = this.run;
-    const next = this.order[this.seat(1)];
-    const isLast = this.hands.get(id).length === 0;
     this.run = null;
+    this.drawn = null;
     this.checkLast(id);
-    if (kind === 'number') {
+    const out = this.hands.get(id).length === 0;
+    if (out) {
+      this.finished.push(id);
+      if (this.playOn && this.playing.length > 1) this.log({ t: 'out', who: id, place: this.finished.length });
+    }
+    const next = this.order[this.seat(1)];
+    if (DRAWS[kind]) {
+      this.penalize(next, DRAWS[kind] * count);
+      this.advance(2);
+    } else if (kind === 'wildcolor') {
+      this.log({ t: 'penalty', who: next, n: this.giveUntilColor(next, color), until: color });
+      this.advance(2);
+    } else if (kind === 'skip') {
+      this.skipPlayers(id, count);
+    } else if (kind === 'skipall') {
+      this.log({ t: 'skipall', who: id });
+      if (out) this.advance(1);
+    } else if (kind === 'reverse') {
+      this.dir *= -1;
+      // With two players left, a reverse gives the turn straight back.
+      this.advance(!out && this.playing.length === 2 ? 2 : 1);
+    } else if (kind === 'flip') {
+      for (let i = 0; i < count; i++) this.flipTable();
       this.advance(1);
-    } else if (isLast || from.color === null) {
-      // With no colour in force, or as a final card, a +4 cannot be a bluff.
+    } else if (kind === 'wild4' && !out && from.color !== null) {
+      this.pending = { by: id, target: next, color, from, bluff, count };
+      this.advance(1);
+    } else if (kind === 'wild4') {
+      // As a final card, or with no colour in force, a +4 cannot be a bluff.
       this.penalize(next, 4 * count);
       this.advance(2);
     } else {
-      this.pending = { by: id, target: next, color, from, bluff, count };
       this.advance(1);
     }
-    if (isLast) this.finish(id);
+    if (out && (!this.playOn || this.playing.length < 2)) this.finish();
+  }
+
+  // S skip cards skip the next S turns one by one. The count goes right around
+  // the table, so with enough cards it also passes over the player who laid them.
+  skipPlayers(id, count) {
+    const who = [];
+    for (let i = 1; i <= count; i++) who.push(this.order[this.seat(i)]);
+    const at = this.seat(count + 1);
+    this.log({ t: 'skip', by: id, who, next: this.order[at] });
+    this.turn = at;
   }
 
   done(id) {
@@ -356,14 +364,20 @@ class Game {
     if (this.run) fail('Tap Done to finish your turn.');
     if (this.drawn !== null) fail('You already drew. Play that card or keep it.');
     this.beginMove();
-    const n = this.give(id, 1);
-    this.log({ t: 'draw', who: id, n });
     const hand = this.hands.get(id);
-    const card = hand[hand.length - 1];
-    if (n && this.matches(card[this.side])) { this.drawn = card.id; return; }
+    // In hard mode, someone with no match draws until a card fits.
+    const until = this.hard && !hand.some((c) => this.matches(c[this.side]));
+    let n = 0, got = 0, fits = false;
+    do {
+      got = this.give(id, 1);
+      n += got;
+      fits = got > 0 && this.matches(hand[hand.length - 1][this.side]);
+    } while (until && got && !fits);
+    this.log({ t: 'draw', who: id, n, until });
+    if (fits) { this.drawn = hand[hand.length - 1].id; this.emptyDraws = 0; return; }
     // Every card is in someone's hand and nobody can move: let any card be played.
-    this.emptyDraws = n ? 0 : this.emptyDraws + 1;
-    if (this.emptyDraws >= this.order.length) { this.color = null; this.log({ t: 'open' }); }
+    this.emptyDraws = got ? 0 : this.emptyDraws + 1;
+    if (this.emptyDraws >= this.playing.length) { this.color = null; this.log({ t: 'open' }); }
     this.advance(1);
   }
 
@@ -408,13 +422,17 @@ class Game {
     if (this.choosing === id) this.choosing = null;
     if (this.pending && (this.pending.by === id || this.pending.target === id)) this.pending = null;
     const wasCurrent = index === this.turn;
+    const place = this.finished.indexOf(id);
+    if (place >= 0) this.finished.splice(place, 1);
+    // Whoever should play once this seat is gone.
+    const others = this.playing.some((p) => p !== id);
+    const turnId = !wasCurrent ? this.current : others ? this.order[this.seat(1)] : null;
     this.order.splice(index, 1);
     if (!this.order.length) { this.over = true; return; }
-    if (index < this.turn || (wasCurrent && this.dir === -1)) this.turn--;
-    this.turn = ((this.turn % this.order.length) + this.order.length) % this.order.length;
+    this.turn = Math.max(0, this.order.indexOf(turnId));
     if (wasCurrent) { this.drawn = null; this.run = null; }
     this.moves++;
-    if (!this.over && this.order.length < MIN_PLAYERS) this.finish(this.order[0]);
+    if (!this.over && this.playing.length < MIN_PLAYERS) this.finish();
   }
 
   // ---------- what one player is allowed to see ----------
@@ -426,6 +444,8 @@ class Game {
       color: this.color,
       dir: this.dir,
       turn: this.over ? null : this.current,
+      next: this.over ? null : this.order[this.seat(this.run && this.run.kind === 'skip' ? this.run.count + 1 : 1)],
+      hard: this.hard,
       drawCount: this.draw.length,
       drawn: this.current === id ? this.drawn : null,
       hasDrawn: this.drawn !== null,
@@ -447,7 +467,12 @@ class Game {
         id: pid,
         count: this.hands.get(pid).length,
         called: this.called.has(pid),
+        place: this.finished.indexOf(pid) + 1, // 0 while still playing
       })),
+      // Players who have finished may watch everyone's cards.
+      hands: this.playOn && !this.over && this.finished.includes(id)
+        ? Object.fromEntries(this.playing.map((pid) => [pid, this.hands.get(pid).map((c) => ({ id: c.id, face: c[this.side] }))]))
+        : null,
     };
   }
 }

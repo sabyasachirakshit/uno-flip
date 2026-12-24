@@ -1,6 +1,6 @@
 'use strict';
 /*
- * Duskturn server: serves the app and runs every game room over WebSockets.
+ * DuskTurn server: serves the app and runs every game room over WebSockets.
  * Rooms live in memory, so restarting the server ends any games in progress.
  */
 const http = require('http');
@@ -19,18 +19,24 @@ const LOBBY_GRACE_MS = 60_000;        // how long a dropped player keeps a lobby
 const HOST_GRACE_MS = 15_000;         // then someone else becomes host
 const EMPTY_ROOM_MS = 10 * 60_000;    // delete a room after everyone has gone
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O, 1/I/L
-const BOT_NAMES = ['Robo Asha', 'Robo Kabir', 'Robo Mina', 'Robo Zed', 'Robo Tara', 'Robo Leo', 'Robo Nia', 'Robo Omar', 'Robo Pia'];
+const BOT_NAMES = ['Ayesha', 'Omar', 'Michelle', 'Daniel', 'Sarah', 'Kabir']; // if the app doesn't pick one
 const TARGETS = [0, 200, 500];        // 0 = a single round
 const AVATARS = 27;                   // pictures players can pick, 0 to 26
 const BOT_AVATAR = 100;               // robots use 100 to 103
 const TEASE_EMOJI = 12;               // how many of each the app offers
 const TEASE_LINES = 12;
+const APP_VERSION = 2;                // apps older than this can't show these rules
+const FAST = Boolean(process.env.FAST_STAGES); // tests skip the waiting below
+const SHUFFLE_MAX_MS = 120_000;       // the shuffle stops by itself after this
+const READ_RULES_MS = FAST ? 0 : 5000; // time to read the points rules before it can stop
+const GATHER_MS = 2300;               // cards gather after the shuffle
+const DEAL_STEP_MS = (total) => (total > 32 ? 105 : 125); // one card at a time
 const CHAT_KEEP = 50;                 // messages a room remembers
 const CHAT_LENGTH = 200;
 
 // ---------- app files ----------
 const MANIFEST = JSON.stringify({
-  name: 'Duskturn', short_name: 'Duskturn', start_url: '/', display: 'standalone',
+  name: 'DuskTurn', short_name: 'DuskTurn', start_url: '/', display: 'standalone',
   orientation: 'portrait', background_color: '#cfe6ee', theme_color: '#cfe6ee',
   icons: [{ src: '/icon.png', sizes: '512x512', type: 'image/png', purpose: 'any' }],
 });
@@ -62,9 +68,14 @@ const rooms = new Map();
 const humans = (room) => room.players.filter((p) => !p.bot);
 const online = (p) => p.bot || (p.ws !== null && p.ws.readyState === WebSocket.OPEN);
 const statusOf = (p) => (p.bot ? 'online' : !online(p) ? 'offline' : p.ws.away ? 'away' : 'online');
-const isWaiting = (room, p) => room.phase === 'playing' && !room.game.order.includes(p.id);
+const inRound = (room) => room.phase === 'dealing' || room.phase === 'playing';
+const isBusy = (room) => room.phase === 'shuffling' || inRound(room);
+const isWaiting = (room, p) => inRound(room) && !room.game.order.includes(p.id);
 const anyoneHere = (room) => humans(room).some(online);
 const cleanAvatar = (n) => (Number.isInteger(n) && n >= 0 && n < AVATARS ? n : crypto.randomInt(AVATARS));
+// Robots may wear any player picture, or one of the four robot faces.
+const cleanBotAvatar = (n) => (Number.isInteger(n) && n >= BOT_AVATAR && n < BOT_AVATAR + 4 ? n : cleanAvatar(n));
+const cleanRid = (raw) => String(raw ?? '').replace(/[^a-z0-9]/gi, '').slice(0, 12) || null;
 const newId = () => crypto.randomBytes(6).toString('hex');
 
 function newCode() {
@@ -102,9 +113,10 @@ function broadcast(room) {
     max: MAX_PLAYERS,
     players: room.players.map((p) => ({
       id: p.id, name: p.name, avatar: p.avatar, bot: p.bot, online: online(p), status: statusOf(p),
-      waiting: isWaiting(room, p), uid: p.uid, score: p.score,
+      waiting: isWaiting(room, p), uid: p.uid, rid: p.rid, score: p.score,
     })),
     results: room.results,
+    shuffle: room.phase === 'shuffling' ? { seed: room.shuffle.seed, ms: Date.now() - room.shuffle.at, hold: room.shuffle.hold } : null,
     events,
     msLeft: room.deadline ? Math.max(0, room.deadline - Date.now()) : null,
     msTotal: room.deadline ? room.turnMs : null,
@@ -112,6 +124,20 @@ function broadcast(room) {
   for (const p of humans(room)) {
     if (online(p)) send(p.ws, { ...base, you: p.id, game: room.game ? room.game.view(p.id) : null });
   }
+}
+
+// Roughly how long the app takes to show these events, so robots don't rush ahead.
+function showTime(events) {
+  let ms = 0;
+  for (const e of events) {
+    if (e.t === 'play') ms += 650;
+    else if (e.t === 'draw' || e.t === 'penalty') ms += 480 + 90 * Math.min(e.n, 12);
+    else if (e.t === 'skip') ms += 520 * (e.who.length + 1);
+    else if (e.t === 'forgot' || e.t === 'out') ms += 2300;
+    else if (e.t === 'challenge') ms += 1800;
+    else if (e.t === 'last' || e.t === 'flip') ms += 950;
+  }
+  return Math.min(ms, 12_000);
 }
 
 function clearTurn(room) {
@@ -133,7 +159,7 @@ function schedule(room) {
   clearTurn(room);
   room.turnKey = key;
   if (actor.bot) {
-    room.timer = setTimeout(() => act(room, () => botMove(game, actor.id)), BOT_DELAY * (0.8 + Math.random() * 0.5));
+    room.timer = setTimeout(() => act(room, () => botMove(game, actor.id)), Math.max(BOT_DELAY * (0.8 + Math.random() * 0.5), process.env.BOT_DELAY_MS ? 0 : room.shownAt - Date.now() + 500));
     return undefined;
   }
   if (here) return undefined;
@@ -158,21 +184,48 @@ function act(room, move) {
 }
 
 function settle(room) {
-  if (room.phase === 'playing' && room.game.over) endRound(room);
+  if (room.game) room.shownAt = Math.max(Date.now(), room.shownAt || 0) + showTime(room.game.events);
+  if (inRound(room) && room.game.over) endRound(room);
+  if (room.phase === 'shuffling' && room.players.length < MIN_PLAYERS) backToLobby(room);
   schedule(room);
   broadcast(room);
 }
 
+// A round starts with the shuffle, which everyone watches until the host stops it.
+// The cards are not dealt until then, so nothing about them is known early.
 function startRound(room) {
-  const ids = room.players.map((p) => p.id);
-  room.game = new Game(ids, { first: room.round % ids.length, multi: !room.settings.single, hand: room.settings.hand });
-  room.round++;
-  room.results = null;
-  room.phase = 'playing';
   clearTurn(room);
+  clearTimeout(room.stageTimer);
+  room.game = null;
+  room.results = null;
+  room.phase = 'shuffling';
+  const firstOfMatch = room.round === 0 && room.settings.target > 0;
+  room.shuffle = { seed: crypto.randomInt(2 ** 31), at: Date.now(), hold: firstOfMatch ? READ_RULES_MS : 0 };
+  room.stageTimer = setTimeout(() => dealCards(room, null), SHUFFLE_MAX_MS);
+}
+
+function dealCards(room, by) {
+  if (room.phase !== 'shuffling') return;
+  clearTimeout(room.stageTimer);
+  const ids = room.players.map((p) => p.id), { single, hand, hard, playOn, target } = room.settings;
+  room.game = new Game(ids, {
+    first: room.round % ids.length, multi: !single, hand, hard, playOn: playOn && target === 0, // points rounds always end at once
+  });
+  room.round++;
+  room.phase = 'dealing';
+  room.shownAt = 0;
+  room.game.log({ t: 'stopShuffle', by });
+  const total = ids.length * hand;
+  room.stageTimer = setTimeout(() => {
+    if (room.phase !== 'dealing') return;
+    room.phase = 'playing';
+    settle(room);
+  }, FAST ? 20 : GATHER_MS + total * DEAL_STEP_MS(total) + 1200);
+  settle(room);
 }
 
 function endRound(room) {
+  clearTimeout(room.stageTimer);
   const { game } = room;
   const rows = game.results();
   const winner = room.players.find((p) => p.id === game.winner);
@@ -181,7 +234,7 @@ function endRound(room) {
   const { target } = room.settings;
   const done = target === 0 || (winner && winner.score >= target) || room.players.length < MIN_PLAYERS;
   room.phase = done ? 'gameEnd' : 'roundEnd';
-  room.results = { winner: game.winner, gained, rows };
+  room.results = { winner: game.winner, gained, rows, playOn: game.playOn };
   if (done) {
     const uids = rows.map((row) => room.players.find((p) => p.id === row.id)?.uid).filter(Boolean);
     social.record(uids, winner?.uid);
@@ -190,6 +243,7 @@ function endRound(room) {
 }
 
 function backToLobby(room) {
+  clearTimeout(room.stageTimer);
   room.phase = 'lobby';
   room.game = null;
   room.results = null;
@@ -201,6 +255,7 @@ function backToLobby(room) {
 }
 
 function deleteRoom(room) {
+  clearTimeout(room.stageTimer);
   clearTurn(room);
   clearTimeout(room.emptyTimer);
   room.players.forEach((p) => { clearTimeout(p.awayTimer); clearTimeout(p.hostTimer); });
@@ -221,17 +276,17 @@ function removePlayer(room, id) {
   if (player.ws) { player.ws.seat = null; player.ws = null; }
   if (!humans(room).length) { deleteRoom(room); return; }
   if (room.host === id) pickHost(room);
-  if (room.phase === 'playing') {
+  if (inRound(room)) {
     if (room.game.order.includes(id)) room.game.log({ t: 'left', name: player.name });
     room.game.removePlayer(id);
   }
   settle(room);
 }
 
-function addPlayer(room, { name, avatar, bot = false, ws = null }) {
+function addPlayer(room, { name, avatar, bot = false, rid = null, ws = null }) {
   const player = {
     id: newId(), token: bot ? null : crypto.randomBytes(18).toString('base64url'),
-    name: uniqueName(room, name), avatar, bot, uid: null, ws: null, score: 0, awayTimer: null, hostTimer: null,
+    name: uniqueName(room, name), avatar, bot, rid, uid: null, ws: null, score: 0, awayTimer: null, hostTimer: null,
   };
   room.players.push(player);
   if (ws) seat(room, player, ws);
@@ -262,7 +317,7 @@ function onDisconnect(ws) {
   ws.seat = null;
   if (player.ws !== ws) return;
   player.ws = null;
-  if (room.phase === 'playing') room.game.setChoosing(player.id, false);
+  if (inRound(room)) room.game.setChoosing(player.id, false);
   if (room.host === player.id) {
     player.hostTimer = setTimeout(() => { pickHost(room); broadcast(room); }, HOST_GRACE_MS);
   }
@@ -280,48 +335,68 @@ function onDisconnect(ws) {
 
 // ---------- messages ----------
 const stop = (msg) => { throw new RuleError(msg); };
+const OLD_APP = 'This version is too old for the new rules. Install the latest app, or refresh the page.';
 
 const outside = {
   create(ws, m) {
+    if (m.v !== APP_VERSION) stop(OLD_APP);
     if (rooms.size >= MAX_ROOMS) stop('The server is full right now. Try again in a few minutes.');
     const room = {
       code: newCode(), phase: 'lobby', host: null, players: [], game: null, results: null, round: 0,
-      settings: { target: 0, single: true, hand: HAND_SIZE }, // single: one card per turn
-      chat: [], timer: null, deadline: null, turnMs: 0, turnKey: null, emptyTimer: null,
+      // single: one card per turn. hard: draw until a card fits. playOn: go on after someone wins.
+      settings: { target: 0, single: false, hand: HAND_SIZE, hard: false, playOn: true },
+      chat: [], shuffle: null, stageTimer: null, shownAt: 0, timer: null, deadline: null, turnMs: 0, turnKey: null, emptyTimer: null,
     };
     rooms.set(room.code, room);
     room.host = addPlayer(room, { name: cleanName(m.name), avatar: cleanAvatar(m.avatar), ws }).id;
     broadcast(room);
   },
   join(ws, m) {
+    if (m.v !== APP_VERSION) stop(OLD_APP);
     const room = rooms.get(String(m.code ?? '').trim().toUpperCase());
     if (!room) stop('No room has that code. Check it with whoever invited you.');
     if (room.players.length >= MAX_PLAYERS) stop(`That room is full (${MAX_PLAYERS} players).`);
     const player = addPlayer(room, { name: cleanName(m.name), avatar: cleanAvatar(m.avatar), ws });
     // Mid-round joiners watch, and are dealt in when the next round starts.
-    if (room.phase === 'playing') room.game.log({ t: 'joined', name: player.name });
+    if (inRound(room)) room.game.log({ t: 'joined', name: player.name });
     broadcast(room);
   },
   resume(ws, m) {
     const room = rooms.get(String(m.code ?? ''));
     const player = room && typeof m.token === 'string' && room.players.find((p) => p.token === m.token);
-    if (!player) return send(ws, { t: 'gone', msg: 'That game has ended.' });
+    if (!player || m.v !== APP_VERSION) return send(ws, { t: 'gone', msg: player ? OLD_APP : 'That game has ended.' });
     seat(room, player, ws);
     return settle(room);
   },
 };
 
 const hostOnly = {
-  addBot(room) {
-    if (room.phase === 'playing') stop('Wait for the round to end.');
+  addBot(room, m) {
+    if (isBusy(room)) stop('Wait for the round to end.');
     if (room.players.length >= MAX_PLAYERS) stop(`A room holds ${MAX_PLAYERS} players.`);
+    // The host picks robots from a list kept on their own device; rid is its place there.
+    const rid = cleanRid(m.rid);
+    if (rid && room.players.some((p) => p.rid === rid)) return;
+    if (typeof m.name === 'string' && m.name.trim()) {
+      addPlayer(room, { name: cleanName(m.name), avatar: cleanBotAvatar(m.avatar), bot: true, rid });
+      return;
+    }
     const used = new Set(room.players.map((p) => p.name));
     const worn = new Set(room.players.map((p) => p.avatar));
     const free = [0, 1, 2, 3].map((i) => BOT_AVATAR + i).find((n) => !worn.has(n));
     addPlayer(room, { name: BOT_NAMES.find((n) => !used.has(n)) || 'Robo', avatar: free ?? BOT_AVATAR, bot: true });
   },
+  editBot(room, m) {
+    const robot = room.players.find((p) => p.bot && p.rid && p.rid === cleanRid(m.rid));
+    if (!robot) return;
+    if (typeof m.name === 'string' && m.name.trim() && cleanName(m.name) !== robot.name) {
+      robot.name = '';
+      robot.name = uniqueName(room, cleanName(m.name));
+    }
+    if (m.avatar !== undefined) robot.avatar = cleanBotAvatar(m.avatar);
+  },
   kick(room, m) {
-    if (room.phase === 'playing') stop('Wait for the round to end.');
+    if (isBusy(room)) stop('Wait for the round to end.');
     const target = room.players.find((p) => p.id === m.id);
     if (!target || target.id === room.host) return;
     send(target.ws, { t: 'gone', msg: 'The host removed you from the room.' });
@@ -331,12 +406,17 @@ const hostOnly = {
     if (room.phase !== 'lobby') stop('Settings can only change in the lobby.');
     if (TARGETS.includes(m.target)) room.settings.target = m.target;
     if (Number.isInteger(m.hand) && m.hand >= MIN_HAND && m.hand <= MAX_HAND) room.settings.hand = m.hand;
-    if (typeof m.single === 'boolean') room.settings.single = m.single;
+    for (const key of ['single', 'hard', 'playOn']) if (typeof m[key] === 'boolean') room.settings[key] = m[key];
   },
   start(room) {
     if (room.phase !== 'lobby') return;
     if (room.players.length < MIN_PLAYERS) stop('You need at least 2 players. Invite someone or add a robot.');
     startRound(room);
+  },
+  stopShuffle(room) {
+    if (room.phase !== 'shuffling') return;
+    if (Date.now() - room.shuffle.at < room.shuffle.hold) stop('Give everyone a moment to read the rules.');
+    dealCards(room, room.host);
   },
   next(room) {
     if (room.phase !== 'roundEnd') return;
@@ -476,4 +556,4 @@ setInterval(() => {
   }
 }, 20_000).unref();
 
-server.listen(PORT, () => console.log(`Duskturn is running on port ${PORT}`));
+server.listen(PORT, () => console.log(`DuskTurn is running on port ${PORT}`));

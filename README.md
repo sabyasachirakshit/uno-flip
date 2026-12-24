@@ -1,11 +1,12 @@
-# Duskturn
+# DuskTurn
 
-A two-sided multiplayer card game for 2 to 10 players. One small Node.js server runs the rooms and also hosts the app, so there is a single thing to deploy.
+A two-sided multiplayer card game for 2 to 4 players. One small Node.js server runs the rooms and also hosts the app, so there is a single thing to deploy.
 
 | File | What it does |
 |---|---|
 | `server.js` | Rooms, connections, turn timer, hosting the app |
 | `game.js` | All the rules, the deck and the robot players |
+| `social.js` | Profiles, friends, friend chat and invites |
 | `index.html` | The app players see |
 | `icon.png` | App icon |
 | `package.json` | Tells the host how to install and start it |
@@ -34,19 +35,34 @@ Then open http://localhost:3000. To test as two players, use a normal window and
 
 ## Good to know
 
+- No database. Each player's browser keeps their own profile, friends and friend chats, and gives them back to the server after a restart. Clearing the browser's data erases them.
+- A message sent to a friend who is offline can be lost if the server restarts before they return.
 - Rooms are kept in memory. If the server restarts, redeploys or goes to sleep, games in progress end.
 - Run a single instance. Two instances would not see each other's rooms.
 - A free Render server sleeps after 15 minutes without activity and takes about a minute to wake.
+- Turns have no time limit. The game waits for each player.
+- Each room has its own chat. Only players in that room get the messages, and they are gone when the room closes.
+- Robots come from a list of up to 20 that each host keeps on their own device. It starts with 10, and can be changed in Settings.
 - A player who loses connection keeps their seat. Their turn is played for them after 12 seconds until they return.
-- People can join in the lobby or between rounds, not in the middle of a round.
+- People who join in the middle of a round watch until it ends, then get cards.
 
 Optional environment variables: `PORT` (set by the host), `MAX_ROOMS` (default 500), `BOT_DELAY_MS` (default 1500).
 
 ## Rules chosen where groups differ
 
-- No stacking: you can't pass a draw card on by playing another one.
+- 120 cards. Both sides have +4 and "draw until color" wilds.
+- +1, +2, +5 and "draw until color" can always be played on a match and can't be challenged.
+- A +4 can be challenged. If the player still had a card matching the old color, number or symbol, they take 4. If not, the challenger takes 6.
 - When drawing until a color, wild cards don't count as that color.
-- A bluffed wild draw can be challenged.
+- Everyone starts with 7 cards. The host can change this in the lobby, from 3 to 15.
+- "1 card per turn" is off by default. Players can lay matching cards together: the same number, or several +1, +2, +4, +5, Skip or Flip cards. Draw cards add up.
+- S skip cards skip the next S turns one by one, going right around the table. The turn then goes to seat (current + direction x (S + 1)), among the players still in the round.
+- Hard mode (off by default): with no matching card, you draw until one fits.
+- In a one-round game, play goes on until one player is left (on by default). Players who finish can watch every hand. In a points match, each round ends at the first win.
+- Every round starts with a shuffle that only the host can stop. It stops by itself after 2 minutes.
+- Apps older than version 2.0 can't join, because they don't know these rules.
+- You can't pass a draw card on by playing another one.
+- Say "Last card!" on your turn when you have 2 cards, before playing one. If you don't, you take 2 cards automatically.
 - The first card turned up is always a number.
 - If a flip leaves a wild on top, the next player can play anything.
 
