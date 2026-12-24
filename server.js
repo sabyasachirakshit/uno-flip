@@ -28,7 +28,7 @@ const BOT_NAMES = ['Ayesha', 'Omar', 'Michelle', 'Daniel', 'Sarah', 'Kabir']; //
 const TARGETS = [0, 200, 500];        // 0 = a single round
 const BEST_OF = [0, 3, 5];            // or: the first to win this many rounds
 // Pictures players can pick: 0 to 99, then on from 200 (100 to 103 are the robots).
-const AVATARS = 212;
+const AVATARS = 223;
 const isAvatar = (n) => Number.isInteger(n) && ((n >= 0 && n < 100) || (n >= 200 && n < 100 + AVATARS));
 const BOT_AVATAR = 100;               // robots use 100 to 103
 const TEASE_EMOJI = 12;               // how many of each the app offers

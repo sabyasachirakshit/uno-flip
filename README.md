@@ -43,7 +43,7 @@ Then open http://localhost:3000. To test as two players, use a normal window and
 - Turns have no time limit. The game waits for each player.
 - Each room has its own chat. Only players in that room get the messages, and they are gone when the room closes.
 - A new player sees the instructions once, and must read to the end and tick a box before playing. Their browser remembers this in `dt-new-player`, which turns to `false` when they finish.
-- Avatar pictures are in `faces.woff2` (Noto Color Emoji, SIL Open Font License 1.1), so everyone sees the same faces on every phone and computer.
+- Avatars use each device's own emoji. `faces.woff2` (Noto Color Emoji, SIL Open Font License 1.1) fills in for an emoji that an older device doesn't have.
 - Robots come from a list of up to 20 that each host keeps on their own device. It starts with 10, and can be changed in Settings.
 - The host can set a time limit for the game (off by default). Then every turn lasts 5 seconds, and a player who lets 3 turns run out is eliminated but can keep watching. When time is up, whoever has the fewest cards wins.
 - **No Mercy** (off by default) adds +6 and +10 cards to both sides. Plus cards pile up: answer with an equal or higher one, or take the whole pile. Everyone starts with at least one +4, +6 or +10, and those cards leave the deck once played, so games still end. Anyone who reaches 25 cards is out.
