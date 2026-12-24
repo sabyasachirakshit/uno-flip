@@ -319,6 +319,21 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
 .card.tipped .disc { top: 52%; }
 .red { --c: var(--red); } .yellow { --c: var(--yellow); } .green { --c: var(--green); } .blue { --c: var(--blue); }
 .pink { --c: var(--pink); } .teal { --c: var(--teal); } .orange { --c: var(--orange); } .purple { --c: var(--purple); }
+/* No Mercy: black cards with a stripe of every color along the bottom. */
+.card.wild6, .card.wild10 {
+  background: linear-gradient(#0c0c12, #0c0c12) 0 0 / 100% 86% no-repeat, linear-gradient(90deg, var(--a) 25%, var(--b) 0 50%, var(--d) 0 75%, var(--e) 0);
+  box-shadow: 0 0 0 1.5px #ffffffd9, -2px 1px 5px #0009;
+}
+.card.wild6 .disc, .card.night.wild6 .disc { top: 54%; background: #fff; color: #0c0c12; }
+.card.wild10 .disc, .card.night.wild10 .disc { top: 54%; background: #e02c3a; color: #fff; }
+.card.wild10 .corner { color: #ff6b75; }
+/* The pile of plus cards somebody has to answer or take. */
+#pileup {
+  position: absolute; z-index: 3; left: 50%; top: 3px; transform: translateX(-50%); padding: 5px 13px 6px; border-radius: 15px; background: #0c0c12; color: #fff;
+  font: 400 21px/1.1 "Dela", system-ui; box-shadow: 0 0 0 3px #e02c3a; animation: tick 1s ease-in-out infinite;
+}
+#pileup { margin-left: 0; } @keyframes loom { 50% { transform: translateX(-50%) scale(1.1); } } #pileup { animation-name: loom; }
+#pileup[hidden] { display: none; }
 .day-set { --a: var(--red); --b: var(--yellow); --d: var(--green); --e: var(--blue); }
 .night-set { --a: var(--pink); --b: var(--teal); --d: var(--orange); --e: var(--purple); }
 
@@ -553,6 +568,7 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
     <label class="full">When someone wins<select id="playon"><option value="on">Keep playing until one player is left</option><option value="off">End the game</option></select><small id="playonnote"></small></label>
     <label class="full">1 card per turn<select id="single"><option value="off">Off, play all matching cards together</option><option value="on">On</option></select></label>
     <label class="full">Hard mode<select id="hard"><option value="off">Off, draw one card if nothing matches</option><option value="on">On, keep drawing until a card matches</option></select></label>
+    <label class="full">No Mercy<select id="mercy"><option value="off">Off</option><option value="on">On, with +6 and +10 cards</option></select><small id="mercynote" hidden>Plus cards pile up. Answer with an equal or higher plus card, or take them all.</small></label>
     <label class="full">Time limit<select id="timelimit"><option value="0">Off</option><option value="3">3 minutes</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="20">20 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="custom">Custom time</option></select></label>
     <label class="full custom" id="custombox" hidden><input id="minutes" type="number" inputmode="numeric" min="1" max="120" step="1" aria-label="Minutes, from 1 to 120">minutes (1 to 120)</label>
     <small class="full" id="timenote" hidden>Each turn lasts 5 seconds. Anyone who runs out of time 3 times is out, but can keep watching.</small>
@@ -578,6 +594,7 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
     <div class="orb" id="orb"><svg class="dirs" id="dirs" viewBox="0 0 100 100" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M28 13A43 43 0 0 1 72 13M66 5.500 72 13 63 15.500M72 87A43 43 0 0 1 28 87M34 94.500 28 87 37 84.500"/></svg></div>
     <div class="piles"><button class="pile" id="deck"></button><div class="pile" id="top"></div></div>
     <p id="choosing" role="status" hidden></p>
+    <div id="pileup" role="status" hidden></div>
     <div id="clock" role="timer" aria-label="Time left in the game" hidden></div>
   </div>
   </div>
@@ -628,12 +645,18 @@ const MAX_PLAYERS = 4;
 
 const POINTS = {
   draw1: 10, draw5: 20, reverse: 20, skip: 20, skipall: 30, flip: 20,
-  wild: 40, wild2: 50, wild4: 50, wildcolor: 60,
+  wild: 40, wild2: 50, wild4: 50, wildcolor: 60, wild6: 60, wild10: 70,
 };
 
 // Cards that can be laid together in one turn when the house rule is on.
-const STACKS = ['number', 'draw1', 'draw5', 'wild2', 'wild4', 'skip', 'flip'];
+const STACKS = ['number', 'draw1', 'draw5', 'wild2', 'wild4', 'wild6', 'wild10', 'skip', 'flip'];
 const DRAWS = { draw1: 1, draw5: 5, wild2: 2 };
+
+// No Mercy: plus cards pile up. A player hit by one may answer with an equal or
+// bigger plus card and pass the whole pile on. Sizes decide what can answer what.
+const PLUS = { draw1: 1, draw5: 5, wild2: 2, wild4: 4, wild6: 6, wild10: 10 };
+const BIG = ['wild4', 'wild6', 'wild10']; // everyone starts with at least one of these
+const MERCY_EXTRA = { wild4: 4, wild6: 3, wild10: 2 }; // added to each side, for 8, 3 and 2 in all
 
 class RuleError extends Error {}
 const fail = (msg) => { throw new RuleError(msg); };
@@ -649,7 +672,7 @@ function shuffle(list, int) {
 }
 
 // 72 numbers, 32 action cards and 16 wilds = 120 per side.
-function facesFor(side) {
+function facesFor(side, mercy) {
   const actions = side === 'light'
     ? ['draw1', 'reverse', 'skip', 'flip']
     : ['draw5', 'reverse', 'skipall', 'flip'];
@@ -664,12 +687,13 @@ function facesFor(side) {
     }
   }
   for (const kind of wilds) for (let i = 0; i < 4; i++) out.push({ kind, color: null });
+  if (mercy) for (const [kind, n] of Object.entries(MERCY_EXTRA)) for (let i = 0; i < n; i++) out.push({ kind, color: null });
   return out;
 }
 
-function buildDeck(int) {
-  const light = shuffle(facesFor('light'), int);
-  const dark = shuffle(facesFor('dark'), int);
+function buildDeck(int, mercy) {
+  const light = shuffle(facesFor('light', mercy), int);
+  const dark = shuffle(facesFor('dark', mercy), int);
   const deck = light.map((face, i) => ({ light: face, dark: dark[i] }));
   shuffle(deck, int);
   // Ids are handed out after shuffling, so an id says nothing about its card.
@@ -681,7 +705,7 @@ const isWild = (face) => face.kind.startsWith('wild');
 const pointsFor = (face) => (face.kind === 'number' ? face.value : POINTS[face.kind]);
 
 class Game {
-  constructor(playerIds, { int = secureInt, first = 0, multi = false, hand = HAND_SIZE, hard = false, playOn = false, timed = false } = {}) {
+  constructor(playerIds, { int = secureInt, first = 0, multi = false, hand = HAND_SIZE, hard = false, playOn = false, timed = false, mercy = false } = {}) {
     if (playerIds.length < MIN_PLAYERS || playerIds.length > MAX_PLAYERS) {
       fail(`A game needs ${MIN_PLAYERS} to ${MAX_PLAYERS} players.`);
     }
@@ -690,6 +714,8 @@ class Game {
     this.hard = hard;        // no match: keep drawing until a card fits
     this.playOn = playOn;    // the round goes on until one player is left
     this.finished = [];      // players who are out of cards, first one first
+    this.mercy = mercy;      // "No Mercy": plus cards pile up and are passed on
+    this.stack = null;       // that pile, waiting for the current player: { total, value }
     this.timed = timed;      // turns are on a clock, kept by the server
     this.missed = new Map(); // turns each player let run out
     this.eliminated = [];    // players who missed too many, first one first
@@ -697,7 +723,7 @@ class Game {
     this.order = [...playerIds];
     this.turn = first % playerIds.length;
     this.dir = 1;
-    this.draw = buildDeck(int);
+    this.draw = buildDeck(int, mercy);
     this.discard = [];
     this.hands = new Map(this.order.map((id) => [id, []]));
     this.pending = null;     // a +4 waiting for accept / challenge
@@ -714,6 +740,7 @@ class Game {
     for (let i = 0; i < hand; i++) {
       for (const id of this.order) this.hands.get(id).push(this.draw.pop());
     }
+    if (mercy) for (const side of ['light', 'dark']) for (const id of this.order) this.ensureBig(id, side);
     // Start on a number card so nobody is penalised before the first move.
     let i = this.draw.length - 1;
     while (this.draw[i].light.kind !== 'number') i--;
@@ -738,11 +765,27 @@ class Game {
   }
 
   matches(face) {
+    if (this.stack && !this.run) return this.canPass(face);
     if (isWild(face)) return true;
     // A flip can leave a wild on top with no chosen colour: anything goes.
     if (this.color === null || face.color === this.color) return true;
     const top = this.top();
     return face.kind === top.kind && (face.kind !== 'number' || face.value === top.value);
+  }
+
+  // No Mercy: an equal or bigger plus card, of any color, passes the pile on.
+  canPass(face) { return (PLUS[face.kind] || 0) >= this.stack.value; }
+
+  // No Mercy: swap in a +4, +6 or +10 for a starting hand that has none.
+  ensureBig(id, side) {
+    const big = (card, s) => BIG.includes(card[s].kind), hand = this.hands.get(id);
+    if (hand.some((c) => big(c, side))) return;
+    const other = side === 'light' ? 'dark' : 'light', spare = hand.filter((c) => big(c, other)).length;
+    const mine = hand.map((c, i) => i).filter((i) => !big(hand[i], other) || spare > 1);
+    const theirs = this.draw.map((c, i) => i).filter((i) => big(this.draw[i], side));
+    if (!mine.length || !theirs.length) return;
+    const a = mine[this.int(mine.length)], b = theirs[this.int(theirs.length)];
+    [hand[a], this.draw[b]] = [this.draw[b], hand[a]];
   }
 
   // With the house rule on, more of the same number or symbol can follow.
@@ -755,7 +798,7 @@ class Game {
   // number or symbol (wilds don't count). It can still be played as a bluff,
   // and that is what a challenge tests.
   isBluff(id, card) {
-    if (card[this.side].kind !== 'wild4' || this.color === null) return false;
+    if (this.mercy || card[this.side].kind !== 'wild4' || this.color === null) return false;
     return this.hands.get(id).some((c) => c.id !== card.id && !isWild(c[this.side]) && this.matches(c[this.side]));
   }
 
@@ -776,11 +819,12 @@ class Game {
     if (!this.draw.length) {
       if (this.discard.length < 2) return null;
       const top = this.discard.pop();
-      this.draw = shuffle(this.discard, this.int);
+      // No Mercy: a +4, +6 or +10 that has been played stays out, so games come to an end.
+      this.draw = shuffle(this.discard.filter((c) => !c.spent), this.int);
       this.discard = [top];
       this.log({ t: 'reshuffle' });
     }
-    return this.draw.pop();
+    return this.draw.pop() || null;
   }
 
   give(id, count) {
@@ -825,6 +869,7 @@ class Game {
     this.over = true;
     this.winner = this.finished[0];
     this.pending = null;
+    this.stack = null;
     this.drawn = null;
     this.run = null;
     this.choosing = null;
@@ -842,10 +887,10 @@ class Game {
 
   // ---------- timed games ----------
   // This player's turn ran out. Cards already laid down count as a turn, and a +4
-  // left unanswered is taken. Anything else is a missed turn.
+  // or a No Mercy pile left unanswered is taken. Anything else is a missed turn.
   missTurn(id) {
     this.requireTurn(id);
-    if (this.pending || this.run) {
+    if (this.pending || this.run || this.stack) {
       this.log({ t: 'timeout', who: id });
       this.passFor(id);
       return;
@@ -886,7 +931,7 @@ class Game {
       this.addToRun(id, hand, index);
       return;
     }
-    if (!this.matches(face)) fail("That card doesn't match.");
+    if (!this.matches(face)) fail(this.stack ? `Play a +${this.stack.value} or higher, or take the cards.` : "That card doesn't match.");
     if (isWild(face) && !COLORS[this.side].includes(color)) fail('Pick a color first.');
 
     const bluff = this.isBluff(id, card);
@@ -895,6 +940,7 @@ class Game {
     hand.splice(index, 1);
     this.emptyDraws = 0;
     this.discard.push(card);
+    if (this.mercy && BIG.includes(face.kind)) card.spent = true;
     this.color = isWild(face) ? color : face.color;
     this.drawn = null;
     this.log({ t: 'play', who: id, face, color: this.color });
@@ -923,6 +969,7 @@ class Game {
     const [card] = hand.splice(index, 1);
     const face = card[this.side];
     this.discard.push(card);
+    if (this.mercy && BIG.includes(face.kind)) card.spent = true;
     if (face.color) this.color = face.color; // the last number down sets the colour
     this.run.count++;
     if (hand.length > 1) this.called.delete(id);
@@ -948,7 +995,14 @@ class Game {
       if (this.playOn && this.playing.length > 1) this.log({ t: 'out', who: id, place: this.finished.length });
     }
     const next = this.order[this.seat(1)];
-    if (DRAWS[kind]) {
+    if (this.mercy && PLUS[kind]) {
+      this.stack = { total: (this.stack ? this.stack.total : 0) + PLUS[kind] * count, value: PLUS[kind] };
+      this.advance(1);
+      const ending = out && (!this.playOn || this.playing.length < 2);
+      // Nothing to answer with means no choice, so the cards are taken right away.
+      if (ending || !this.hands.get(this.current).some((c) => this.canPass(c[this.side]))) this.takeStack();
+      else this.log({ t: 'stack', who: this.current, total: this.stack.total, value: this.stack.value });
+    } else if (DRAWS[kind]) {
       this.penalize(next, DRAWS[kind] * count);
       this.advance(2);
     } else if (kind === 'wildcolor') {
@@ -977,6 +1031,13 @@ class Game {
       this.advance(1);
     }
     if (out && (!this.playOn || this.playing.length < 2)) this.finish();
+  }
+
+  takeStack() {
+    const { total } = this.stack;
+    this.stack = null;
+    this.penalize(this.current, total);
+    this.advance(1);
   }
 
   // S skip cards skip the next S turns one by one. The count goes right around
@@ -1012,6 +1073,7 @@ class Game {
     if (this.run) fail('Tap Done to finish your turn.');
     if (this.drawn !== null) fail('You already drew. Play that card or keep it.');
     this.beginMove();
+    if (this.stack) { this.takeStack(); return; }
     const hand = this.hands.get(id);
     // In hard mode, someone with no match draws until a card fits.
     const until = this.hard && !hand.some((c) => this.matches(c[this.side]));
@@ -1079,7 +1141,7 @@ class Game {
     this.order.splice(index, 1);
     if (!this.order.length) { this.over = true; return; }
     this.turn = Math.max(0, this.order.indexOf(turnId));
-    if (wasCurrent) { this.drawn = null; this.run = null; }
+    if (wasCurrent) { this.drawn = null; this.run = null; this.stack = null; }
     this.moves++;
     if (!this.over && this.playing.length < MIN_PLAYERS) this.finish();
   }
@@ -1100,6 +1162,7 @@ class Game {
       drawn: this.current === id ? this.drawn : null,
       hasDrawn: this.drawn !== null,
       run: this.run && { kind: this.run.kind, value: this.run.value, count: this.run.count },
+      stack: this.stack,
       choosing: this.choosing,
       pending: this.pending && {
         by: this.pending.by, target: this.pending.target,
@@ -1163,6 +1226,7 @@ function botMove(game, id, rnd = Math.random) {
   const nextCount = game.hands.get(game.order[game.seat(1)]).length;
   const score = (c) => {
     const face = c[game.side];
+    if (game.stack) return 100 - PLUS[face.kind]; // answer a pile with the smallest card that works
     if (isWild(face)) return (nextCount <= 2 ? 25 : -20) + rnd();
     return (nextCount <= 2 && face.kind !== 'number' ? 40 : 0) + pointsFor(face) + rnd() * 8;
   };
@@ -1275,6 +1339,7 @@ const COLORS = { light: ['red', 'yellow', 'green', 'blue'], dark: ['pink', 'teal
 const NAMES = {
   draw1: '+1', draw5: '+5', reverse: 'Reverse', skip: 'Skip', skipall: 'Skip everyone', flip: 'Flip',
   wild: 'Wild', wild2: 'Wild +2', wild4: 'Wild +4', wildcolor: 'Draw until color',
+  wild6: 'Wild +6', wild10: 'Wild +10',
 };
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 const an = (word) => `${/^[aeio8]/i.test(word) ? 'an' : 'a'} ${word}`;
@@ -1308,7 +1373,7 @@ const store = {
 // ---------- cards ----------
 const faceName = (f) => (f.kind === 'number' ? `${cap(f.color)} ${f.value}` : f.color ? `${cap(f.color)} ${NAMES[f.kind]}` : NAMES[f.kind]);
 const TIPS = { reverse: 'reverse', skip: 'skip', skipall: 'skip all', flip: 'flip all', wild: 'any color', wildcolor: 'until color' };
-const TEXT = { draw1: '+1', draw5: '+5', wild2: '+2', wild4: '+4' };
+const TEXT = { draw1: '+1', draw5: '+5', wild2: '+2', wild4: '+4', wild6: '+6', wild10: '+10' };
 
 function cardEl(face, side, tag = 'div') {
   const night = side === 'dark';
@@ -1365,7 +1430,7 @@ function connect() {
     tries = 0; net('');
     if (document.hidden) raw({ t: 'away', on: true });
     identify();
-    if (session) raw({ t: 'resume', v: 2, rd: true, code: session.code, token: session.token });
+    if (session) raw({ t: 'resume', v: 2, rd: true, nm: true, code: session.code, token: session.token });
     else if (queued) raw(queued);
     queued = null;
   };
@@ -1384,6 +1449,7 @@ function say(t, extra) {
 }
 function enter(msg) {
   msg.v = 2; // these rules need a server and app of the same age
+  msg.nm = true; // this app can show the No Mercy cards
   msg.rd = true; // this app says when its animations are done
   session = null;
   if (ws && ws.readyState === 1) { identify(); return raw(msg); }
@@ -1756,6 +1822,7 @@ async function playOut(m) {
       shout(place, e.who === state.you ? 'You finished! Now you can watch everyone’s cards.' : `${nameOf(e.who)} is out of cards. The game goes on!`, 2500);
       await wait(calm.matches ? 0 : 2200); if (!state) return;
     }
+    if (e.t === 'stack') { pop(e.who, `+${e.total}!`); await wait(calm.matches ? 0 : 600); if (!state) return; }
     if (e.t === 'miss' && !m.events.some((x) => x.t === 'eliminated')) { pop(e.who, 'Time’s up!'); await wait(calm.matches ? 0 : 700); if (!state) return; }
     if (e.t === 'eliminated') {
       shout(e.who === state.you ? 'You’re out!' : `${nameOf(e.who)} is out!`, e.who === state.you ? 'You ran out of time 3 times. You can keep watching.' : 'Ran out of time 3 times.', 2500);
@@ -1946,6 +2013,11 @@ function rulesText() {
     p('Draw cards add up, so three +1s make +3. Each Skip card skips one more turn around the table, and with enough of them it can even pass over you. Two Flips turn everything over and back again.'),
     el('h3', {}, 'Hard mode'),
     p('With hard mode on, if nothing in your hand matches, you keep drawing until a card fits.'),
+    el('h3', {}, 'No Mercy'),
+    p('The host can turn this on in the lobby. It adds black +6 and +10 cards to both sides. Like a +4, you can play them on any color and then pick the next one.'),
+    el('dl', {}, el('dt', {}, cardEl({ kind: 'wild6', color: null }, 'light')), el('dd', {}, 'Adds 6 cards to the pile.'), el('dt', {}, cardEl({ kind: 'wild10', color: null }, 'dark')), el('dd', {}, 'Adds 10 cards. The highest plus card there is.')),
+    p('When someone plays a plus card on you, answer with an equal or higher one of any color. The pile grows and moves to the next player. A lower card won’t work: no +2 on a +4, and no +4 on a +6. If you can’t answer, you take the whole pile and miss your turn.'),
+    p('In No Mercy, a +4 can be played at any time and can’t be challenged. Everyone starts with at least one +4, +6 or +10. “Draw until color” cards can’t be used to answer.'),
     el('h3', {}, 'Time limit'),
     p('The host can set how long the game lasts. Then you have 5 seconds to play on each turn, or 10 to answer a +4. Drawing a card or adding another one gives you 5 more. Each player has 3 green dots, and one turns red every time their turn runs out. After 3 red dots you’re out, but you can keep watching.'),
     p('When the game’s time is up, the player with the fewest cards wins. If two players have the same number, the one with fewer points in hand wins. In a points match, the highest score wins.'),
@@ -2442,6 +2514,7 @@ $('minutes').addEventListener('change', () => {
 });
 $('minutes').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('minutes').blur(); });
 
+$('mercy').onchange = () => { say('settings', { mercy: $('mercy').value === 'on' }); $('mercy').value = state.settings.mercy ? 'on' : 'off'; };
 for (const id of ['target', 'handsize', 'single', 'hard', 'playon']) {
   $(id).onchange = () => say('settings', { target: +$('target').value, hand: +$('handsize').value, single: $('single').value === 'on', hard: $('hard').value === 'on', ...(+$('target').value || $('playon').disabled ? {} : { playOn: $('playon').value === 'on' }) });
 }
@@ -2467,6 +2540,7 @@ function renderLobby() {
   $('playonnote').textContent = points ? 'In a points match, each round ends as soon as someone wins.' : '';
   $('target').disabled = $('handsize').disabled = $('single').disabled = $('hard').disabled = !host;
   $('playon').disabled = !host || points;
+  $('mercy').value = state.settings.mercy ? 'on' : 'off'; $('mercy').disabled = !host; $('mercynote').hidden = !state.settings.mercy;
   const time = state.settings.time || 0, custom = time > 0 && (customTime || !TIMES.includes(String(time)));
   $('timelimit').value = custom ? 'custom' : String(time); $('timelimit').disabled = $('minutes').disabled = !host;
   $('custombox').hidden = !custom; $('timenote').hidden = !time;
@@ -2493,6 +2567,7 @@ function describe(e) {
     case 'forgot': return `${verb(e.who, 'take', 'takes')} 2 cards for not saying “Last card!”`;
     case 'challenge': return e.caught ? `${who(e.by)} still had a card that matched` : `${who(e.by)} had ${pileWords(e.from).none}`;
     case 'timeout': return `${who(e.who)} ran out of time`;
+    case 'stack': return `${verb(e.who, 'have', 'has')} to answer +${e.total} or take it`;
     case 'miss': return `${verb(e.who, 'miss', 'misses')} a turn. ${e.left ? `${e.left} chance${e.left > 1 ? 's' : ''} left` : 'No chances left'}`;
     case 'eliminated': return `${verb(e.who, 'are', 'is')} out of the game`;
     case 'timeup': return 'Time’s up';
@@ -2514,15 +2589,16 @@ function pileWords({ color, face }) {
 }
 const LOUD = ['open', 'flip', 'forgot', 'left', 'joined'];
 
-const STACKS = ['number', 'draw1', 'draw5', 'wild2', 'wild4', 'skip', 'flip']; // can be laid together
-const DRAW_SIZE = { draw1: 1, draw5: 5, wild2: 2, wild4: 4 };
-const runName = (g) => (g.run.kind === 'number' ? g.run.value : { wild2: '+2', wild4: '+4' }[g.run.kind] || NAMES[g.run.kind]);
+const STACKS = ['number', 'draw1', 'draw5', 'wild2', 'wild4', 'wild6', 'wild10', 'skip', 'flip']; // can be laid together
+const DRAW_SIZE = { draw1: 1, draw5: 5, wild2: 2, wild4: 4, wild6: 6, wild10: 10 };
+const runName = (g) => (g.run.kind === 'number' ? g.run.value : TEXT[g.run.kind] || NAMES[g.run.kind]);
 function runWords(g) {
   const { kind, count } = g.run;
-  const sofar = DRAW_SIZE[kind] ? `+${DRAW_SIZE[kind] * count} so far. ` : kind === 'skip' ? `${count} skip${count > 1 ? 's' : ''} so far. ` : kind === 'flip' ? `${count} flip${count > 1 ? 's' : ''} so far. ` : '';
+  const sofar = DRAW_SIZE[kind] ? `+${DRAW_SIZE[kind] * count + (g.stack ? g.stack.total : 0)} so far. ` : kind === 'skip' ? `${count} skip${count > 1 ? 's' : ''} so far. ` : kind === 'flip' ? `${count} flip${count > 1 ? 's' : ''} so far. ` : '';
   return `${sofar}Add another ${runName(g)}, or tap Done.`;
 }
 function sayWhatToPlay(g) {
+  if (g.stack) return `+${g.stack.total} is coming! Play a +${g.stack.value} or higher, or take the cards.`;
   if (g.color === null) return 'Your turn. Play any card.';
   const t = g.top;
   const symbol = t.kind === 'number' ? an(String(t.value)) : t.color ? NAMES[t.kind] : '';
@@ -2704,10 +2780,11 @@ function renderTable(before) {
   showTop(g.top, g.side, lastPlay);
   const canDraw = myTurn && !g.hasDrawn && !g.run;
   const mustDraw = canDraw && !g.hand.some((c) => c.ok);
-  $('deck').replaceChildren(g.drawCount ? backEl() : el('span', {}, 'Empty'), el('span', { class: 'cnt' }, mustDraw ? 'Tap to draw' : `${g.drawCount} left`));
+  $('deck').replaceChildren(g.drawCount ? backEl() : el('span', {}, 'Empty'), el('span', { class: 'cnt' }, g.stack && canDraw ? `Take ${g.stack.total}` : mustDraw ? 'Tap to draw' : `${g.drawCount} left`));
   $('deck').setAttribute('aria-label', `Draw pile, ${g.drawCount} left`);
   $('deck').disabled = !canDraw;
   $('deck').classList.toggle('can', mustDraw);
+  $('pileup').hidden = !g.stack; $('pileup').textContent = g.stack ? `+${g.stack.total}` : '';
 
   const picking = g.choosing && g.choosing !== me;
   $('choosing').hidden = !picking;
@@ -2748,7 +2825,7 @@ function renderTable(before) {
   if (teach) $('status').textContent = 'You have 2 cards. Tap “Last card!” before you play, or you’ll take 2 more.';
   $('last').className = `btn ${canCall ? 'main' : 'quiet'}${teach ? ' teach' : ''}`;
   $('last').textContent = mine && mine.called && count <= 2 ? 'Last card called' : 'Last card!';
-  $('draw').textContent = myTurn && g.run ? 'Done' : myTurn && g.hasDrawn ? 'Keep it' : 'Draw a card';
+  $('draw').textContent = myTurn && g.run ? 'Done' : myTurn && g.hasDrawn ? 'Keep it' : myTurn && g.stack ? `Take ${g.stack.total} cards` : 'Draw a card';
   $('draw').disabled = !myTurn;
 
   timerLen = state.msTotal || 0; timerEnd = timerLen ? state.at + state.msLeft : 0;
@@ -2895,7 +2972,7 @@ $('hand').addEventListener('click', (e) => {
   const g = state.game, card = g.hand.find((c) => c.id === +node.dataset.id);
   if (!card) return;
   if (g.turn !== state.you) return toast(`Wait for ${nameOf(g.turn)}.`);
-  if (!card.ok) return toast(g.run ? `You can only add another ${runName(g)}. Tap Done to finish.` : g.hasDrawn ? 'You can only play the card you just drew.' : `${faceName(card.face)} doesn’t match.`);
+  if (!card.ok) return toast(g.run ? `You can only add another ${runName(g)}. Tap Done to finish.` : g.hasDrawn ? 'You can only play the card you just drew.' : g.stack ? `Play a +${g.stack.value} or higher, or take the cards.` : `${faceName(card.face)} doesn’t match.`);
   playCard(card);
 });
 $('deck').onclick = () => { say('draw'); moveSent(null); };

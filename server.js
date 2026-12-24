@@ -142,7 +142,7 @@ function showTime(events) {
     else if (e.t === 'draw' || e.t === 'penalty') ms += 480 + 90 * Math.min(e.n, 12);
     else if (e.t === 'skip') ms += 520 * (e.who.length + 1);
     else if (e.t === 'forgot' || e.t === 'out' || e.t === 'eliminated') ms += 2300;
-    else if (e.t === 'miss') ms += 700;
+    else if (e.t === 'miss' || e.t === 'stack') ms += 700;
     else if (e.t === 'challenge') ms += 1800;
     else if (e.t === 'last' || e.t === 'flip') ms += 950;
   }
@@ -280,10 +280,10 @@ function startRound(room) {
 function dealCards(room, by) {
   if (room.phase !== 'shuffling') return;
   clearTimeout(room.stageTimer);
-  const ids = room.players.map((p) => p.id), { single, hand, hard, playOn, target } = room.settings;
+  const ids = room.players.map((p) => p.id), { single, hand, hard, playOn, target, mercy } = room.settings;
   room.game = new Game(ids, {
     first: room.round % ids.length, multi: !single, hand, hard, playOn: playOn && target === 0, // points rounds always end at once
-    timed: room.settings.time > 0,
+    timed: room.settings.time > 0, mercy,
   });
   room.pickMoves = null;
   room.readyMoves = null;
@@ -428,8 +428,9 @@ const outside = {
     const room = {
       code: newCode(), phase: 'lobby', host: null, players: [], game: null, results: null, round: 0,
       // time: minutes until the game ends, 0 for no limit.
+      // mercy: "No Mercy", with +6 and +10 cards and plus cards that pile up.
       // single: one card per turn. hard: draw until a card fits. playOn: go on after someone wins.
-      settings: { target: 0, single: false, hand: HAND_SIZE, hard: false, playOn: true, time: 0 },
+      settings: { target: 0, single: false, hand: HAND_SIZE, hard: false, playOn: true, time: 0, mercy: false },
       chat: [], shuffle: null, stageTimer: null, shownAt: 0, timer: null, deadline: null, turnMs: 0, turnKey: null, emptyTimer: null,
       clockLeft: null, clockEnd: null, clockTimer: null, timeUp: false, picked: false, pickMoves: null, readyMoves: null,
     };
@@ -442,6 +443,7 @@ const outside = {
     const room = rooms.get(String(m.code ?? '').trim().toUpperCase());
     if (!room) stop('No room has that code. Check it with whoever invited you.');
     if (room.players.length >= MAX_PLAYERS) stop(`That room is full (${MAX_PLAYERS} players).`);
+    if (room.settings.mercy && !ws.knowsMercy) stop('This room plays No Mercy. Install the latest app, or refresh the page, to join.');
     const player = addPlayer(room, { name: cleanName(m.name), avatar: cleanAvatar(m.avatar), ws });
     // Mid-round joiners watch, and are dealt in when the next round starts.
     if (inRound(room)) room.game.log({ t: 'joined', name: player.name });
@@ -493,7 +495,11 @@ const hostOnly = {
     if (TARGETS.includes(m.target)) room.settings.target = m.target;
     if (Number.isInteger(m.hand) && m.hand >= MIN_HAND && m.hand <= MAX_HAND) room.settings.hand = m.hand;
     if (Number.isInteger(m.time) && m.time >= 0 && m.time <= MAX_MINUTES) room.settings.time = m.time;
-    for (const key of ['single', 'hard', 'playOn']) if (typeof m[key] === 'boolean') room.settings[key] = m[key];
+    if (m.mercy === true && !room.settings.mercy) {
+      const old = humans(room).find((p) => p.ws && !p.ws.knowsMercy);
+      if (old) stop(`${old.name} needs the latest app before you can turn on No Mercy.`);
+    }
+    for (const key of ['single', 'hard', 'playOn', 'mercy']) if (typeof m[key] === 'boolean') room.settings[key] = m[key];
   },
   start(room) {
     if (room.phase !== 'lobby') return;
@@ -581,6 +587,7 @@ function onMessage(ws, raw) {
   }
 
   if (m.rd === true) ws.tellsReady = true;
+  if (m.nm === true) ws.knowsMercy = true;
   try {
     if (!ws.seat) {
       if (has(outside, m.t)) outside[m.t](ws, m);
@@ -628,6 +635,7 @@ wss.on('connection', (ws) => {
   ws.seat = null;
   ws.user = null;
   ws.away = false;
+  ws.knowsMercy = false; // this app can show the +6 and +10 cards
   ws.tellsReady = false; // this app reports when its animations are done
   ws.alive = true;
   ws.credit = 30;

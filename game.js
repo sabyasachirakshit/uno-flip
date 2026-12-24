@@ -19,12 +19,18 @@ const MAX_PLAYERS = 4;
 
 const POINTS = {
   draw1: 10, draw5: 20, reverse: 20, skip: 20, skipall: 30, flip: 20,
-  wild: 40, wild2: 50, wild4: 50, wildcolor: 60,
+  wild: 40, wild2: 50, wild4: 50, wildcolor: 60, wild6: 60, wild10: 70,
 };
 
 // Cards that can be laid together in one turn when the house rule is on.
-const STACKS = ['number', 'draw1', 'draw5', 'wild2', 'wild4', 'skip', 'flip'];
+const STACKS = ['number', 'draw1', 'draw5', 'wild2', 'wild4', 'wild6', 'wild10', 'skip', 'flip'];
 const DRAWS = { draw1: 1, draw5: 5, wild2: 2 };
+
+// No Mercy: plus cards pile up. A player hit by one may answer with an equal or
+// bigger plus card and pass the whole pile on. Sizes decide what can answer what.
+const PLUS = { draw1: 1, draw5: 5, wild2: 2, wild4: 4, wild6: 6, wild10: 10 };
+const BIG = ['wild4', 'wild6', 'wild10']; // everyone starts with at least one of these
+const MERCY_EXTRA = { wild4: 4, wild6: 3, wild10: 2 }; // added to each side, for 8, 3 and 2 in all
 
 class RuleError extends Error {}
 const fail = (msg) => { throw new RuleError(msg); };
@@ -40,7 +46,7 @@ function shuffle(list, int) {
 }
 
 // 72 numbers, 32 action cards and 16 wilds = 120 per side.
-function facesFor(side) {
+function facesFor(side, mercy) {
   const actions = side === 'light'
     ? ['draw1', 'reverse', 'skip', 'flip']
     : ['draw5', 'reverse', 'skipall', 'flip'];
@@ -55,12 +61,13 @@ function facesFor(side) {
     }
   }
   for (const kind of wilds) for (let i = 0; i < 4; i++) out.push({ kind, color: null });
+  if (mercy) for (const [kind, n] of Object.entries(MERCY_EXTRA)) for (let i = 0; i < n; i++) out.push({ kind, color: null });
   return out;
 }
 
-function buildDeck(int) {
-  const light = shuffle(facesFor('light'), int);
-  const dark = shuffle(facesFor('dark'), int);
+function buildDeck(int, mercy) {
+  const light = shuffle(facesFor('light', mercy), int);
+  const dark = shuffle(facesFor('dark', mercy), int);
   const deck = light.map((face, i) => ({ light: face, dark: dark[i] }));
   shuffle(deck, int);
   // Ids are handed out after shuffling, so an id says nothing about its card.
@@ -72,7 +79,7 @@ const isWild = (face) => face.kind.startsWith('wild');
 const pointsFor = (face) => (face.kind === 'number' ? face.value : POINTS[face.kind]);
 
 class Game {
-  constructor(playerIds, { int = secureInt, first = 0, multi = false, hand = HAND_SIZE, hard = false, playOn = false, timed = false } = {}) {
+  constructor(playerIds, { int = secureInt, first = 0, multi = false, hand = HAND_SIZE, hard = false, playOn = false, timed = false, mercy = false } = {}) {
     if (playerIds.length < MIN_PLAYERS || playerIds.length > MAX_PLAYERS) {
       fail(`A game needs ${MIN_PLAYERS} to ${MAX_PLAYERS} players.`);
     }
@@ -81,6 +88,8 @@ class Game {
     this.hard = hard;        // no match: keep drawing until a card fits
     this.playOn = playOn;    // the round goes on until one player is left
     this.finished = [];      // players who are out of cards, first one first
+    this.mercy = mercy;      // "No Mercy": plus cards pile up and are passed on
+    this.stack = null;       // that pile, waiting for the current player: { total, value }
     this.timed = timed;      // turns are on a clock, kept by the server
     this.missed = new Map(); // turns each player let run out
     this.eliminated = [];    // players who missed too many, first one first
@@ -88,7 +97,7 @@ class Game {
     this.order = [...playerIds];
     this.turn = first % playerIds.length;
     this.dir = 1;
-    this.draw = buildDeck(int);
+    this.draw = buildDeck(int, mercy);
     this.discard = [];
     this.hands = new Map(this.order.map((id) => [id, []]));
     this.pending = null;     // a +4 waiting for accept / challenge
@@ -105,6 +114,7 @@ class Game {
     for (let i = 0; i < hand; i++) {
       for (const id of this.order) this.hands.get(id).push(this.draw.pop());
     }
+    if (mercy) for (const side of ['light', 'dark']) for (const id of this.order) this.ensureBig(id, side);
     // Start on a number card so nobody is penalised before the first move.
     let i = this.draw.length - 1;
     while (this.draw[i].light.kind !== 'number') i--;
@@ -129,11 +139,27 @@ class Game {
   }
 
   matches(face) {
+    if (this.stack && !this.run) return this.canPass(face);
     if (isWild(face)) return true;
     // A flip can leave a wild on top with no chosen colour: anything goes.
     if (this.color === null || face.color === this.color) return true;
     const top = this.top();
     return face.kind === top.kind && (face.kind !== 'number' || face.value === top.value);
+  }
+
+  // No Mercy: an equal or bigger plus card, of any color, passes the pile on.
+  canPass(face) { return (PLUS[face.kind] || 0) >= this.stack.value; }
+
+  // No Mercy: swap in a +4, +6 or +10 for a starting hand that has none.
+  ensureBig(id, side) {
+    const big = (card, s) => BIG.includes(card[s].kind), hand = this.hands.get(id);
+    if (hand.some((c) => big(c, side))) return;
+    const other = side === 'light' ? 'dark' : 'light', spare = hand.filter((c) => big(c, other)).length;
+    const mine = hand.map((c, i) => i).filter((i) => !big(hand[i], other) || spare > 1);
+    const theirs = this.draw.map((c, i) => i).filter((i) => big(this.draw[i], side));
+    if (!mine.length || !theirs.length) return;
+    const a = mine[this.int(mine.length)], b = theirs[this.int(theirs.length)];
+    [hand[a], this.draw[b]] = [this.draw[b], hand[a]];
   }
 
   // With the house rule on, more of the same number or symbol can follow.
@@ -146,7 +172,7 @@ class Game {
   // number or symbol (wilds don't count). It can still be played as a bluff,
   // and that is what a challenge tests.
   isBluff(id, card) {
-    if (card[this.side].kind !== 'wild4' || this.color === null) return false;
+    if (this.mercy || card[this.side].kind !== 'wild4' || this.color === null) return false;
     return this.hands.get(id).some((c) => c.id !== card.id && !isWild(c[this.side]) && this.matches(c[this.side]));
   }
 
@@ -167,11 +193,12 @@ class Game {
     if (!this.draw.length) {
       if (this.discard.length < 2) return null;
       const top = this.discard.pop();
-      this.draw = shuffle(this.discard, this.int);
+      // No Mercy: a +4, +6 or +10 that has been played stays out, so games come to an end.
+      this.draw = shuffle(this.discard.filter((c) => !c.spent), this.int);
       this.discard = [top];
       this.log({ t: 'reshuffle' });
     }
-    return this.draw.pop();
+    return this.draw.pop() || null;
   }
 
   give(id, count) {
@@ -216,6 +243,7 @@ class Game {
     this.over = true;
     this.winner = this.finished[0];
     this.pending = null;
+    this.stack = null;
     this.drawn = null;
     this.run = null;
     this.choosing = null;
@@ -233,10 +261,10 @@ class Game {
 
   // ---------- timed games ----------
   // This player's turn ran out. Cards already laid down count as a turn, and a +4
-  // left unanswered is taken. Anything else is a missed turn.
+  // or a No Mercy pile left unanswered is taken. Anything else is a missed turn.
   missTurn(id) {
     this.requireTurn(id);
-    if (this.pending || this.run) {
+    if (this.pending || this.run || this.stack) {
       this.log({ t: 'timeout', who: id });
       this.passFor(id);
       return;
@@ -277,7 +305,7 @@ class Game {
       this.addToRun(id, hand, index);
       return;
     }
-    if (!this.matches(face)) fail("That card doesn't match.");
+    if (!this.matches(face)) fail(this.stack ? `Play a +${this.stack.value} or higher, or take the cards.` : "That card doesn't match.");
     if (isWild(face) && !COLORS[this.side].includes(color)) fail('Pick a color first.');
 
     const bluff = this.isBluff(id, card);
@@ -286,6 +314,7 @@ class Game {
     hand.splice(index, 1);
     this.emptyDraws = 0;
     this.discard.push(card);
+    if (this.mercy && BIG.includes(face.kind)) card.spent = true;
     this.color = isWild(face) ? color : face.color;
     this.drawn = null;
     this.log({ t: 'play', who: id, face, color: this.color });
@@ -314,6 +343,7 @@ class Game {
     const [card] = hand.splice(index, 1);
     const face = card[this.side];
     this.discard.push(card);
+    if (this.mercy && BIG.includes(face.kind)) card.spent = true;
     if (face.color) this.color = face.color; // the last number down sets the colour
     this.run.count++;
     if (hand.length > 1) this.called.delete(id);
@@ -339,7 +369,14 @@ class Game {
       if (this.playOn && this.playing.length > 1) this.log({ t: 'out', who: id, place: this.finished.length });
     }
     const next = this.order[this.seat(1)];
-    if (DRAWS[kind]) {
+    if (this.mercy && PLUS[kind]) {
+      this.stack = { total: (this.stack ? this.stack.total : 0) + PLUS[kind] * count, value: PLUS[kind] };
+      this.advance(1);
+      const ending = out && (!this.playOn || this.playing.length < 2);
+      // Nothing to answer with means no choice, so the cards are taken right away.
+      if (ending || !this.hands.get(this.current).some((c) => this.canPass(c[this.side]))) this.takeStack();
+      else this.log({ t: 'stack', who: this.current, total: this.stack.total, value: this.stack.value });
+    } else if (DRAWS[kind]) {
       this.penalize(next, DRAWS[kind] * count);
       this.advance(2);
     } else if (kind === 'wildcolor') {
@@ -368,6 +405,13 @@ class Game {
       this.advance(1);
     }
     if (out && (!this.playOn || this.playing.length < 2)) this.finish();
+  }
+
+  takeStack() {
+    const { total } = this.stack;
+    this.stack = null;
+    this.penalize(this.current, total);
+    this.advance(1);
   }
 
   // S skip cards skip the next S turns one by one. The count goes right around
@@ -403,6 +447,7 @@ class Game {
     if (this.run) fail('Tap Done to finish your turn.');
     if (this.drawn !== null) fail('You already drew. Play that card or keep it.');
     this.beginMove();
+    if (this.stack) { this.takeStack(); return; }
     const hand = this.hands.get(id);
     // In hard mode, someone with no match draws until a card fits.
     const until = this.hard && !hand.some((c) => this.matches(c[this.side]));
@@ -470,7 +515,7 @@ class Game {
     this.order.splice(index, 1);
     if (!this.order.length) { this.over = true; return; }
     this.turn = Math.max(0, this.order.indexOf(turnId));
-    if (wasCurrent) { this.drawn = null; this.run = null; }
+    if (wasCurrent) { this.drawn = null; this.run = null; this.stack = null; }
     this.moves++;
     if (!this.over && this.playing.length < MIN_PLAYERS) this.finish();
   }
@@ -491,6 +536,7 @@ class Game {
       drawn: this.current === id ? this.drawn : null,
       hasDrawn: this.drawn !== null,
       run: this.run && { kind: this.run.kind, value: this.run.value, count: this.run.count },
+      stack: this.stack,
       choosing: this.choosing,
       pending: this.pending && {
         by: this.pending.by, target: this.pending.target,
@@ -554,6 +600,7 @@ function botMove(game, id, rnd = Math.random) {
   const nextCount = game.hands.get(game.order[game.seat(1)]).length;
   const score = (c) => {
     const face = c[game.side];
+    if (game.stack) return 100 - PLUS[face.kind]; // answer a pile with the smallest card that works
     if (isWild(face)) return (nextCount <= 2 ? 25 : -20) + rnd();
     return (nextCount <= 2 && face.kind !== 'number' ? 40 : 0) + pointsFor(face) + rnd() * 8;
   };

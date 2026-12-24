@@ -45,6 +45,7 @@ Then open http://localhost:3000. To test as two players, use a normal window and
 - A new player sees the instructions once, and must read to the end and tick a box before playing. Their browser remembers this in `dt-new-player`, which turns to `false` when they finish.
 - Robots come from a list of up to 20 that each host keeps on their own device. It starts with 10, and can be changed in Settings.
 - The host can set a time limit for the game (off by default). Then every turn lasts 5 seconds, and a player who lets 3 turns run out is eliminated but can keep watching. When time is up, whoever has the fewest cards wins.
+- **No Mercy** (off by default) adds +6 and +10 cards to both sides. Plus cards pile up: answer with an equal or higher one, or take the whole pile. Everyone starts with at least one +4, +6 or +10, and those cards leave the deck once played, so games still end.
 - A player who loses connection keeps their seat. Their turn is played for them after 12 seconds until they return.
 - People who join in the middle of a round watch until it ends, then get cards.
 
