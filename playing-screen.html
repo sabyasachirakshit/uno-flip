@@ -214,6 +214,28 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
 .lives i.gone { background: #e02c3a; }
 .seat.top .lives { flex-direction: column; }
 #myface { position: relative; } #myface .lives { justify-content: flex-start; margin: 9px 0 -4px 3px; }
+/* 2 vs 2: day team in yellow, night team in purple. */
+.t0 { --team: #ffc531; --team-ink: #12304a; } .t1 { --team: #6a4bdc; --team-ink: #ffffff; }
+.seat .who .nm.t0, .seat .who .nm.t1, .teamtag { background: var(--team); color: var(--team-ink); border-radius: 8px; padding: 1px 8px; box-shadow: 0 0 0 1.5px #fff; }
+.teamtag { display: inline-block; font-weight: 700; font-size: 13px; line-height: 1.5; white-space: nowrap; }
+#myface .teamtag { margin: 9px 0 -4px; padding: 0 7px; font-size: 12px; }
+.sides { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sides[hidden] { display: none; }
+.side { background: var(--paper); border-radius: 18px; padding: 10px; display: grid; gap: 8px; align-content: start; box-shadow: inset 0 0 0 3px var(--team); min-width: 0; }
+.side h3 { font-size: 16px; display: flex; justify-content: space-between; gap: 6px; }
+.side h3 span { color: var(--soft); font-weight: 600; }
+.side button { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 9px; min-height: 48px; padding: 4px 8px 4px 5px; border-radius: 13px; background: var(--sky); font-weight: 600; text-align: left; }
+.side button .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side button .av { --s: 34px; }
+.side svg { width: 18px; height: 18px; }
+.side.t1 svg { transform: scaleX(-1); }
+.sides .note { grid-column: 1 / -1; font-size: 14px; }
+/* After a game: small prizes to tease each other with. */
+.prizes { list-style: none; padding: 0; display: grid; gap: 8px; }
+.prizes li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; align-items: center; padding: 8px 12px; border-radius: 14px; background: var(--sky); }
+.prizes .emo { font-size: 25px; line-height: 1; }
+.prizes b { display: block; } .prizes small { font-size: 14px; color: var(--soft); }
+.score .teamtag { margin-left: 6px; }
 .gone-tag { padding: 5px 12px; border-radius: 11px; background: #d3222f; color: #fff; font-weight: 700; font-size: 14px; }
 .seat.out .n { background: var(--glow); color: var(--glow-ink); }
 .medal { font: 34px/1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
@@ -378,6 +400,7 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
 .robot input { width: 100%; min-width: 0; height: 46px; border: 2px solid var(--line); border-radius: 12px; padding: 0 12px; font-size: 17px; font-weight: 600; background: var(--paper); color: var(--ink); }
 .robot .face { padding: 0; display: grid; justify-items: center; font-size: 12px; font-weight: 600; }
 .robot .drop { min-height: 44px; padding: 0 8px; text-decoration: underline; font-size: 14px; }
+.soundrow { grid-template-columns: minmax(0, 1fr) auto; width: 100%; padding-left: 16px; }
 .sethead { display: flex; align-items: baseline; justify-content: space-between; } .sethead span { color: var(--soft); font-weight: 600; }
 
 /* ---------- friends, profile, invites, teasing ---------- */
@@ -528,7 +551,7 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="k-chat" viewBox="0 0 24 24"><path fill="currentColor" d="M4 3h16a2.500 2.500 0 0 1 2.500 2.500v9A2.500 2.500 0 0 1 20 17h-8l-5.500 5v-5H4a2.500 2.500 0 0 1-2.500-2.500v-9A2.500 2.500 0 0 1 4 3z"/></symbol>
+  <symbol id="k-move" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M4 12h15M13 5l7 7-7 7"/></symbol><symbol id="k-chat" viewBox="0 0 24 24"><path fill="currentColor" d="M4 3h16a2.500 2.500 0 0 1 2.500 2.500v9A2.500 2.500 0 0 1 20 17h-8l-5.500 5v-5H4a2.500 2.500 0 0 1-2.500-2.500v-9A2.500 2.500 0 0 1 4 3z"/></symbol>
   <symbol id="k-reverse" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round" d="M4 8h15M14.500 3.500 19 8l-4.500 4.500M20 16.500H5M9.500 12 5 16.500 9.500 21"/></symbol>
   <symbol id="k-skip" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3.400" stroke-linecap="round" stroke-linejoin="round" d="M3 17C5 5 17 4 19.500 14M14.500 11l5 4L23 9.500"/><circle cx="11.500" cy="19" r="2.600" fill="currentColor"/></symbol>
   <symbol id="k-skipall" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round" d="M4.500 8A9 9 0 1 1 3 13M3.500 2.500 4.500 8 10 7"/><circle cx="8" cy="13" r="1.700" fill="currentColor"/><circle cx="12.500" cy="13" r="1.700" fill="currentColor"/><circle cx="17" cy="13" r="1.700" fill="currentColor"/></symbol>
@@ -561,14 +584,16 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
     <div class="row"><button class="btn main" id="share">Share link</button><button class="btn" data-friends>Invite friend<span class="fbadge" hidden></span></button></div>
   </div>
   <ul class="people" id="people"></ul>
+  <div class="sides" id="sides" hidden></div>
   <button class="btn quiet" id="addbot">Choose robot players</button>
   <div class="opts">
     <label>Starting cards<select id="handsize"><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option></select></label>
     <label>Play to<select id="target"><option value="0">One round</option><option value="200">200 points</option><option value="500">500 points</option></select></label>
+    <label class="full">Teams<select id="teams"><option value="off">Off, everyone for themselves</option><option value="on">2 vs 2</option></select></label>
     <label class="full">When someone wins<select id="playon"><option value="on">Keep playing until one player is left</option><option value="off">End the game</option></select><small id="playonnote"></small></label>
     <label class="full">1 card per turn<select id="single"><option value="off">Off, play all matching cards together</option><option value="on">On</option></select></label>
     <label class="full">Hard mode<select id="hard"><option value="off">Off, draw one card if nothing matches</option><option value="on">On, keep drawing until a card matches</option></select></label>
-    <label class="full">No Mercy<select id="mercy"><option value="off">Off</option><option value="on">On, with +6 and +10 cards</option></select><small id="mercynote" hidden>Plus cards pile up. Answer with an equal or higher plus card, or take them all.</small></label>
+    <label class="full">No Mercy<select id="mercy"><option value="off">Off</option><option value="on">On, with +6 and +10 cards</option></select><small id="mercynote" hidden>Plus cards pile up. Answer with an equal or higher plus card, or take them all. Anyone who reaches 25 cards is out.</small></label>
     <label class="full">Time limit<select id="timelimit"><option value="0">Off</option><option value="3">3 minutes</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="20">20 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="custom">Custom time</option></select></label>
     <label class="full custom" id="custombox" hidden><input id="minutes" type="number" inputmode="numeric" min="1" max="120" step="1" aria-label="Minutes, from 1 to 120">minutes (1 to 120)</label>
     <small class="full" id="timenote" hidden>Each turn lasts 5 seconds. Anyone who runs out of time 3 times is out, but can keep watching.</small>
@@ -655,6 +680,7 @@ const DRAWS = { draw1: 1, draw5: 5, wild2: 2 };
 // No Mercy: plus cards pile up. A player hit by one may answer with an equal or
 // bigger plus card and pass the whole pile on. Sizes decide what can answer what.
 const PLUS = { draw1: 1, draw5: 5, wild2: 2, wild4: 4, wild6: 6, wild10: 10 };
+const MERCY_LIMIT = 25; // reach this many cards and you're out
 const BIG = ['wild4', 'wild6', 'wild10']; // everyone starts with at least one of these
 const MERCY_EXTRA = { wild4: 4, wild6: 3, wild10: 2 }; // added to each side, for 8, 3 and 2 in all
 
@@ -705,14 +731,15 @@ const isWild = (face) => face.kind.startsWith('wild');
 const pointsFor = (face) => (face.kind === 'number' ? face.value : POINTS[face.kind]);
 
 class Game {
-  constructor(playerIds, { int = secureInt, first = 0, multi = false, hand = HAND_SIZE, hard = false, playOn = false, timed = false, mercy = false } = {}) {
+  constructor(playerIds, { int = secureInt, first = 0, multi = false, hand = HAND_SIZE, hard = false, playOn = false, timed = false, mercy = false, teams = null } = {}) {
     if (playerIds.length < MIN_PLAYERS || playerIds.length > MAX_PLAYERS) {
       fail(`A game needs ${MIN_PLAYERS} to ${MAX_PLAYERS} players.`);
     }
     this.int = int;
     this.multi = multi;      // house rule: several matching cards in one turn
     this.hard = hard;        // no match: keep drawing until a card fits
-    this.playOn = playOn;    // the round goes on until one player is left
+    this.teams = teams;      // 2 vs 2: a Map of player id to side 0 or 1
+    this.playOn = playOn && !teams;    // the round goes on until one player is left
     this.finished = [];      // players who are out of cards, first one first
     this.mercy = mercy;      // "No Mercy": plus cards pile up and are passed on
     this.stack = null;       // that pile, waiting for the current player: { total, value }
@@ -754,6 +781,11 @@ class Game {
   top() { return this.discard[this.discard.length - 1][this.side]; }
   isOut(id) { return this.finished.includes(id) || this.eliminated.includes(id); }
   get playing() { return this.order.filter((id) => !this.isOut(id)); }
+  // Nobody is left to play against.
+  get decided() {
+    const left = this.playing;
+    return left.length < MIN_PLAYERS || (this.teams !== null && left.every((id) => this.teams.get(id) === this.teams.get(left[0])));
+  }
   // Walk around the table, passing over anyone who has already finished.
   seat(steps) {
     const n = this.order.length;
@@ -900,20 +932,36 @@ class Game {
     this.missed.set(id, missed);
     this.log({ t: 'miss', who: id, left: CHANCES - missed });
     this.advance(1);
-    if (missed < CHANCES) return;
+    if (missed >= CHANCES) this.eliminate(id);
+  }
+
+  eliminate(id, cards = 0) {
     this.eliminated.push(id);
     this.called.delete(id);
-    this.log({ t: 'eliminated', who: id });
-    if (this.playing.length < MIN_PLAYERS) this.finish();
+    this.log({ t: 'eliminated', who: id, cards });
+    if (this.decided) this.finish();
+  }
+
+  // The Mercy rule: in No Mercy, too many cards and you're out.
+  knockOut() {
+    if (!this.mercy) return;
+    for (const id of this.playing) {
+      if (this.over || this.hands.get(id).length < MERCY_LIMIT) continue;
+      if (id === this.current) this.advance(1);
+      this.eliminate(id, this.hands.get(id).length);
+    }
   }
 
   // The whole game ran out of time: fewest cards wins, then fewest points in hand.
+  // Partners count their cards together.
   timeUp() {
     if (this.over) return;
     this.moves++;
     this.log({ t: 'timeup' });
-    const size = (id) => this.hands.get(id).length;
-    this.finish(this.playing.sort((a, b) => size(a) - size(b) || this.handPoints(a) - this.handPoints(b)));
+    const size = (id) => this.hands.get(id).length, points = (id) => this.handPoints(id);
+    const side = (id, count) => (this.teams ? this.order.filter((p) => this.teams.get(p) === this.teams.get(id)).reduce((sum, p) => sum + count(p), 0) : 0);
+    this.finish(this.playing.sort((a, b) => side(a, size) - side(b, size) || side(a, points) - side(b, points)
+      || (this.teams ? this.teams.get(a) - this.teams.get(b) : 0) || size(a) - size(b) || points(a) - points(b)));
   }
 
   // ---------- moves ----------
@@ -986,6 +1034,8 @@ class Game {
   // The turn's cards are all down: now they take effect.
   endRun(id) {
     const { kind, count, color, from, bluff } = this.run;
+    if (count > 1) this.log({ t: 'combo', who: id, n: count });
+    if (this.stack) this.log({ t: 'dodge', who: id, n: this.stack.total });
     this.run = null;
     this.drawn = null;
     this.checkLast(id);
@@ -1031,6 +1081,7 @@ class Game {
       this.advance(1);
     }
     if (out && (!this.playOn || this.playing.length < 2)) this.finish();
+    else this.knockOut();
   }
 
   takeStack() {
@@ -1073,7 +1124,7 @@ class Game {
     if (this.run) fail('Tap Done to finish your turn.');
     if (this.drawn !== null) fail('You already drew. Play that card or keep it.');
     this.beginMove();
-    if (this.stack) { this.takeStack(); return; }
+    if (this.stack) { this.takeStack(); this.knockOut(); return; }
     const hand = this.hands.get(id);
     // In hard mode, someone with no match draws until a card fits.
     const until = this.hard && !hand.some((c) => this.matches(c[this.side]));
@@ -1084,11 +1135,12 @@ class Game {
       fits = got > 0 && this.matches(hand[hand.length - 1][this.side]);
     } while (until && got && !fits);
     this.log({ t: 'draw', who: id, n, until });
-    if (fits) { this.drawn = hand[hand.length - 1].id; this.emptyDraws = 0; return; }
+    if (fits) { this.drawn = hand[hand.length - 1].id; this.emptyDraws = 0; this.knockOut(); return; }
     // Every card is in someone's hand and nobody can move: let any card be played.
     this.emptyDraws = got ? 0 : this.emptyDraws + 1;
     if (this.emptyDraws >= this.playing.length) { this.color = null; this.log({ t: 'open' }); }
     this.advance(1);
+    this.knockOut();
   }
 
   keep(id) {
@@ -1143,7 +1195,7 @@ class Game {
     this.turn = Math.max(0, this.order.indexOf(turnId));
     if (wasCurrent) { this.drawn = null; this.run = null; this.stack = null; }
     this.moves++;
-    if (!this.over && this.playing.length < MIN_PLAYERS) this.finish();
+    if (!this.over && this.decided) this.finish();
   }
 
   // ---------- what one player is allowed to see ----------
@@ -1185,9 +1237,10 @@ class Game {
         eliminated: this.eliminated.includes(pid),
       })),
       chances: this.timed ? CHANCES : 0,
-      // Players who have finished, or are out, may watch everyone's cards.
+      // Players who have finished, or are out, may watch everyone's cards. In teams
+      // they only see their partner's, so nobody can pass on what the others hold.
       hands: !this.over && this.order.includes(id) && this.isOut(id)
-        ? Object.fromEntries(this.playing.map((pid) => [pid, this.hands.get(pid).map((c) => ({ id: c.id, face: c[this.side] }))]))
+        ? Object.fromEntries(this.playing.filter((pid) => !this.teams || this.teams.get(pid) === this.teams.get(id)).map((pid) => [pid, this.hands.get(pid).map((c) => ({ id: c.id, face: c[this.side] }))]))
         : null,
     };
   }
@@ -1308,7 +1361,7 @@ window.WebSocket = class {
       return;
     }
     try {
-      if (m.t === 'lobby' || m.t === 'create' || m.t === 'join') return this.deal();
+      if (m.t === 'rematch' || m.t === 'lobby' || m.t === 'create' || m.t === 'join') return this.deal();
       if (m.t === 'leave') return clearTimeout(this.timer);
       if (this.phase !== 'playing') return;
       if (m.t === 'play') g.play('me', m.card, m.color);
@@ -1430,7 +1483,7 @@ function connect() {
     tries = 0; net('');
     if (document.hidden) raw({ t: 'away', on: true });
     identify();
-    if (session) raw({ t: 'resume', v: 2, rd: true, nm: true, code: session.code, token: session.token });
+    if (session) raw({ t: 'resume', v: 2, rd: true, nm: true, tm: true, code: session.code, token: session.token });
     else if (queued) raw(queued);
     queued = null;
   };
@@ -1449,6 +1502,7 @@ function say(t, extra) {
 }
 function enter(msg) {
   msg.v = 2; // these rules need a server and app of the same age
+  msg.tm = true; // and 2 vs 2 teams
   msg.nm = true; // this app can show the No Mercy cards
   msg.rd = true; // this app says when its animations are done
   session = null;
@@ -1492,7 +1546,7 @@ function goHome() {
   chatLog = []; unread = 0; if (!chatWith) closeChat();
   session = null; state = null; store.set('dt-session', null);
   try { history.replaceState(null, '', location.pathname); } catch { /* file preview */ }
-  shuffleShow.stop(); dealing = false; watching = null;
+  sfx.quiet(); shuffleShow.stop(); dealing = false; watching = null;
   document.body.classList.remove('dark'); closeSheet(); show('home');
 }
 
@@ -1711,6 +1765,79 @@ const shuffleShow = (() => {
   };
 })();
 
+// ---------- sounds ----------
+// Only the cards: riffling, dealing and landing on the pile. Every sound is made
+// here from filtered noise, so there are no audio files to load.
+function cardSounds(ctx, out) {
+  const noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), data = noise.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  const vary = (n, by = 0.12) => n * (1 - by + Math.random() * by * 2);
+  function brush(at, { ms, from, to = from, q = 0.8, loud, rise = 0.004 }) {
+    const src = ctx.createBufferSource(), band = ctx.createBiquadFilter(), vol = ctx.createGain(), end = at + ms / 1000;
+    src.buffer = noise; band.type = 'bandpass'; band.Q.value = q;
+    band.frequency.setValueAtTime(vary(from), at); band.frequency.exponentialRampToValueAtTime(vary(to), end);
+    vol.gain.setValueAtTime(0.0001, at); vol.gain.exponentialRampToValueAtTime(vary(loud), at + rise); vol.gain.exponentialRampToValueAtTime(0.0001, end);
+    src.connect(band); band.connect(vol); vol.connect(out); src.start(at, Math.random() * 0.8, ms / 1000 + 0.02);
+  }
+  function tap(at, loud) {
+    const tone = ctx.createOscillator(), vol = ctx.createGain();
+    tone.frequency.setValueAtTime(vary(170), at); tone.frequency.exponentialRampToValueAtTime(75, at + 0.07);
+    vol.gain.setValueAtTime(loud, at); vol.gain.exponentialRampToValueAtTime(0.0001, at + 0.09);
+    tone.connect(vol); vol.connect(out); tone.start(at); tone.stop(at + 0.1);
+  }
+  return {
+    // A card slides off the deck.
+    deal(at) { brush(at, { ms: 85, from: 2600, to: 5200, loud: 0.5, rise: 0.02 }); brush(at + 0.075, { ms: 26, from: 3200, q: 1.4, loud: 0.55 }); },
+    // A card is put down on the pile.
+    place(at) { brush(at, { ms: 48, from: 1900, to: 900, q: 0.7, loud: 1.1 }); brush(at, { ms: 16, from: 5200, q: 1, loud: 0.6, rise: 0.001 }); tap(at, 0.55); },
+    // Two halves of the deck fall together, then get pushed square. Returns its length.
+    riffle(at) {
+      const n = 26, len = vary(0.62);
+      for (let i = 0; i < n; i++) {
+        const x = i / n, t = len * (x - 0.16 * Math.sin(x * Math.PI * 2) / Math.PI);
+        brush(at + t, { ms: 20, from: 2300 + 1500 * x, q: 1.3, loud: 0.3 + 0.3 * Math.sin(x * Math.PI), rise: 0.001 });
+      }
+      brush(at + len + 0.06, { ms: 170, from: 1500, to: 3400, q: 0.6, loud: 0.4, rise: 0.05 }); tap(at + len + 0.23, 0.3);
+      return len + 0.34;
+    },
+  };
+}
+const sfx = (() => {
+  let ctx = null, play = null, timer = null;
+  let on = store.get('dt-sound') !== 'off';
+  // Browsers allow sound only after the first tap.
+  const wake = () => {
+    if (!on) return;
+    try {
+      if (!ctx) {
+        ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const vol = ctx.createGain(); vol.gain.value = 1.25; vol.connect(ctx.destination);
+        play = cardSounds(ctx, vol);
+      }
+      if (ctx.state === 'suspended') ctx.resume();
+    } catch { ctx = null; }
+  };
+  for (const type of ['pointerdown', 'pointerup', 'keydown']) addEventListener(type, wake, { capture: true, passive: true });
+  const make = (kind, delay = 0) => {
+    if (!on || !ctx || document.hidden || ctx.state !== 'running') return 0;
+    return play[kind](ctx.currentTime + 0.01 + delay / 1000) || 0;
+  };
+  function shuffling() {
+    if (timer) return;
+    const again = () => {
+      if (!shuffleShow.running) { timer = null; return; }
+      timer = setTimeout(again, make('riffle') * 1000 + 180 + Math.random() * 420);
+    };
+    timer = setTimeout(again, 150);
+  }
+  return {
+    deal: (delay) => make('deal', delay), place: () => make('place'), shuffling,
+    quiet() { clearTimeout(timer); timer = null; },
+    get on() { return on; },
+    set(value) { on = value; store.set('dt-sound', on ? 'on' : 'off'); if (on) { wake(); setTimeout(() => make('place'), 60); } else if (ctx) { ctx.close(); ctx = null; } },
+  };
+})();
+
 // ---------- moving cards ----------
 // Updates wait in line, so every move is seen before the table changes.
 const queue = [];
@@ -1825,13 +1952,15 @@ async function playOut(m) {
     if (e.t === 'stack') { pop(e.who, `+${e.total}!`); await wait(calm.matches ? 0 : 600); if (!state) return; }
     if (e.t === 'miss' && !m.events.some((x) => x.t === 'eliminated')) { pop(e.who, 'Time’s up!'); await wait(calm.matches ? 0 : 700); if (!state) return; }
     if (e.t === 'eliminated') {
-      shout(e.who === state.you ? 'You’re out!' : `${nameOf(e.who)} is out!`, e.who === state.you ? 'You ran out of time 3 times. You can keep watching.' : 'Ran out of time 3 times.', 2500);
+      const why = e.cards ? `reached ${cards(e.cards)}` : 'ran out of time 3 times';
+      shout(e.who === state.you ? 'You’re out!' : `${nameOf(e.who)} is out!`, e.who === state.you ? `You ${why}. You can keep watching.` : `${e.cards ? 'No mercy: they' : 'They'} ${why}.`, 2500);
       await wait(calm.matches ? 0 : 2200); if (!state) return;
     }
     if (e.t === 'flip') flips++;
-    if (calm.matches) continue;
+    if (calm.matches) { if (e.t === 'play') sfx.place(); else if (e.n) sfx.deal(); continue; }
     if (e.t === 'skip') { await hopSkips(e); if (!state) return; }
     if (e.t === 'play') {
+      $('choosing').hidden = true; // the color is picked by now
       const pile = middle($('top').querySelector('.card')), mine = e.who === bottomId();
       let from = spotOf(e.who);
       if (!from) continue;
@@ -1842,6 +1971,7 @@ async function playOut(m) {
       } else seatOf(e.who).classList.add('acting');
       await fly(cardEl(e.face, side), pile, from, { x: pile.x, y: pile.y }, { ms: mine ? 380 : 620, reveal: !mine && !isWatching() });
       if (!state) return;
+      sfx.place();
       showTop(e.face, side, e.who);
       $('orb').className = `orb ${e.color}`;
     } else if (['draw', 'penalty', 'forgot'].includes(e.t)) {
@@ -1850,6 +1980,7 @@ async function playOut(m) {
       const deck = middle(pack), shown = Math.min(n, 12);
       const seat = seatOf(e.who); if (seat) seat.classList.add('acting');
       if (e.t !== 'draw' || n > 1) pop(e.who, `+${n}`);
+      for (let i = 0; i < shown; i++) sfx.deal(i * 90);
       await Promise.all(Array.from({ length: shown }, (_, i) => fly(null, deck, { x: deck.x, y: deck.y }, to, { ms: 430, delay: i * 90, faceDown: true })));
       if (!state) return;
     }
@@ -1916,6 +2047,7 @@ async function dealOut(m) {
   $('stop').disabled = true; $('stop').classList.add('pressed');
   $('stopnote').textContent = stopped && stopped.by ? `${who(stopped.by)} stopped the shuffle` : 'Time to deal!';
   if (!shuffleShow.running || calm.matches) { shuffleShow.stop(); return; }
+  sfx.quiet();
   await shuffleShow.gather(); if (gone()) return;
 
   const g = m.game, ids = g.seats.map((x) => x.id), total = g.seats.reduce((sum, x) => sum + x.count, 0);
@@ -1945,12 +2077,14 @@ async function dealOut(m) {
       counts[id] = (counts[id] || 0) + 1;
       seat.querySelector('.fanned').append(el('i', {}, backEl())); seat.querySelector('.n').textContent = counts[id];
     }));
+    sfx.deal();
     await wait(step); if (gone()) return;
   }
   await Promise.all(flights); if (gone()) return;
   // The first card is turned over onto the pile.
   const deck = middle(pack), pile = middle($('top').firstChild);
   await fly(cardEl(g.top, g.side), pile, { x: deck.x, y: deck.y, size: deck.w / pile.w }, { x: pile.x, y: pile.y }, { ms: 520, reveal: true });
+  if (!gone()) sfx.place();
   dealing = false; $('hand').style.minHeight = '';
 }
 
@@ -2018,6 +2152,9 @@ function rulesText() {
     el('dl', {}, el('dt', {}, cardEl({ kind: 'wild6', color: null }, 'light')), el('dd', {}, 'Adds 6 cards to the pile.'), el('dt', {}, cardEl({ kind: 'wild10', color: null }, 'dark')), el('dd', {}, 'Adds 10 cards. The highest plus card there is.')),
     p('When someone plays a plus card on you, answer with an equal or higher one of any color. The pile grows and moves to the next player. A lower card won’t work: no +2 on a +4, and no +4 on a +6. If you can’t answer, you take the whole pile and miss your turn.'),
     p('In No Mercy, a +4 can be played at any time and can’t be challenged. Everyone starts with at least one +4, +6 or +10. “Draw until color” cards can’t be used to answer.'),
+    p('The Mercy rule: if you ever have 25 cards or more, you’re out of the game. You can keep watching.'),
+    el('h3', {}, '2 vs 2 teams'),
+    p('With 4 players, the host can turn on teams and pick who plays together. Partners sit opposite each other, and the team wins as soon as either partner finishes. In a points match, both partners score the cards left in the other team’s hands. If one partner is knocked out, the other plays on alone.'),
     el('h3', {}, 'Time limit'),
     p('The host can set how long the game lasts. Then you have 5 seconds to play on each turn, or 10 to answer a +4. Drawing a card or adding another one gives you 5 more. Each player has 3 green dots, and one turns red every time their turn runs out. After 3 red dots you’re out, but you can keep watching.'),
     p('When the game’s time is up, the player with the fewest cards wins. If two players have the same number, the one with fewer points in hand wins. In a points match, the highest score wins.'),
@@ -2432,6 +2569,9 @@ function drawRobots() {
 // Settings: rename robots, change their faces, add or delete them.
 function openSettings() {
   sheet('settings', el('h2', {}, 'Settings'),
+    el('button', { class: 'robot soundrow', 'aria-pressed': String(sfx.on), onclick: (e) => {
+      sfx.set(!sfx.on); const b = e.currentTarget; b.setAttribute('aria-pressed', String(sfx.on)); b.lastElementChild.textContent = sfx.on ? 'On' : 'Off';
+    } }, el('b', {}, 'Card sounds'), el('span', { class: 'go' }, sfx.on ? 'On' : 'Off')),
     el('div', { class: 'sethead' }, el('h3', {}, 'Your robots'), el('span', { id: 'robotcount' })),
     el('p', {}, 'Tap a face to change it, or type a new name. The host’s robots are the ones you can add in the lobby.'),
     el('div', { class: 'robots', id: 'roboteditor' }),
@@ -2514,9 +2654,28 @@ $('minutes').addEventListener('change', () => {
 });
 $('minutes').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('minutes').blur(); });
 
+$('teams').onchange = () => { say('settings', { teams: $('teams').value === 'on' }); $('teams').value = state.settings.teams ? 'on' : 'off'; };
 $('mercy').onchange = () => { say('settings', { mercy: $('mercy').value === 'on' }); $('mercy').value = state.settings.mercy ? 'on' : 'off'; };
 for (const id of ['target', 'handsize', 'single', 'hard', 'playon']) {
   $(id).onchange = () => say('settings', { target: +$('target').value, hand: +$('handsize').value, single: $('single').value === 'on', hard: $('hard').value === 'on', ...(+$('target').value || $('playon').disabled ? {} : { playOn: $('playon').value === 'on' }) });
+}
+
+const TEAMS = ['Day team', 'Night team'];
+const teamOf = (id) => { const p = state.players.find((x) => x.id === id); return state.settings.teams && p ? p.team : null; };
+const teamTag = (team, text = TEAMS[team]) => el('span', { class: `teamtag t${team}` }, text);
+const partnerOf = (id) => state.players.find((p) => p.id !== id && p.team === teamOf(id));
+// Two boxes, one for each team. The host taps a player to move them across.
+function renderSides(host) {
+  const box = $('sides'); box.hidden = !state.settings.teams;
+  if (box.hidden) return false;
+  const side = (team) => state.players.filter((p) => p.team === team);
+  box.replaceChildren(...[0, 1].map((team) => el('section', { class: `side t${team}` },
+    el('h3', {}, TEAMS[team], el('span', {}, `${side(team).length} of 2`)),
+    ...side(team).map((p) => el('button', {
+      disabled: !host, 'aria-label': host ? `Move ${p.name} to the ${TEAMS[1 - team].toLowerCase()}` : p.name, onclick: () => say('team', { id: p.id, team: 1 - team }),
+    }, avatarEl(p.avatar), el('span', { class: 'nm' }, who(p.id)), host ? icon('k-move') : null)))),
+  el('p', { class: 'note' }, host ? 'Tap a player to move them to the other team. Partners sit opposite each other.' : 'The host picks the teams. Partners sit opposite each other.'));
+  return side(0).length !== 2 || side(1).length !== 2;
 }
 
 function renderLobby() {
@@ -2545,8 +2704,11 @@ function renderLobby() {
   $('timelimit').value = custom ? 'custom' : String(time); $('timelimit').disabled = $('minutes').disabled = !host;
   $('custombox').hidden = !custom; $('timenote').hidden = !time;
   if (document.activeElement !== $('minutes')) $('minutes').value = time || '';
-  $('start').hidden = !host; $('start').disabled = n < 2;
-  $('lnote').textContent = !host ? 'Waiting for the host to start.' : n < 2 ? 'You need at least 2 players.' : `${n} of ${state.max} players are in.`;
+  $('teams').value = state.settings.teams ? 'on' : 'off'; $('teams').disabled = !host;
+  if (state.settings.teams) { $('playon').value = 'off'; $('playon').disabled = true; $('playonnote').textContent = 'With teams, a round ends when either partner finishes.'; }
+  const uneven = renderSides(host);
+  $('start').hidden = !host; $('start').disabled = n < 2 || uneven;
+  $('lnote').textContent = !host ? 'Waiting for the host to start.' : n < 2 ? 'You need at least 2 players.' : uneven ? (n < 4 ? `2 vs 2 needs 4 players. You have ${n}.` : 'Put 2 players on each team.') : `${n} of ${state.max} players are in.`;
 }
 
 // ---------- table ----------
@@ -2569,7 +2731,7 @@ function describe(e) {
     case 'timeout': return `${who(e.who)} ran out of time`;
     case 'stack': return `${verb(e.who, 'have', 'has')} to answer +${e.total} or take it`;
     case 'miss': return `${verb(e.who, 'miss', 'misses')} a turn. ${e.left ? `${e.left} chance${e.left > 1 ? 's' : ''} left` : 'No chances left'}`;
-    case 'eliminated': return `${verb(e.who, 'are', 'is')} out of the game`;
+    case 'eliminated': return `${verb(e.who, 'are', 'is')} out of the game${e.cards ? ` with ${cards(e.cards)}` : ''}`;
     case 'timeup': return 'Time’s up';
     case 'left': return `${e.name} left`;
     case 'joined': return `${e.name} joined and will play next round`;
@@ -2743,6 +2905,7 @@ function renderTable(before) {
   let g = state.game;
   // Until the deal is over nobody can move yet.
   if (state.phase === 'dealing') g = { ...g, turn: null, next: null, hand: g.hand.map((c) => ({ ...c, ok: false, bluff: false })) };
+  if (state.settings.teams) g = { ...g, seats: g.seats.map((s) => ({ ...s, place: 0 })) }; // teams win together
   const spectate = !!g.hands;
   if (spectate && !g.hands[watching]) watching = nextToWatch(1);
   if (!spectate) watching = null;
@@ -2766,7 +2929,7 @@ function renderTable(before) {
       'aria-label': seen ? `Watch ${p.name}, ${cards(s.count)}` : `${p.name}, ${s.eliminated ? 'out of the game' : s.place ? `finished ${ordinal(s.place)}` : cards(s.count)}, ${STATUS[p.status] || ''}`,
       'data-id': s.id, type: 'button', onclick: () => { if (seen) { watching = s.id; render(state); } else openPlayer(s.id); },
     },
-    el('span', { class: 'who' }, avatarEl(p.avatar, g.turn === s.id ? 'on' : '', dotFor(p), el('span', { class: 'n' }, s.place ? ordinal(s.place) : String(s.count))), el('span', { class: 'nm' }, s.id === me ? 'You' : p.name), livesEl(g, s)),
+    el('span', { class: 'who' }, avatarEl(p.avatar, g.turn === s.id ? 'on' : '', dotFor(p), el('span', { class: 'n' }, s.place ? ordinal(s.place) : String(s.count))), el('span', { class: `nm${state.settings.teams ? ` t${p.team}` : ''}` }, s.id === me ? 'You' : p.name), livesEl(g, s)),
     s.eliminated ? el('span', { class: 'gone-tag' }, 'Out') : s.place ? el('span', { class: 'fanned medal' }, ['', '🥇', '🥈', '🥉', '🏁'][s.place])
       : el('span', { class: 'fanned' }, ...(seen ? sortHand(seen).slice(0, 30).map((c) => el('i', {}, cardEl(c.face, g.side))) : Array.from({ length: Math.min(s.count, 30) }, () => el('i', {}, backEl())))));
   }));
@@ -2804,7 +2967,7 @@ function renderTable(before) {
   if (spectate) $('status').textContent = `You’re watching ${nameOf(base)}. ${g.turn === base ? 'It’s their turn.' : `${nameOf(g.turn)}’s turn.`}`;
 
   const self = state.players.find((x) => x.id === base);
-  $('myface').replaceChildren(avatarEl(self ? self.avatar : 0, g.turn === base ? 'on' : '', dotFor(self)), livesEl(g, g.seats.find((s) => s.id === base)) || '');
+  $('myface').replaceChildren(avatarEl(self ? self.avatar : 0, g.turn === base ? 'on' : '', dotFor(self)), livesEl(g, g.seats.find((s) => s.id === base)) || '', state.settings.teams && self ? teamTag(self.team, ['Day', 'Night'][self.team]) : '');
   $('hand').classList.toggle('waiting', g.turn !== me && !spectate && state.phase !== 'dealing');
   $('hand').classList.toggle('watch', spectate);
   $('acts').hidden = spectate; $('watchbar').hidden = !spectate;
@@ -2939,23 +3102,38 @@ function openPick(card) {
     btn('Cancel', () => { closeSheet(); render(state); }, 'quiet'));
 }
 
+const PRIZES = {
+  taken: ['🧲', 'Card magnet', (n) => `Took ${n} cards in all`],
+  dodged: ['🏃', 'Great escape', (n) => `Passed on a pile of +${n}`],
+  gave: ['😈', 'Troublemaker', (n) => `Made others take ${n} cards`],
+  combo: ['🔥', 'Combo star', (n) => `Played ${n} cards in one turn`],
+  skips: ['🚫', 'Party pooper', (n) => `Skipped other players ${n} times`],
+  slow: ['🐢', 'Slowest player', (n) => `Took ${n} seconds a turn on average`],
+};
 function openResults() {
   const r = state.results, final = state.phase === 'gameEnd', host = state.host === state.you;
   const multi = state.settings.target > 0;
   const rows = r.rows.map((x) => ({ ...x, score: (state.players.find((p) => p.id === x.id) || { score: 0 }).score }))
     .sort((a, b) => (multi ? b.score - a.score : 0) || a.points - b.points);
-  const places = !multi && r.rows.length > 1 && (r.playOn || r.timeUp || r.rows.some((x) => x.eliminated));
+  const places = !multi && r.rows.length > 1 && (r.team === null || r.team === undefined) && (r.playOn || r.timeUp || r.rows.some((x) => x.eliminated));
   if (places) rows.sort((a, b) => a.place - b.place);
-  const title = r.winner === state.you ? (final ? 'You win!' : 'You won the round!') : `${nameOf(r.winner)} ${final ? 'wins' : 'won the round'}`;
+  const teams = r.team !== null && r.team !== undefined, myTeam = teams && r.rows.some((x) => x.id === state.you && x.team === r.team);
+  if (teams && !multi) rows.sort((a, b) => (b.team === r.team) - (a.team === r.team));
+  const title = teams ? `${myTeam ? 'Your team' : TEAMS[r.team]} ${final ? 'wins!' : 'won the round!'}` : r.winner === state.you ? (final ? 'You win!' : 'You won the round!') : `${nameOf(r.winner)} ${final ? 'wins' : 'won the round'}`;
   sheet('results', el('h2', {}, r.timeUp ? `Time’s up! ${title}` : title),
-    r.timeUp ? el('p', {}, multi ? 'The highest score wins.' : 'The player with the fewest cards wins.') : '',
+    r.timeUp ? el('p', {}, multi ? 'The highest score wins.' : teams ? 'The team with the fewest cards wins.' : 'The player with the fewest cards wins.') : '',
     el('table', { class: 'score' },
       el('tr', {}, el('th', {}, 'Player'), el('th', {}, 'Cards left'), el('th', {}, places ? 'Place' : multi ? 'Total' : 'Points left')),
-      ...rows.map((x) => el('tr', { class: x.id === r.winner ? 'win' : '' },
-        el('td', {}, el('span', { class: 'p' }, avatarEl((state.players.find((p) => p.id === x.id) || { avatar: 0 }).avatar), who(x.id))), el('td', {}, String(x.cards.length)), el('td', {}, places ? (x.eliminated ? 'Out' : ordinal(x.place)) : String(multi ? x.score : x.points))))),
+      ...rows.map((x) => el('tr', { class: (teams ? x.team === r.team : x.id === r.winner) ? 'win' : '' },
+        el('td', {}, el('span', { class: 'p' }, avatarEl((state.players.find((p) => p.id === x.id) || { avatar: 0 }).avatar), who(x.id), teams ? teamTag(x.team, ['Day', 'Night'][x.team]) : null)), el('td', {}, String(x.cards.length)), el('td', {}, places ? (x.eliminated ? 'Out' : ordinal(x.place)) : String(multi ? x.score : x.points))))),
     places && !rows[rows.length - 1].eliminated ? el('p', {}, `${who(rows[rows.length - 1].id)} finished last.`) : '',
-    multi && !final ? el('p', {}, `${who(r.winner)} scored ${r.gained}. First to ${state.settings.target} wins.`) : '',
-    host ? btn(final ? 'Back to lobby' : 'Next round', () => say(final ? 'lobby' : 'next'), 'main') : el('p', { class: 'note' }, 'Waiting for the host.'),
+    multi && !final ? el('p', {}, `${teams ? TEAMS[r.team] : who(r.winner)} scored ${r.gained}. First to ${state.settings.target} wins.`) : '',
+    ...(final && r.awards && r.awards.length ? [el('h3', {}, 'Awards'), el('ul', { class: 'prizes' }, ...r.awards.map((a) => {
+      const [emoji, name, words] = PRIZES[a.kind];
+      return el('li', {}, el('span', { class: 'emo', 'aria-hidden': 'true' }, emoji), el('div', {}, el('b', {}, `${name}: ${who(a.who)}`), el('small', {}, words(a.n))));
+    }))] : []),
+    host ? btn(final ? 'Rematch' : 'Next round', () => say(final ? 'rematch' : 'next'), 'main') : el('p', { class: 'note' }, final ? 'Waiting for the host to start a rematch.' : 'Waiting for the host.'),
+    host && final ? btn('Back to lobby', () => say('lobby')) : null,
     btn('Leave room', askLeave, 'quiet'));
 }
 
@@ -3000,6 +3178,7 @@ function renderShuffle() {
   show('shuffle');
   toldReady = ''; myClock = {};
   if (!shuffleShow.running || shuffleSeed !== seed) { shuffleSeed = seed; shuffleShow.start(seed, ms); }
+  sfx.shuffling();
   $('stop').classList.remove('pressed');
   $('stop').disabled = !host || left > 0;
   $('stopnote').textContent = !host ? `Only ${nameOf(state.host)} can stop the shuffle` : left > 0 ? 'Give everyone a moment to read the rules' : '';

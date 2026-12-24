@@ -298,12 +298,12 @@ module.exports = function createSocial({ send, cleanName, cleanAvatar, onIdentit
       return signedIn[m.t](ws, m);
     },
     changed(ws) { if (ws.user) announce(ws.user); },
-    record(ids, winner) {
+    record(ids, winners) {
       for (const id of new Set(ids)) {
         const user = users.get(id);
         if (!user) continue;
         user.games++;
-        if (id === winner) user.wins++;
+        if (winners.includes(id)) user.wins++;
         sendTo(id, me(user));
       }
     },

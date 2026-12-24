@@ -120,7 +120,7 @@ function broadcast(room) {
     max: MAX_PLAYERS,
     players: room.players.map((p) => ({
       id: p.id, name: p.name, avatar: p.avatar, bot: p.bot, online: online(p), status: statusOf(p),
-      waiting: isWaiting(room, p), uid: p.uid, rid: p.rid, score: p.score,
+      waiting: isWaiting(room, p), uid: p.uid, rid: p.rid, score: p.score, team: p.team,
     })),
     results: room.results,
     shuffle: room.phase === 'shuffling' ? { seed: room.shuffle.seed, ms: Date.now() - room.shuffle.at, hold: room.shuffle.hold } : null,
@@ -147,6 +147,59 @@ function showTime(events) {
     else if (e.t === 'last' || e.t === 'flip') ms += 950;
   }
   return Math.min(ms, 12_000);
+}
+
+// ---------- awards ----------
+// Small things worth teasing people about, counted while the cards are played.
+const newStats = () => ({ taken: 0, gave: 0, dodged: 0, combo: 0, skips: 0, time: 0, turns: 0 });
+function statsOf(room, id) {
+  if (!room.stats.has(id)) room.stats.set(id, newStats());
+  return room.stats.get(id);
+}
+
+function count(room) {
+  const { events } = room.game, dare = events.find((e) => e.t === 'challenge');
+  for (const e of events) {
+    if (e.t === 'play') room.lastPlay = e.who;
+    else if (e.t === 'draw' || e.t === 'forgot') statsOf(room, e.who).taken += e.n;
+    else if (e.t === 'penalty') {
+      statsOf(room, e.who).taken += e.n;
+      const by = dare ? (dare.caught ? dare.who : dare.by) : room.lastPlay;
+      if (by && by !== e.who) statsOf(room, by).gave += e.n;
+    } else if (e.t === 'dodge') statsOf(room, e.who).dodged = Math.max(statsOf(room, e.who).dodged, e.n);
+    else if (e.t === 'combo') statsOf(room, e.who).combo = Math.max(statsOf(room, e.who).combo, e.n);
+    else if (e.t === 'skip') statsOf(room, e.by).skips += e.who.filter((id) => id !== e.by).length;
+  }
+}
+
+// How long people think, measured from when the last move has been shown.
+function timeTurn(room) {
+  const { game } = room, now = room.phase === 'playing' && !game.over ? game.current : null;
+  if (now === room.thinking) return;
+  if (room.thinking) {
+    const s = statsOf(room, room.thinking);
+    s.time += Math.max(0, Date.now() - room.thinkingSince); s.turns++;
+  }
+  room.thinking = now;
+  room.thinkingSince = Math.max(Date.now(), room.shownAt || 0);
+}
+
+function awards(room) {
+  const all = room.players.filter((p) => room.stats.has(p.id)).map((p) => ({ p, ...room.stats.get(p.id) }));
+  const list = [];
+  const give = (kind, least, value, people = all) => {
+    const best = [...people].sort((a, b) => value(b) - value(a))[0];
+    if (best && value(best) >= least) list.push({ kind, who: best.p.id, n: Math.round(value(best) * 10) / 10 });
+  };
+  give('taken', 6, (x) => x.taken);
+  give('dodged', 4, (x) => x.dodged);
+  give('gave', 5, (x) => x.gave);
+  give('combo', 3, (x) => x.combo);
+  give('skips', 3, (x) => x.skips);
+  // Robots all think for the same time, so this one is only for people.
+  const people = all.filter((x) => !x.p.bot && x.turns >= 3);
+  if (people.length > 1) give('slow', 2, (x) => x.time / x.turns / 1000, people);
+  return list;
 }
 
 function clearTurn(room) {
@@ -257,11 +310,38 @@ function act(room, move) {
 }
 
 function settle(room) {
-  if (room.game) room.shownAt = Math.max(Date.now(), room.shownAt || 0) + showTime(room.game.events);
+  if (room.game) {
+    count(room);
+    timeTurn(room);
+    room.shownAt = Math.max(Date.now(), room.shownAt || 0) + showTime(room.game.events);
+    if (room.thinking) room.thinkingSince = Math.max(room.thinkingSince, room.shownAt);
+  }
   if (inRound(room) && room.game.over) endRound(room);
-  if (room.phase === 'shuffling' && room.players.length < MIN_PLAYERS) backToLobby(room);
+  if (room.phase === 'shuffling' && (room.players.length < MIN_PLAYERS || !teamsReady(room))) backToLobby(room);
   schedule(room);
   broadcast(room);
+}
+
+// ---------- 2 vs 2 ----------
+const sideOf = (room, team) => room.players.filter((p) => p.team === team);
+const teamsReady = (room) => !room.settings.teams || (sideOf(room, 0).length === 2 && sideOf(room, 1).length === 2);
+// Partners sit opposite each other, so the two teams take turns.
+function seating(room) {
+  if (!room.settings.teams) return room.players;
+  const [a, b] = [sideOf(room, 0), sideOf(room, 1)];
+  return [a[0], b[0], a[1], b[1]];
+}
+
+const cantStart = (room) => (room.players.length < MIN_PLAYERS ? 'You need at least 2 players. Invite someone or add a robot.'
+  : !teamsReady(room) ? 'Teams need 4 players, with 2 on each side.' : null);
+
+function startGame(room) {
+  room.games++;
+  room.stats = new Map();
+  room.lastPlay = null;
+  room.thinking = null;
+  resetClock(room);
+  startRound(room);
 }
 
 // A round starts with the shuffle, which everyone watches until the host stops it.
@@ -280,10 +360,12 @@ function startRound(room) {
 function dealCards(room, by) {
   if (room.phase !== 'shuffling') return;
   clearTimeout(room.stageTimer);
-  const ids = room.players.map((p) => p.id), { single, hand, hard, playOn, target, mercy } = room.settings;
+  const ids = seating(room).map((p) => p.id), { single, hand, hard, playOn, target, mercy } = room.settings;
   room.game = new Game(ids, {
-    first: room.round % ids.length, multi: !single, hand, hard, playOn: playOn && target === 0, // points rounds always end at once
+    // The host starts the first game, and a rematch passes the first turn on.
+    first: (room.round + room.games - 1) % ids.length, multi: !single, hand, hard, playOn: playOn && target === 0, // points rounds always end at once
     timed: room.settings.time > 0, mercy,
+    teams: room.settings.teams ? new Map(room.players.map((p) => [p.id, p.team])) : null,
   });
   room.pickMoves = null;
   room.readyMoves = null;
@@ -307,18 +389,27 @@ function endRound(room) {
   const { game } = room;
   const rows = game.results();
   const winner = room.players.find((p) => p.id === game.winner);
-  const gained = rows.reduce((sum, r) => sum + r.points, 0);
-  if (winner) winner.score += gained;
+  // The winner scores the cards left in the other hands. Partners win and score together.
+  const { teams } = game, team = teams ? teams.get(game.winner) : null;
+  const won = (id) => (teams ? teams.get(id) === team : id === game.winner);
+  const gained = rows.filter((r) => !won(r.id)).reduce((sum, r) => sum + r.points, 0);
+  room.players.filter((p) => won(p.id)).forEach((p) => { p.score += gained; });
   const { target } = room.settings;
   const done = target === 0 || room.timeUp || (winner && winner.score >= target) || room.players.length < MIN_PLAYERS;
   room.phase = done ? 'gameEnd' : 'roundEnd';
   // Out of time in a points match: the highest score so far wins.
   const best = Math.max(...room.players.map((p) => p.score));
   const champion = room.timeUp && target > 0 && winner && winner.score < best ? room.players.find((p) => p.score === best) : winner;
-  room.results = { winner: champion ? champion.id : game.winner, gained, rows, playOn: game.playOn, timeUp: room.timeUp };
+  const top = champion ? champion.id : game.winner, topTeam = teams ? teams.get(top) : null;
+  room.results = {
+    winner: top, gained, playOn: game.playOn, timeUp: room.timeUp, team: topTeam,
+    rows: teams ? rows.map((r) => ({ ...r, team: teams.get(r.id) })) : rows,
+    awards: done ? awards(room) : null,
+  };
   if (done) {
     const uids = rows.map((row) => room.players.find((p) => p.id === row.id)?.uid).filter(Boolean);
-    social.record(uids, champion?.uid);
+    const champions = room.players.filter((p) => (teams ? teams.get(p.id) === topTeam : p === champion));
+    social.record(uids, champions.map((p) => p.uid).filter(Boolean));
   }
   clearTurn(room);
 }
@@ -370,7 +461,7 @@ function removePlayer(room, id) {
 function addPlayer(room, { name, avatar, bot = false, rid = null, ws = null }) {
   const player = {
     id: newId(), token: bot ? null : crypto.randomBytes(18).toString('base64url'),
-    name: uniqueName(room, name), avatar, bot, rid, uid: null, ws: null, score: 0, awayTimer: null, hostTimer: null,
+    name: uniqueName(room, name), avatar, bot, rid, uid: null, ws: null, score: 0, team: sideOf(room, 0).length > sideOf(room, 1).length ? 1 : 0, awayTimer: null, hostTimer: null,
   };
   room.players.push(player);
   if (ws) seat(room, player, ws);
@@ -429,10 +520,11 @@ const outside = {
       code: newCode(), phase: 'lobby', host: null, players: [], game: null, results: null, round: 0,
       // time: minutes until the game ends, 0 for no limit.
       // mercy: "No Mercy", with +6 and +10 cards and plus cards that pile up.
+      // teams: 2 vs 2, with sides chosen by the host.
       // single: one card per turn. hard: draw until a card fits. playOn: go on after someone wins.
-      settings: { target: 0, single: false, hand: HAND_SIZE, hard: false, playOn: true, time: 0, mercy: false },
+      settings: { target: 0, single: false, hand: HAND_SIZE, hard: false, playOn: true, time: 0, mercy: false, teams: false },
       chat: [], shuffle: null, stageTimer: null, shownAt: 0, timer: null, deadline: null, turnMs: 0, turnKey: null, emptyTimer: null,
-      clockLeft: null, clockEnd: null, clockTimer: null, timeUp: false, picked: false, pickMoves: null, readyMoves: null,
+      clockLeft: null, clockEnd: null, clockTimer: null, timeUp: false, games: 0, stats: new Map(), lastPlay: null, thinking: null, thinkingSince: 0, picked: false, pickMoves: null, readyMoves: null,
     };
     rooms.set(room.code, room);
     room.host = addPlayer(room, { name: cleanName(m.name), avatar: cleanAvatar(m.avatar), ws }).id;
@@ -444,6 +536,7 @@ const outside = {
     if (!room) stop('No room has that code. Check it with whoever invited you.');
     if (room.players.length >= MAX_PLAYERS) stop(`That room is full (${MAX_PLAYERS} players).`);
     if (room.settings.mercy && !ws.knowsMercy) stop('This room plays No Mercy. Install the latest app, or refresh the page, to join.');
+    if (room.settings.teams && !ws.knowsTeams) stop('This room plays 2 vs 2. Install the latest app, or refresh the page, to join.');
     const player = addPlayer(room, { name: cleanName(m.name), avatar: cleanAvatar(m.avatar), ws });
     // Mid-round joiners watch, and are dealt in when the next round starts.
     if (inRound(room)) room.game.log({ t: 'joined', name: player.name });
@@ -499,13 +592,30 @@ const hostOnly = {
       const old = humans(room).find((p) => p.ws && !p.ws.knowsMercy);
       if (old) stop(`${old.name} needs the latest app before you can turn on No Mercy.`);
     }
-    for (const key of ['single', 'hard', 'playOn', 'mercy']) if (typeof m[key] === 'boolean') room.settings[key] = m[key];
+    if (m.teams === true && !room.settings.teams) {
+      const old = humans(room).find((p) => p.ws && !p.ws.knowsTeams);
+      if (old) stop(`${old.name} needs the latest app before you can play 2 vs 2.`);
+    }
+    for (const key of ['single', 'hard', 'playOn', 'mercy', 'teams']) if (typeof m[key] === 'boolean') room.settings[key] = m[key];
+  },
+  team(room, m) {
+    if (room.phase !== 'lobby') stop('Teams can only change in the lobby.');
+    const player = room.players.find((p) => p.id === m.id);
+    if (player && (m.team === 0 || m.team === 1)) player.team = m.team;
   },
   start(room) {
     if (room.phase !== 'lobby') return;
-    if (room.players.length < MIN_PLAYERS) stop('You need at least 2 players. Invite someone or add a robot.');
-    resetClock(room);
-    startRound(room);
+    const why = cantStart(room);
+    if (why) stop(why);
+    startGame(room);
+  },
+  // Same people, same settings, straight into the next game.
+  rematch(room) {
+    if (room.phase !== 'gameEnd') return;
+    backToLobby(room);
+    const why = cantStart(room);
+    if (why) send(room.players.find((p) => p.id === room.host)?.ws, { t: 'error', soft: true, msg: why });
+    else startGame(room);
   },
   stopShuffle(room) {
     if (room.phase !== 'shuffling') return;
@@ -514,7 +624,7 @@ const hostOnly = {
   },
   next(room) {
     if (room.phase !== 'roundEnd') return;
-    if (room.players.length < MIN_PLAYERS) backToLobby(room);
+    if (cantStart(room)) backToLobby(room);
     else startRound(room);
   },
   lobby(room) {
@@ -588,6 +698,7 @@ function onMessage(ws, raw) {
 
   if (m.rd === true) ws.tellsReady = true;
   if (m.nm === true) ws.knowsMercy = true;
+  if (m.tm === true) ws.knowsTeams = true;
   try {
     if (!ws.seat) {
       if (has(outside, m.t)) outside[m.t](ws, m);
@@ -635,6 +746,7 @@ wss.on('connection', (ws) => {
   ws.seat = null;
   ws.user = null;
   ws.away = false;
+  ws.knowsTeams = false; // and 2 vs 2
   ws.knowsMercy = false; // this app can show the +6 and +10 cards
   ws.tellsReady = false; // this app reports when its animations are done
   ws.alive = true;

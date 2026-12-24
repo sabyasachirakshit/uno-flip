@@ -29,6 +29,7 @@ const DRAWS = { draw1: 1, draw5: 5, wild2: 2 };
 // No Mercy: plus cards pile up. A player hit by one may answer with an equal or
 // bigger plus card and pass the whole pile on. Sizes decide what can answer what.
 const PLUS = { draw1: 1, draw5: 5, wild2: 2, wild4: 4, wild6: 6, wild10: 10 };
+const MERCY_LIMIT = 25; // reach this many cards and you're out
 const BIG = ['wild4', 'wild6', 'wild10']; // everyone starts with at least one of these
 const MERCY_EXTRA = { wild4: 4, wild6: 3, wild10: 2 }; // added to each side, for 8, 3 and 2 in all
 
@@ -79,14 +80,15 @@ const isWild = (face) => face.kind.startsWith('wild');
 const pointsFor = (face) => (face.kind === 'number' ? face.value : POINTS[face.kind]);
 
 class Game {
-  constructor(playerIds, { int = secureInt, first = 0, multi = false, hand = HAND_SIZE, hard = false, playOn = false, timed = false, mercy = false } = {}) {
+  constructor(playerIds, { int = secureInt, first = 0, multi = false, hand = HAND_SIZE, hard = false, playOn = false, timed = false, mercy = false, teams = null } = {}) {
     if (playerIds.length < MIN_PLAYERS || playerIds.length > MAX_PLAYERS) {
       fail(`A game needs ${MIN_PLAYERS} to ${MAX_PLAYERS} players.`);
     }
     this.int = int;
     this.multi = multi;      // house rule: several matching cards in one turn
     this.hard = hard;        // no match: keep drawing until a card fits
-    this.playOn = playOn;    // the round goes on until one player is left
+    this.teams = teams;      // 2 vs 2: a Map of player id to side 0 or 1
+    this.playOn = playOn && !teams;    // the round goes on until one player is left
     this.finished = [];      // players who are out of cards, first one first
     this.mercy = mercy;      // "No Mercy": plus cards pile up and are passed on
     this.stack = null;       // that pile, waiting for the current player: { total, value }
@@ -128,6 +130,11 @@ class Game {
   top() { return this.discard[this.discard.length - 1][this.side]; }
   isOut(id) { return this.finished.includes(id) || this.eliminated.includes(id); }
   get playing() { return this.order.filter((id) => !this.isOut(id)); }
+  // Nobody is left to play against.
+  get decided() {
+    const left = this.playing;
+    return left.length < MIN_PLAYERS || (this.teams !== null && left.every((id) => this.teams.get(id) === this.teams.get(left[0])));
+  }
   // Walk around the table, passing over anyone who has already finished.
   seat(steps) {
     const n = this.order.length;
@@ -274,20 +281,36 @@ class Game {
     this.missed.set(id, missed);
     this.log({ t: 'miss', who: id, left: CHANCES - missed });
     this.advance(1);
-    if (missed < CHANCES) return;
+    if (missed >= CHANCES) this.eliminate(id);
+  }
+
+  eliminate(id, cards = 0) {
     this.eliminated.push(id);
     this.called.delete(id);
-    this.log({ t: 'eliminated', who: id });
-    if (this.playing.length < MIN_PLAYERS) this.finish();
+    this.log({ t: 'eliminated', who: id, cards });
+    if (this.decided) this.finish();
+  }
+
+  // The Mercy rule: in No Mercy, too many cards and you're out.
+  knockOut() {
+    if (!this.mercy) return;
+    for (const id of this.playing) {
+      if (this.over || this.hands.get(id).length < MERCY_LIMIT) continue;
+      if (id === this.current) this.advance(1);
+      this.eliminate(id, this.hands.get(id).length);
+    }
   }
 
   // The whole game ran out of time: fewest cards wins, then fewest points in hand.
+  // Partners count their cards together.
   timeUp() {
     if (this.over) return;
     this.moves++;
     this.log({ t: 'timeup' });
-    const size = (id) => this.hands.get(id).length;
-    this.finish(this.playing.sort((a, b) => size(a) - size(b) || this.handPoints(a) - this.handPoints(b)));
+    const size = (id) => this.hands.get(id).length, points = (id) => this.handPoints(id);
+    const side = (id, count) => (this.teams ? this.order.filter((p) => this.teams.get(p) === this.teams.get(id)).reduce((sum, p) => sum + count(p), 0) : 0);
+    this.finish(this.playing.sort((a, b) => side(a, size) - side(b, size) || side(a, points) - side(b, points)
+      || (this.teams ? this.teams.get(a) - this.teams.get(b) : 0) || size(a) - size(b) || points(a) - points(b)));
   }
 
   // ---------- moves ----------
@@ -360,6 +383,8 @@ class Game {
   // The turn's cards are all down: now they take effect.
   endRun(id) {
     const { kind, count, color, from, bluff } = this.run;
+    if (count > 1) this.log({ t: 'combo', who: id, n: count });
+    if (this.stack) this.log({ t: 'dodge', who: id, n: this.stack.total });
     this.run = null;
     this.drawn = null;
     this.checkLast(id);
@@ -405,6 +430,7 @@ class Game {
       this.advance(1);
     }
     if (out && (!this.playOn || this.playing.length < 2)) this.finish();
+    else this.knockOut();
   }
 
   takeStack() {
@@ -447,7 +473,7 @@ class Game {
     if (this.run) fail('Tap Done to finish your turn.');
     if (this.drawn !== null) fail('You already drew. Play that card or keep it.');
     this.beginMove();
-    if (this.stack) { this.takeStack(); return; }
+    if (this.stack) { this.takeStack(); this.knockOut(); return; }
     const hand = this.hands.get(id);
     // In hard mode, someone with no match draws until a card fits.
     const until = this.hard && !hand.some((c) => this.matches(c[this.side]));
@@ -458,11 +484,12 @@ class Game {
       fits = got > 0 && this.matches(hand[hand.length - 1][this.side]);
     } while (until && got && !fits);
     this.log({ t: 'draw', who: id, n, until });
-    if (fits) { this.drawn = hand[hand.length - 1].id; this.emptyDraws = 0; return; }
+    if (fits) { this.drawn = hand[hand.length - 1].id; this.emptyDraws = 0; this.knockOut(); return; }
     // Every card is in someone's hand and nobody can move: let any card be played.
     this.emptyDraws = got ? 0 : this.emptyDraws + 1;
     if (this.emptyDraws >= this.playing.length) { this.color = null; this.log({ t: 'open' }); }
     this.advance(1);
+    this.knockOut();
   }
 
   keep(id) {
@@ -517,7 +544,7 @@ class Game {
     this.turn = Math.max(0, this.order.indexOf(turnId));
     if (wasCurrent) { this.drawn = null; this.run = null; this.stack = null; }
     this.moves++;
-    if (!this.over && this.playing.length < MIN_PLAYERS) this.finish();
+    if (!this.over && this.decided) this.finish();
   }
 
   // ---------- what one player is allowed to see ----------
@@ -559,9 +586,10 @@ class Game {
         eliminated: this.eliminated.includes(pid),
       })),
       chances: this.timed ? CHANCES : 0,
-      // Players who have finished, or are out, may watch everyone's cards.
+      // Players who have finished, or are out, may watch everyone's cards. In teams
+      // they only see their partner's, so nobody can pass on what the others hold.
       hands: !this.over && this.order.includes(id) && this.isOut(id)
-        ? Object.fromEntries(this.playing.map((pid) => [pid, this.hands.get(pid).map((c) => ({ id: c.id, face: c[this.side] }))]))
+        ? Object.fromEntries(this.playing.filter((pid) => !this.teams || this.teams.get(pid) === this.teams.get(id)).map((pid) => [pid, this.hands.get(pid).map((c) => ({ id: c.id, face: c[this.side] }))]))
         : null,
     };
   }
