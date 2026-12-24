@@ -16,6 +16,7 @@ const MAX_ROOMS = Number(process.env.MAX_ROOMS) || 500;
 const BOT_DELAY = Number(process.env.BOT_DELAY_MS) || 1500;
 const TURN_MS = Number(process.env.TURN_MS) || 5000; // timed games: to play a card
 const ANSWER_MS = 2 * TURN_MS;         // timed games: to decide on a +4
+const READY_WAIT_MS = 4000;          // extra time for a slow phone to finish its animations
 const MINUTE_MS = Number(process.env.MINUTE_MS) || 60_000;
 const MAX_MINUTES = 120;              // longest time limit a host can set
 const AWAY_TURN_MS = 12_000;          // only for someone who lost connection
@@ -191,9 +192,28 @@ function scheduleTimed(room, actor) {
   clearTurn(room);
   room.turnKey = key;
   room.turnMs = game.pending ? ANSWER_MS : TURN_MS;
-  // Start counting once the app has finished showing what just happened.
-  room.deadline = Math.max(Date.now(), room.shownAt) + room.turnMs;
-  room.timer = setTimeout(() => act(room, () => game.missTurn(actor.id)), room.deadline - Date.now() + 300);
+  // Cards may still be flying on this player's screen. Their app says when it has
+  // finished (see ready), and only then do the seconds start. This is the latest
+  // it can be, in case that message never comes.
+  const showing = room.readyMoves !== game.moves;
+  room.deadline = (showing ? Math.max(Date.now(), room.shownAt) + (online(actor) ? READY_WAIT_MS : 0) : Date.now()) + room.turnMs;
+  setTurnTimer(room, actor.id);
+}
+
+function setTurnTimer(room, id) {
+  clearTimeout(room.timer);
+  room.timer = setTimeout(() => act(room, () => room.game.missTurn(id)), room.deadline - Date.now() + 300);
+}
+
+// The player whose turn it is can now see the table: give them their full time.
+function ready(room, player, m) {
+  const { game } = room;
+  if (room.phase !== 'playing' || !room.settings.time || game.over || game.current !== player.id) return;
+  if (m.moves !== game.moves || room.readyMoves === game.moves || !room.deadline) return;
+  room.readyMoves = game.moves;
+  room.deadline = Math.min(room.deadline, Date.now() + room.turnMs);
+  setTurnTimer(room, player.id);
+  broadcast(room);
 }
 
 // Decide who acts next. Without a time limit, the clock only runs for robots and
@@ -263,6 +283,7 @@ function dealCards(room, by) {
     timed: room.settings.time > 0,
   });
   room.pickMoves = null;
+  room.readyMoves = null;
   room.round++;
   room.phase = 'dealing';
   room.shownAt = 0;
@@ -407,7 +428,7 @@ const outside = {
       // single: one card per turn. hard: draw until a card fits. playOn: go on after someone wins.
       settings: { target: 0, single: false, hand: HAND_SIZE, hard: false, playOn: true, time: 0 },
       chat: [], shuffle: null, stageTimer: null, shownAt: 0, timer: null, deadline: null, turnMs: 0, turnKey: null, emptyTimer: null,
-      clockLeft: null, clockEnd: null, clockTimer: null, timeUp: false, picked: false, pickMoves: null,
+      clockLeft: null, clockEnd: null, clockTimer: null, timeUp: false, picked: false, pickMoves: null, readyMoves: null,
     };
     rooms.set(room.code, room);
     room.host = addPlayer(room, { name: cleanName(m.name), avatar: cleanAvatar(m.avatar), ws }).id;
@@ -563,6 +584,7 @@ function onMessage(ws, raw) {
     }
     const { room, player } = ws.seat;
     if (m.t === 'leave') { removePlayer(room, player.id); social.changed(ws); return; }
+    if (m.t === 'ready') { ready(room, player, m); return; }
     if (m.t === 'chat') { chat(room, player, ws, m); return; }
     if (m.t === 'tease') { tease(room, player, ws, m); return; }
     if (has(hostOnly, m.t)) {

@@ -1054,6 +1054,7 @@ class Game {
       turn: this.over ? null : this.current,
       next: this.over ? null : this.order[this.seat(this.run && this.run.kind === 'skip' ? this.run.count + 1 : 1)],
       hard: this.hard,
+      moves: this.moves,
       drawCount: this.draw.length,
       drawn: this.current === id ? this.drawn : null,
       hasDrawn: this.drawn !== null,
@@ -1618,6 +1619,7 @@ async function pump() {
     }
     // Skip the motion when catching up after the phone was locked or offline.
     if (live && !document.hidden && queue.length < 3) {
+      if (m.events.length) holdTurnClock();
       try { await playOut(m); } catch (err) { console.error(err); }
     }
     if (run !== epoch) continue;
@@ -2462,7 +2464,7 @@ $('watchprev').onclick = () => { if (isWatching()) { watching = nextToWatch(-1);
 let sent = null, queuedTap = null;
 function moveSent(face, cardId) {
   if (!ws || ws.readyState !== 1 || !state) return; // nothing was sent
-  sent = { face, cardId };
+  sent = { face, cardId }; holdTurnClock();
   dimHand();
 }
 function dimHand() {
@@ -2662,7 +2664,12 @@ function renderTable(before) {
   $('draw').disabled = !myTurn;
 
   timerLen = state.msTotal || 0; timerEnd = timerLen ? state.at + state.msLeft : 0;
+  clockHeld = !!sent;
   tickClocks();
+  // Everything has been shown, so this player's seconds can start.
+  if (state.clock && state.clock.on && g.turn === me && !queue.length && toldReady !== `${state.round}:${g.moves}` && ws && ws.readyState === 1) {
+    toldReady = `${state.round}:${g.moves}`; raw({ t: 'ready', moves: g.moves });
+  }
   if (g.turn === me && (!old || old.turn !== me || before.phase !== 'playing') && navigator.vibrate) { try { navigator.vibrate(60); } catch { /* blocked */ } }
 
   // sheets that belong to a moment in the game
@@ -2672,6 +2679,9 @@ function renderTable(before) {
   if (['pick', 'warn'].includes(sheetName) && !(myTurn && g.hand.some((c) => c.id === choosing && c.ok))) closeSheet();
 }
 
+// While cards are moving nobody can act, so the turn's countdown stops and hides.
+let clockHeld = false, toldReady = '';
+function holdTurnClock() { clockHeld = true; tickClocks(); }
 function tickClocks() {
   const g = state && state.game, clock = g && state.phase !== 'gameEnd' ? state.clock : null, now = performance.now();
   $('clock').hidden = !clock;
@@ -2682,7 +2692,7 @@ function tickClocks() {
     $('clock').classList.toggle('low', clock.on && s <= 10);
   }
   // Counts down for whoever is playing now, robots aside.
-  const turn = clock && clock.on && g.turn && timerLen;
+  const turn = clock && clock.on && g.turn && timerLen && !clockHeld;
   $('turnclock').hidden = !turn;
   if (turn) {
     const s = Math.ceil(Math.max(0, Math.min(timerLen, timerEnd - now)) / 1000);
@@ -2695,13 +2705,13 @@ function tickClocks() {
 
 setInterval(() => {
   tickClocks();
-  const left = timerLen ? Math.max(0, (timerEnd - performance.now()) / timerLen) : 1;
+  const left = timerLen && !clockHeld ? Math.max(0, (timerEnd - performance.now()) / timerLen) : 1;
   $('orb').style.setProperty('--left', left.toFixed(3));
 }, 200);
 
 function answer(choice, words) {
   if (!ws || ws.readyState !== 1) { say(choice); return; }
-  answering = true; closeSheet(); say(choice); $('status').textContent = words;
+  answering = true; holdTurnClock(); closeSheet(); say(choice); $('status').textContent = words;
 }
 function openAnswer(g) {
   if (sheetName === 'answer') return;

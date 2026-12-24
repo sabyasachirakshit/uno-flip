@@ -486,6 +486,7 @@ class Game {
       turn: this.over ? null : this.current,
       next: this.over ? null : this.order[this.seat(this.run && this.run.kind === 'skip' ? this.run.count + 1 : 1)],
       hard: this.hard,
+      moves: this.moves,
       drawCount: this.draw.length,
       drawn: this.current === id ? this.drawn : null,
       hasDrawn: this.drawn !== null,
