@@ -288,7 +288,11 @@ class Game {
     this.eliminated.push(id);
     this.called.delete(id);
     this.log({ t: 'eliminated', who: id, cards });
-    if (this.decided) this.finish();
+    // No Mercy in teams: lose one partner and the whole team loses, right away.
+    if (this.mercy && this.teams) {
+      const lost = (p) => this.teams.get(p) === this.teams.get(id);
+      this.finish([...this.playing.filter((p) => !lost(p)), ...this.playing.filter(lost)]);
+    } else if (this.decided) this.finish();
   }
 
   // The Mercy rule: in No Mercy, too many cards and you're out.
@@ -555,7 +559,8 @@ class Game {
     return mate ? { id: mate, cards: this.hands.get(mate).map((c) => ({ id: c.id, face: c[this.side] })) } : null;
   }
 
-  view(id) {
+  // watcher: someone who isn't playing at all and may see every hand.
+  view(id, watcher = false) {
     const mine = this.current === id && !this.over && !this.pending;
     return {
       side: this.side,
@@ -596,8 +601,8 @@ class Game {
       partner: this.partnerCards(id),
       // Players who have finished, or are out, may watch everyone's cards. In teams
       // they only see their partner's, so nobody can pass on what the others hold.
-      hands: !this.over && this.order.includes(id) && this.isOut(id)
-        ? Object.fromEntries(this.playing.filter((pid) => !this.teams || this.teams.get(pid) === this.teams.get(id)).map((pid) => [pid, this.hands.get(pid).map((c) => ({ id: c.id, face: c[this.side] }))]))
+      hands: watcher || (!this.over && this.order.includes(id) && this.isOut(id))
+        ? Object.fromEntries((this.over ? this.order : this.playing).filter((pid) => watcher || !this.teams || this.teams.get(pid) === this.teams.get(id)).map((pid) => [pid, this.hands.get(pid).map((c) => ({ id: c.id, face: c[this.side] }))]))
         : null,
     };
   }

@@ -47,7 +47,7 @@ Then open http://localhost:3000. To test as two players, use a normal window and
 - In 2 vs 2, a robot plays and picks the colors its partner holds. Otherwise it favors the color it holds most of.
 - Robots come from a list of up to 20 that each host keeps on their own device. It starts with 10, and can be changed in Settings.
 - The host can set a time limit for the game (off by default). Then every turn lasts 5 seconds, and a player who lets 3 turns run out is eliminated but can keep watching. When time is up, whoever has the fewest cards wins.
-- **No Mercy** (off by default) adds +6 and +10 cards to both sides. Plus cards pile up: answer with an equal or higher one, or take the whole pile. Everyone starts with at least one +4, +6 or +10, and those cards leave the deck once played, so games still end. Anyone who reaches 25 cards is out.
+- **No Mercy** (off by default) adds +6 and +10 cards to both sides. Plus cards pile up: answer with an equal or higher one, or take the whole pile. Everyone starts with at least one +4, +6 or +10, and those cards leave the deck once played, so games still end. Anyone who reaches 25 cards is out. In 2 vs 2, a team loses at once when either partner is out.
 - **2 vs 2 teams** (off by default) needs 4 players. The host picks the sides, partners sit opposite each other, and a team wins when either partner finishes.
 - In a team game, partners see each other's cards (only the side that is up). Room chat goes to your partner only, and the other team gets scrambled text.
 - **Best of 3 / best of 5**: the first player or team to win 3 or 5 rounds wins the match. The room also counts how many games each player has won.
@@ -68,7 +68,8 @@ Optional environment variables: `PORT` (set by the host), `MAX_ROOMS` (default 5
 - S skip cards skip the next S turns one by one, going right around the table. The turn then goes to seat (current + direction x (S + 1)), among the players still in the round.
 - Hard mode (off by default): with no matching card, you draw until one fits.
 - In a one-round game, play goes on until one player is left (on by default). Players who finish can watch every hand. In a points match, each round ends at the first win.
-- Every round starts with a shuffle that only the host can stop. It stops by itself after 2 minutes.
+- Every round starts with a shuffle that only the host can stop. It has no time limit. The show has 500 different tricks: 39 made by hand and the rest cooked from recipes in `RECIPES` (shapes, moves, turns). A full pass takes about 45 minutes, then it starts over.
+- "Watch robots play" on the first screen makes a room where only robots get cards. The host picks 2 to 4 robots and the rules. Up to 10 people can join with the code and watch every hand.
 - Apps older than version 2.0 can't join, because they don't know these rules.
 - You can't pass a draw card on by playing another one.
 - Say "Last card!" on your turn when you have 2 cards, before playing one. If you don't, you take 2 cards automatically.

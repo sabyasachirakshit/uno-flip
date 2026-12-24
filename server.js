@@ -35,8 +35,8 @@ const TEASE_EMOJI = 12;               // how many of each the app offers
 const TEASE_LINES = 12;
 const APP_VERSION = 2;                // apps older than this can't show these rules
 const FAST = Boolean(process.env.FAST_STAGES); // tests skip the waiting below
-const SHUFFLE_MAX_MS = 120_000;       // the shuffle stops by itself after this
 const READ_RULES_MS = FAST ? 0 : 5000; // time to read the points rules before it can stop
+const MAX_WATCHERS = 10;              // people in a room where only robots play
 const GATHER_MS = 2300;               // cards gather after the shuffle
 const DEAL_STEP_MS = (total) => (total > 32 ? 105 : 125); // one card at a time
 const CHAT_KEEP = 50;                 // messages a room remembers
@@ -82,7 +82,9 @@ const online = (p) => p.bot || (p.ws !== null && p.ws.readyState === WebSocket.O
 const statusOf = (p) => (p.bot ? 'online' : !online(p) ? 'offline' : p.ws.away ? 'away' : 'online');
 const inRound = (room) => room.phase === 'dealing' || room.phase === 'playing';
 const isBusy = (room) => room.phase === 'shuffling' || inRound(room);
-const isWaiting = (room, p) => inRound(room) && !room.game.order.includes(p.id);
+// In a "watch robots" room the people only watch: they never get a seat or cards.
+const seated = (room) => room.players.filter((p) => !p.watch);
+const isWaiting = (room, p) => !p.watch && inRound(room) && !room.game.order.includes(p.id);
 const anyoneHere = (room) => humans(room).some(online);
 const cleanAvatar = (n) => (isAvatar(n) ? n : crypto.randomInt(27));
 // Robots may wear any player picture, or one of the four robot faces.
@@ -123,13 +125,14 @@ function broadcast(room) {
     code: room.code,
     phase: room.phase,
     host: room.host,
+    watch: room.watch,
     settings: room.settings,
     round: room.round,
     max: MAX_PLAYERS,
     players: room.players.map((p) => ({
       id: p.id, name: p.name, avatar: p.avatar, bot: p.bot, online: online(p), status: statusOf(p),
       waiting: isWaiting(room, p), uid: p.uid, rid: p.rid, score: p.score, team: p.team,
-      rounds: p.rounds, wins: room.wins.get(winKey(p)) || 0,
+      watch: p.watch, rounds: p.rounds, wins: room.wins.get(winKey(p)) || 0,
     })),
     results: room.results,
     shuffle: room.phase === 'shuffling' ? { seed: room.shuffle.seed, ms: Date.now() - room.shuffle.at, hold: room.shuffle.hold } : null,
@@ -139,7 +142,7 @@ function broadcast(room) {
     msTotal: room.deadline ? room.turnMs : null,
   };
   for (const p of humans(room)) {
-    if (online(p)) send(p.ws, { ...base, you: p.id, game: room.game ? room.game.view(p.id) : null });
+    if (online(p)) send(p.ws, { ...base, you: p.id, game: room.game ? room.game.view(p.id, p.watch) : null });
   }
 }
 
@@ -327,23 +330,23 @@ function settle(room) {
     if (room.thinking) room.thinkingSince = Math.max(room.thinkingSince, room.shownAt);
   }
   if (inRound(room) && room.game.over) endRound(room);
-  if (room.phase === 'shuffling' && (room.players.length < MIN_PLAYERS || !teamsReady(room))) backToLobby(room);
+  if (room.phase === 'shuffling' && (seated(room).length < MIN_PLAYERS || !teamsReady(room))) backToLobby(room);
   schedule(room);
   broadcast(room);
 }
 
 // ---------- 2 vs 2 ----------
-const sideOf = (room, team) => room.players.filter((p) => p.team === team);
+const sideOf = (room, team) => seated(room).filter((p) => p.team === team);
 const teamsReady = (room) => !room.settings.teams || (sideOf(room, 0).length === 2 && sideOf(room, 1).length === 2);
 // Partners sit opposite each other, so the two teams take turns.
 function seating(room) {
-  if (!room.settings.teams) return room.players;
+  if (!room.settings.teams) return seated(room);
   const [a, b] = [sideOf(room, 0), sideOf(room, 1)];
   return [a[0], b[0], a[1], b[1]];
 }
 
-const cantStart = (room) => (room.players.length < MIN_PLAYERS ? 'You need at least 2 players. Invite someone or add a robot.'
-  : !teamsReady(room) ? 'Teams need 4 players, with 2 on each side.' : null);
+const cantStart = (room) => (seated(room).length < MIN_PLAYERS ? (room.watch ? 'Choose at least 2 robots to watch.' : 'You need at least 2 players. Invite someone or add a robot.')
+  : !teamsReady(room) ? room.watch ? 'Teams need 4 robots, with 2 on each side.' : 'Teams need 4 players, with 2 on each side.' : null);
 
 function startGame(room) {
   room.games++;
@@ -354,7 +357,8 @@ function startGame(room) {
   startRound(room);
 }
 
-// A round starts with the shuffle, which everyone watches until the host stops it.
+// A round starts with the shuffle, which everyone watches until the host stops it,
+// however long that takes.
 // The cards are not dealt until then, so nothing about them is known early.
 function startRound(room) {
   clearTurn(room);
@@ -364,7 +368,6 @@ function startRound(room) {
   room.phase = 'shuffling';
   const firstOfMatch = room.round === 0 && room.settings.target > 0;
   room.shuffle = { seed: crypto.randomInt(2 ** 31), at: Date.now(), hold: firstOfMatch ? READ_RULES_MS : 0 };
-  room.stageTimer = setTimeout(() => dealCards(room, null), SHUFFLE_MAX_MS);
 }
 
 function dealCards(room, by) {
@@ -375,7 +378,7 @@ function dealCards(room, by) {
     // The host starts the first game, and a rematch passes the first turn on.
     first: (room.round + room.games - 1) % ids.length, multi: !single, hand, hard, playOn: playOn && target === 0 && bestOf === 0, // rounds of a longer match always end at once
     timed: room.settings.time > 0, mercy,
-    teams: room.settings.teams ? new Map(room.players.map((p) => [p.id, p.team])) : null,
+    teams: room.settings.teams ? new Map(seated(room).map((p) => [p.id, p.team])) : null,
   });
   room.pickMoves = null;
   room.readyMoves = null;
@@ -405,13 +408,13 @@ function endRound(room) {
   const gained = rows.filter((r) => !won(r.id)).reduce((sum, r) => sum + r.points, 0);
   room.players.filter((p) => won(p.id)).forEach((p) => { p.score += gained; p.rounds++; });
   const { target, bestOf } = room.settings, match = target > 0 || bestOf > 0;
-  const done = !match || room.timeUp || (winner && (target > 0 ? winner.score >= target : winner.rounds >= bestOf)) || room.players.length < MIN_PLAYERS;
+  const done = !match || room.timeUp || (winner && (target > 0 ? winner.score >= target : winner.rounds >= bestOf)) || seated(room).length < MIN_PLAYERS;
   room.phase = done ? 'gameEnd' : 'roundEnd';
   // Out of time in a longer match: whoever is ahead wins. In a best-of match that is
   // the most rounds, then the most points.
   const standing = (p) => (target > 0 ? p.score : p.rounds * 1e6 + p.score);
-  const best = Math.max(...room.players.map(standing));
-  const champion = room.timeUp && match && winner && standing(winner) < best ? room.players.find((p) => standing(p) === best) : winner;
+  const best = Math.max(...seated(room).map(standing));
+  const champion = room.timeUp && match && winner && standing(winner) < best ? seated(room).find((p) => standing(p) === best) : winner;
   const top = champion ? champion.id : game.winner, topTeam = teams ? teams.get(top) : null;
   room.results = {
     winner: top, gained, playOn: game.playOn, timeUp: room.timeUp, team: topTeam,
@@ -474,7 +477,7 @@ function removePlayer(room, id) {
 function addPlayer(room, { name, avatar, bot = false, rid = null, ws = null }) {
   const player = {
     id: newId(), token: bot ? null : crypto.randomBytes(18).toString('base64url'),
-    name: uniqueName(room, name), avatar, bot, rid, uid: null, ws: null, score: 0, rounds: 0, team: sideOf(room, 0).length > sideOf(room, 1).length ? 1 : 0, awayTimer: null, hostTimer: null,
+    name: uniqueName(room, name), avatar, bot, rid, watch: room.watch && !bot, uid: null, ws: null, score: 0, rounds: 0, team: sideOf(room, 0).length > sideOf(room, 1).length ? 1 : 0, awayTimer: null, hostTimer: null,
   };
   room.players.push(player);
   if (ws) seat(room, player, ws);
@@ -530,7 +533,7 @@ const outside = {
     if (m.v !== APP_VERSION) stop(OLD_APP);
     if (rooms.size >= MAX_ROOMS) stop('The server is full right now. Try again in a few minutes.');
     const room = {
-      code: newCode(), phase: 'lobby', host: null, players: [], game: null, results: null, round: 0,
+      code: newCode(), phase: 'lobby', watch: m.watch === true, host: null, players: [], game: null, results: null, round: 0,
       // time: minutes until the game ends, 0 for no limit.
       // mercy: "No Mercy", with +6 and +10 cards and plus cards that pile up.
       // teams: 2 vs 2, with sides chosen by the host.
@@ -547,12 +550,15 @@ const outside = {
     if (m.v !== APP_VERSION) stop(OLD_APP);
     const room = rooms.get(String(m.code ?? '').trim().toUpperCase());
     if (!room) stop('No room has that code. Check it with whoever invited you.');
-    if (room.players.length >= MAX_PLAYERS) stop(`That room is full (${MAX_PLAYERS} players).`);
+    if (room.watch) {
+      if (!ws.knowsWatch) stop('In this room people watch robots play. Install the latest app, or refresh the page, to join.');
+      if (humans(room).length >= MAX_WATCHERS) stop(`That room is full (${MAX_WATCHERS} people watching).`);
+    } else if (room.players.length >= MAX_PLAYERS) stop(`That room is full (${MAX_PLAYERS} players).`);
     if (room.settings.mercy && !ws.knowsMercy) stop('This room plays No Mercy. Install the latest app, or refresh the page, to join.');
     if (room.settings.teams && !ws.knowsTeams) stop('This room plays 2 vs 2. Install the latest app, or refresh the page, to join.');
     const player = addPlayer(room, { name: cleanName(m.name), avatar: cleanAvatar(m.avatar), ws });
     // Mid-round joiners watch, and are dealt in when the next round starts.
-    if (inRound(room)) room.game.log({ t: 'joined', name: player.name });
+    if (inRound(room)) room.game.log({ t: 'joined', name: player.name, watch: player.watch });
     broadcast(room);
   },
   resume(ws, m) {
@@ -567,7 +573,7 @@ const outside = {
 const hostOnly = {
   addBot(room, m) {
     if (isBusy(room)) stop('Wait for the round to end.');
-    if (room.players.length >= MAX_PLAYERS) stop(`A room holds ${MAX_PLAYERS} players.`);
+    if (seated(room).length >= MAX_PLAYERS) stop(`A room holds ${MAX_PLAYERS} ${room.watch ? 'robots' : 'players'}.`);
     // The host picks robots from a list kept on their own device; rid is its place there.
     const rid = cleanRid(m.rid);
     if (rid && room.players.some((p) => p.rid === rid)) return;
@@ -617,7 +623,7 @@ const hostOnly = {
   team(room, m) {
     if (room.phase !== 'lobby') stop('Teams can only change in the lobby.');
     const player = room.players.find((p) => p.id === m.id);
-    if (player && (m.team === 0 || m.team === 1)) player.team = m.team;
+    if (player && !player.watch && (m.team === 0 || m.team === 1)) player.team = m.team;
   },
   start(room) {
     if (room.phase !== 'lobby') return;
@@ -680,7 +686,8 @@ function chat(room, player, ws, m) {
   ws.lastChat = Date.now();
   const message = { from: player.id, name: player.name, avatar: player.avatar, text };
   // m.team: the app was showing team chat, so keep it private whatever has changed since.
-  if (room.settings.teams && (room.phase !== 'lobby' || m.team === true)) {
+  // Nobody in a robots-only room has a partner, so everyone reads the chat there.
+  if (room.settings.teams && !room.watch && (room.phase !== 'lobby' || m.team === true)) {
     message.to = sideOf(room, player.team).map((p) => p.id);
     message.code = scramble();
   }
@@ -732,6 +739,7 @@ function onMessage(ws, raw) {
   if (m.rd === true) ws.tellsReady = true;
   if (m.nm === true) ws.knowsMercy = true;
   if (m.tm === true) ws.knowsTeams = true;
+  if (m.wr === true) ws.knowsWatch = true;
   try {
     if (!ws.seat) {
       if (has(outside, m.t)) outside[m.t](ws, m);
@@ -780,6 +788,7 @@ wss.on('connection', (ws) => {
   ws.user = null;
   ws.away = false;
   ws.knowsTeams = false; // and 2 vs 2
+  ws.knowsWatch = false; // and rooms where only robots play
   ws.knowsMercy = false; // this app can show the +6 and +10 cards
   ws.tellsReady = false; // this app reports when its animations are done
   ws.alive = true;

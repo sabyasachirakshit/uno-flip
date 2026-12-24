@@ -103,6 +103,8 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
 .dock input::placeholder { color: #6b8396; }
 .dock .joinrow { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: end; }
 #code { text-transform: uppercase; letter-spacing: .14em; font-weight: 700; }
+.dock .watchbtn { display: flex; align-items: center; justify-content: center; gap: 10px; background: transparent; color: inherit; box-shadow: inset 0 0 0 2px currentColor; }
+.dock .watchbtn .emo { font-size: 22px; line-height: 1; }
 .dock :focus-visible { outline-color: var(--glow); }
 /* Wide screens: the whole page is the scene, half day and half night. */
 @media (min-width: 700px) {
@@ -116,8 +118,8 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px 48px; padding: 28px max(24px, calc(50% - 430px)) calc(22px + env(safe-area-inset-bottom));
     background: linear-gradient(90deg, var(--land) 50%, #0f0d2c 50%);
   }
-  #home .namerow, #home .links, #home #serverbox, #home #editserver { grid-column: 1 / -1; }
-  #home .namerow { justify-self: center; width: min(100%, 460px); }
+  #home .namerow, #home .watchbtn, #home .links, #home #serverbox, #home #editserver { grid-column: 1 / -1; }
+  #home .namerow, #home .watchbtn { justify-self: center; width: min(100%, 460px); }
   #home #create { align-self: end; min-height: 52px; font-size: 18px; }
   #home .links { justify-content: center; gap: 36px; }
 }
@@ -590,6 +592,7 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
       <label>Room code<input id="code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE"></label>
       <button class="btn" id="join" style="height:52px;color:#12304a;background:#fff">Join room</button>
     </div>
+    <button class="btn watchbtn" id="watchrobots"><span class="emo" aria-hidden="true">🤖</span>Watch robots play</button>
     <div class="links"><button class="linkish" data-rules>How to play</button><button class="linkish" data-friends>Friends<span class="fbadge" hidden></span></button><button class="linkish" id="openprofile">My profile</button><button class="linkish" data-settings>Settings</button></div>
   </div>
 </main>
@@ -611,7 +614,7 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
     <label class="full">When someone wins<select id="playon"><option value="on">Keep playing until one player is left</option><option value="off">End the game</option></select><small id="playonnote"></small></label>
     <label class="full">1 card per turn<select id="single"><option value="off">Off, play all matching cards together</option><option value="on">On</option></select></label>
     <label class="full">Hard mode<select id="hard"><option value="off">Off, draw one card if nothing matches</option><option value="on">On, keep drawing until a card matches</option></select></label>
-    <label class="full">No Mercy<select id="mercy"><option value="off">Off</option><option value="on">On, with +6 and +10 cards</option></select><small id="mercynote" hidden>Plus cards pile up. Answer with an equal or higher plus card, or take them all. Anyone who reaches 25 cards is out.</small></label>
+    <label class="full">No Mercy<select id="mercy"><option value="off">Off</option><option value="on">On, with +6 and +10 cards</option></select><small id="mercynote" hidden>Plus cards pile up. Answer with an equal or higher plus card, or take them all. Anyone who reaches 25 cards is out. In teams, that loses the game for both partners.</small></label>
     <label class="full">Time limit<select id="timelimit"><option value="0">Off</option><option value="3">3 minutes</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="20">20 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="custom">Custom time</option></select></label>
     <label class="full custom" id="custombox" hidden><input id="minutes" type="number" inputmode="numeric" min="1" max="120" step="1" aria-label="Minutes, from 1 to 120">minutes (1 to 120)</label>
     <small class="full" id="timenote" hidden>Each turn lasts 5 seconds. Anyone who runs out of time 3 times is out, but can keep watching.</small>
@@ -958,7 +961,11 @@ class Game {
     this.eliminated.push(id);
     this.called.delete(id);
     this.log({ t: 'eliminated', who: id, cards });
-    if (this.decided) this.finish();
+    // No Mercy in teams: lose one partner and the whole team loses, right away.
+    if (this.mercy && this.teams) {
+      const lost = (p) => this.teams.get(p) === this.teams.get(id);
+      this.finish([...this.playing.filter((p) => !lost(p)), ...this.playing.filter(lost)]);
+    } else if (this.decided) this.finish();
   }
 
   // The Mercy rule: in No Mercy, too many cards and you're out.
@@ -1225,7 +1232,8 @@ class Game {
     return mate ? { id: mate, cards: this.hands.get(mate).map((c) => ({ id: c.id, face: c[this.side] })) } : null;
   }
 
-  view(id) {
+  // watcher: someone who isn't playing at all and may see every hand.
+  view(id, watcher = false) {
     const mine = this.current === id && !this.over && !this.pending;
     return {
       side: this.side,
@@ -1266,8 +1274,8 @@ class Game {
       partner: this.partnerCards(id),
       // Players who have finished, or are out, may watch everyone's cards. In teams
       // they only see their partner's, so nobody can pass on what the others hold.
-      hands: !this.over && this.order.includes(id) && this.isOut(id)
-        ? Object.fromEntries(this.playing.filter((pid) => !this.teams || this.teams.get(pid) === this.teams.get(id)).map((pid) => [pid, this.hands.get(pid).map((c) => ({ id: c.id, face: c[this.side] }))]))
+      hands: watcher || (!this.over && this.order.includes(id) && this.isOut(id))
+        ? Object.fromEntries((this.over ? this.order : this.playing).filter((pid) => watcher || !this.teams || this.teams.get(pid) === this.teams.get(id)).map((pid) => [pid, this.hands.get(pid).map((c) => ({ id: c.id, face: c[this.side] }))]))
         : null,
     };
   }
@@ -1595,7 +1603,7 @@ function connect() {
     tries = 0; net('');
     if (document.hidden) raw({ t: 'away', on: true });
     identify();
-    if (session) raw({ t: 'resume', v: 2, rd: true, nm: true, tm: true, code: session.code, token: session.token });
+    if (session) raw({ t: 'resume', v: 2, rd: true, nm: true, tm: true, wr: true, code: session.code, token: session.token });
     else if (queued) raw(queued);
     queued = null;
   };
@@ -1615,6 +1623,7 @@ function say(t, extra) {
 function enter(msg) {
   msg.v = 2; // these rules need a server and app of the same age
   msg.tm = true; // and 2 vs 2 teams
+  msg.wr = true; // and rooms where only robots play
   msg.nm = true; // this app can show the No Mercy cards
   msg.rd = true; // this app says when its animations are done
   session = null;
@@ -1932,10 +1941,11 @@ const shuffleShow = (() => {
     const u = i / (N - 1);
     let p;
     if (PATHS[name]) p = PATHS[name](i, u, t); else {
-      const shape = SHAPES[name], d = deckAt(i), open = seg(t, 0, 0.2) * (1 - seg(t, 0.8, 1)), q = shape(i, u, t);
+      const shape = SHAPES[name], d = deckAt(i), open = shape.open ? shape.open(i, t) : seg(t, 0, 0.2) * (1 - seg(t, 0.8, 1)), q = shape(i, u, t);
       // Turn by the shortest way, both when opening and when closing.
       const near = shape(i, u, t < 0.5 ? 0 : 1), r0 = Math.round(near.r / TAU) * TAU, f0 = Math.round(near.f / TAU) * TAU;
       p = { x: d.x + (q.x - d.x) * open, y: d.y + (q.y - d.y) * open, r: r0 + (q.r - r0) * open, s: 1 + (q.s - 1) * open, f: f0 + (q.f - f0) * open, z: open > 0.35 ? q.z : i };
+      if (shape.swirl && open < 1) { const a = shape.swirl * (1 - open), c = Math.cos(a), e = Math.sin(a), { x, y } = p; p.x = d.x + (x - d.x) * c - (y - d.y) * e; p.y = d.y + (x - d.x) * e + (y - d.y) * c; }
     }
     if (mirror) { p.x = -p.x; p.r = -p.r; }
     return p;
@@ -1991,8 +2001,8 @@ const shuffleShow = (() => {
     const add = (t, kind, loud = 1, pan = 0) => out.push({ t, kind, loud, pan: Math.max(-1, Math.min(1, pan * flip)) });
     // Listen for cards turning over, and in the spinning tricks for cards passing
     // the top, like a wheel clicking round. A few of the cards are plenty.
-    const listen = (loud = 0.75) => {
-      for (let i = 0; i < N; i += Math.round(N / 16)) {
+    const listen = (loud = 0.75, ears = 16) => {
+      for (let i = 0; i < N; i += Math.round(N / ears)) {
         let a = pose(name, i, 0, mirror), b = pose(name, i, 1 / 180, mirror);
         for (let k = 2; k <= 180; k++) {
           const c = pose(name, i, k / 180, mirror), t = (k - 1) / 180, pan = Math.max(-1, Math.min(1, b.x / 2.4));
@@ -2008,6 +2018,303 @@ const shuffleShow = (() => {
     let heard = -1;
     return out.filter((c) => { if (c.kind !== 'tick') return true; if ((c.t - heard) * ms < 15) return false; heard = c.t; return true; });
   }
+  // ---------- hundreds more tricks ----------
+  // Each one is a recipe: one to three shapes that turn into each other, a way of
+  // moving, a way of turning the cards over and a way of leaving the deck. The recipes
+  // are drawn once from a fixed list of numbers, so they are the same on every phone.
+  const LIB = {}, wrap = (a) => a - Math.round(a / TAU) * TAU, by = (n, make) => Array.from({ length: n }, (_, k) => make(k));
+  // Cards at even steps along lines: a list of strokes, each a list of [x, y] points.
+  // "layers" repeats a drawing at smaller sizes inside itself.
+  const HW = 1.7, HH = 2.4;
+  function trace(name, make, { layers = [1], closed = true, twist = 0, s = 0.4, hw = HW, hh = HH, upright = false } = {}) {
+    LIB[name] = { flat: true, closed, layers: layers.length, s, at: once(() => {
+      const strokes = make(), all = [].concat(...strokes), xs = all.map((p) => p[0]), ys = all.map((p) => p[1]);
+      const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)], k = Math.min((hw * 2) / (x1 - x0 || 1), (hh * 2) / (y1 - y0 || 1));
+      const parts = []; let total = 0;
+      for (const line of strokes) for (let j = 1; j < line.length; j++) {
+        const [a, b] = [line[j - 1], line[j]].map(([x, y]) => [(x - (x0 + x1) / 2) * k, (y - (y0 + y1) / 2) * k]), len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (len) { parts.push([a, b, len, total]); total += len; }
+      }
+      const weight = layers.reduce((sum, q) => sum + q, 0), out = [];
+      layers.forEach((q, layer) => {
+        const n = layer === layers.length - 1 ? N - out.length : Math.round((N * q) / weight), from = out.length, turn = twist * layer, c = Math.cos(turn) * q, e = Math.sin(turn) * q;
+        let g = 0;
+        for (let j = 0; j < n; j++) {
+          const d = ((j + 0.5) / n) * total;
+          while (g < parts.length - 1 && d > parts[g][3] + parts[g][2]) g++;
+          const [a, b, len, start] = parts[g], v = (d - start) / len, x = a[0] + (b[0] - a[0]) * v, y = a[1] + (b[1] - a[1]) * v;
+          out.push({ x: x * c - y * e, y: x * e + y * c, z: 0, r: upright ? 0 : wrap(Math.atan2(b[1] - a[1], b[0] - a[0]) + turn), az: 0, layer, from, n });
+        }
+        // Let the angle run on from card to card, so it never jumps when cards move along the line.
+        const last = out.length - 1, first = out[from].r;
+        for (let j = from + 1; j <= last; j++) out[j].r = out[j - 1].r + wrap(out[j].r - out[j - 1].r);
+        const lap = out[last].r + wrap(first - out[last].r) - first;
+        for (let j = from; j <= last; j++) { out[j].lap = lap; out[j].run = Math.min(0.6, 8 / (total * q)); } // how far to travel along the line
+      });
+      return out;
+    }) };
+  }
+  const round = (n, fn) => [by(n + 1, (k) => fn((k / n) * TAU))]; // a curve that goes all the way round
+  const polar = (n, fn, span = 1) => [by(n + 1, (k) => { const a = (k / n) * TAU * span, d = fn(a); return [Math.sin(a) * d, -Math.cos(a) * d]; })];
+  const corners = (n, inner = 0, at = 0) => [by((inner ? 2 : 1) * n + 1, (k) => { const m = inner ? 2 * n : n, a = (k / m) * TAU + at, d = inner && k % 2 ? inner : 1; return [Math.sin(a) * d, -Math.cos(a) * d]; })];
+  const loop = (...p) => [...p, p[0]];
+  const oval = (cx, cy, a, b, from = 0, to = 1) => by(41, (k) => { const q = (from + ((to - from) * k) / 40) * TAU; return [cx + Math.sin(q) * a, cy - Math.cos(q) * b]; });
+  // Flowers, wheels and loops.
+  [[2, 1], [3, 1], [5, 1], [7, 1], [4, 1], [5, 2], [7, 2], [5, 3], [4, 3], [8, 3]].forEach(([n, d]) => trace(`rose${n}${d}`, () => polar(720, (a) => Math.cos((n / d) * a), n % 2 && d % 2 ? d / 2 : d), { layers: n > 4 || d > 1 ? [1] : [1, 0.6], hw: 1.85, hh: 1.95 }));
+  [1, 2, 3, 5].forEach((k) => trace(`petals${k}`, () => round(360, (a) => [(k + 1) * Math.cos(a) - Math.cos((k + 1) * a), (k + 1) * Math.sin(a) - Math.sin((k + 1) * a)]), { layers: [1, 0.68, 0.38], hw: 1.85, hh: 1.95 }));
+  [3, 4, 5, 7].forEach((k) => trace(`cusps${k}`, () => round(360, (a) => [(k - 1) * Math.sin(a) - Math.sin((k - 1) * a), (k - 1) * Math.cos(a) + Math.cos((k - 1) * a)]), { layers: [1, 0.68, 0.38], hw: 1.9, hh: 2 }));
+  [[5, 3, 4], [7, 3, 2.4], [8, 5, 3], [9, 4, 6], [11, 4, 5.5]].forEach(([R, q, d]) => trace(`spiro${R}`, () => { const turns = q; return [by(901, (k) => { const a = (k / 900) * TAU * turns, w = ((R - q) / q) * a; return [(R - q) * Math.cos(a) + d * Math.cos(w), (R - q) * Math.sin(a) - d * Math.sin(w)]; })]; }, { hw: 1.9, hh: 2, s: 0.38 }));
+  [[3, 2], [3, 4], [5, 4], [5, 3], [1, 2]].forEach(([a, b]) => trace(`weave${a}${b}`, () => round(720, (q) => [Math.sin(a * q + Math.PI / 2), Math.sin(b * q)]), { hw: 1.75, hh: 2.35 }));
+  trace('butterflycurve', () => polar(900, (a) => Math.exp(Math.sin(a)) - 2 * Math.cos(4 * a) + Math.sin((2 * a - Math.PI) / 24) ** 5, 1), { layers: [1, 0.55], hw: 1.9, closed: false });
+  trace('gear', () => polar(720, (a) => 1 + 0.12 * Math.tanh(5 * Math.sin(12 * a))), { layers: [1, 0.62, 0.3], hw: 1.85 });
+  trace('sunray', () => [oval(0, 0, 0.5, 0.5), ...by(16, (k) => { const a = (k / 16) * TAU, far = k % 2 ? 1 : 0.8; return [[Math.sin(a) * 0.62, -Math.cos(a) * 0.62], [Math.sin(a) * far, -Math.cos(a) * far]]; })], { closed: false, hw: 1.9 });
+  trace('squircle', () => round(240, (a) => [Math.sign(Math.cos(a)) * Math.sqrt(Math.abs(Math.cos(a))), Math.sign(Math.sin(a)) * Math.sqrt(Math.abs(Math.sin(a)))]), { layers: [1, 0.75, 0.5, 0.27], hw: 1.75 });
+  trace('ripples', () => [oval(0, 0, 1, 1)], { layers: [1, 0.8, 0.6, 0.4, 0.2], hw: 1.85 });
+  trace('eye', () => [[...oval(0, 0.6, 1, 1, -0.17, 0.17), ...oval(0, -0.6, 1, 1, 0.33, 0.67)], oval(0, 0, 0.32, 0.32), oval(0, 0, 0.14, 0.14)], { closed: false, hw: 1.95 });
+  // Polygons and stars, one inside another.
+  [3, 4, 5, 6].forEach((n) => trace(`nest${n}`, () => corners(n), { layers: [1, 0.72, 0.46, 0.22], hw: 1.85, hh: 1.95 }));
+  [3, 4, 6].forEach((n) => trace(`turning${n}`, () => corners(n), { layers: [1, 0.84, 0.68, 0.52, 0.36, 0.2], twist: 0.22, hw: 1.8, hh: 1.9 }));
+  [[4, 0.36], [6, 0.56], [8, 0.62], [12, 0.7]].forEach(([n, inner]) => trace(`stars${n}`, () => corners(n, inner), { layers: [1, 0.66, 0.36], hw: 1.95, hh: 2 }));
+  // Spirals.
+  trace('coil', () => [by(600, (k) => { const v = k / 599, a = v * TAU * 5; return [Math.sin(a) * v, -Math.cos(a) * v]; })], { closed: false, hw: 1.85 });
+  trace('twincoil', () => [0, 1].map((m) => by(300, (k) => { const v = k / 299, a = v * TAU * 2.2 + m * Math.PI; return [Math.sin(a) * v, -Math.cos(a) * v]; })), { closed: false, hw: 1.85 });
+  trace('sixarms', () => by(6, (m) => by(60, (k) => { const v = 0.08 + (k / 59) * 0.92, a = v * 2.6 + (m * TAU) / 6; return [Math.sin(a) * v, -Math.cos(a) * v]; })), { closed: false, hw: 1.9 });
+  [3, 4, 6].forEach((n) => trace(`maze${n}`, () => [by(n * 5 + 1, (k) => { const a = (k / n) * TAU, d = (k + 0.6) / (n * 5); return [Math.sin(a) * d, -Math.cos(a) * d]; })], { closed: false, hw: 1.85 }));
+  // Pictures.
+  const mirrored = (half) => [...half, ...half.slice(0, -1).reverse().map(([x, y]) => [-x, y])];
+  const PICS = {
+    tree: () => [mirrored([[0, -5], [1.4, -3.2], [0.8, -3.2], [2.2, -1.2], [1.2, -1.2], [3, 1.2], [0.5, 1.2], [0.5, 2.4], [0, 2.4]])],
+    crown: () => [loop([-3, 2], [-3.4, -1.6], [-1.6, 0.4], [0, -2.6], [1.6, 0.4], [3.4, -1.6], [3, 2]), [[-2.9, 1.2], [2.9, 1.2]]],
+    gem: () => [loop([-1.8, -2], [1.8, -2], [3, -0.6], [0, 3], [-3, -0.6]), [[-3, -0.6], [3, -0.6]], [[-1.8, -2], [-1, -0.6], [0, 3], [1, -0.6], [1.8, -2]], [[-1, -0.6], [0, -2], [1, -0.6]]],
+    bolt: () => [loop([0.8, -4], [-2, 0.5], [-0.2, 0.5], [-1, 4], [2, -0.8], [0.2, -0.8])],
+    arrow: () => [loop([0, -4], [2.6, -1], [1.1, -1], [1.1, 4], [-1.1, 4], [-1.1, -1], [-2.6, -1])],
+    fish: () => [[...oval(0.6, 0, 2.6, 1.6, -0.2, 0.7), [-3.4, -1.6], [-2.8, 0], [-3.4, 1.6], [-1.9, 0.5]], oval(1.9, -0.5, 0.2, 0.2), [[0.6, -0.8], [0.2, 0], [0.6, 0.8]]],
+    bowtie: () => [loop([-3, -1.8], [-0.5, -0.5], [0.5, -0.5], [3, -1.8], [3, 1.8], [0.5, 0.5], [-0.5, 0.5], [-3, 1.8]), loop([-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5])],
+    kite: () => [loop([0, -4], [2, -1.4], [0, 1.6], [-2, -1.4]), [[0, -4], [0, 1.6]], [[-2, -1.4], [2, -1.4]], by(30, (k) => [Math.sin(k / 4) * 0.4, 1.6 + k / 10])],
+    key: () => [oval(0, -2.4, 1.4, 1.4), oval(0, -2.4, 0.7, 0.7), [[0, -1], [0, 4]], [[0, 4], [1.3, 4]], [[0, 2.9], [1, 2.9]]],
+    spade: () => [[...mirrored([[0, -3.4], [0.7, -2.2], [1.8, -1.1], [2.5, 0], [2.4, 1], [1.6, 1.6], [0.7, 1.3], [0.3, 0.8]]).slice(0, 8), [1.1, 2.9], [-1.1, 2.9], [-0.3, 0.8], [-0.7, 1.3], [-1.6, 1.6], [-2.4, 1], [-2.5, 0], [-1.8, -1.1], [-0.7, -2.2], [0, -3.4]]],
+    club: () => [oval(0, -1.6, 1.15, 1.15), oval(-1.45, 0.5, 1.15, 1.15), oval(1.45, 0.5, 1.15, 1.15), loop([-0.2, 0], [-1, 3], [1, 3], [0.2, 0])],
+    diamond: () => [loop([0, -3.4], [2.2, 0], [0, 3.4], [-2.2, 0]), loop([0, -1.7], [1.1, 0], [0, 1.7], [-1.1, 0])],
+    moon: () => [[...oval(0, 0, 2.6, 2.6, 0.08, 0.92).reverse(), ...oval(1.1, 0, 2.1, 2.1, 0.13, 0.87).map(([x, y]) => [x, y]).slice(1).reverse().reverse()], corners(5, 0.45)[0].map(([x, y]) => [x * 0.6 + 1.7, y * 0.6])],
+    cloud: () => [[...oval(-1.7, 0.4, 1, 1, 0.5, 0.95), ...oval(-0.5, -0.6, 1.3, 1.3, 0.72, 1.12), ...oval(1.1, -0.2, 1.1, 1.1, 0.9, 1.25), ...oval(2, 0.6, 0.8, 0.8, 0.05, 0.5), [-1.7, 1.4]], ...by(5, (k) => [[-1.8 + k * 0.9, 2], [-2.1 + k * 0.9, 3.1]])],
+    bell: () => [mirrored([[0, -3], [0.9, -2.6], [1.5, -1.6], [1.7, 0.4], [2.5, 1.8], [0, 1.8]]), oval(0, 2.3, 0.5, 0.5), oval(0, -3.4, 0.35, 0.35)],
+    anchor: () => [oval(0, -3, 0.6, 0.6), [[0, -2.4], [0, 3]], [[-1.3, -1.5], [1.3, -1.5]], oval(0, 0.6, 2.4, 2.4, 0.27, 0.73), [[2.4, 0], [2.95, 1.1]], [[2.4, 0], [1.6, 0.9]], [[-2.4, 0], [-2.95, 1.1]], [[-2.4, 0], [-1.6, 0.9]]],
+    umbrella: () => [[...oval(0, 0, 3, 3, -0.25, 0.25), ...oval(2.25, 0, 0.75, 0.6, 0.25, -0.25), ...oval(0.75, 0, 0.75, 0.6, 0.25, -0.25), ...oval(-0.75, 0, 0.75, 0.6, 0.25, -0.25), ...oval(-2.25, 0, 0.75, 0.6, 0.25, -0.25)], [[0, -0.5], [0, 3.2]], oval(-0.55, 3.2, 0.55, 0.6, 0.25, 0.75)],
+    mushroom: () => [[...oval(0, 0, 2.8, 2.6, -0.25, 0.25), [-2.8, 0]], [[-0.9, 0], [-1.1, 2.6], [1.1, 2.6], [0.9, 0]], oval(-1.1, -1, 0.4, 0.4), oval(0.9, -1.3, 0.5, 0.5)],
+    trophy: () => [[[-1.7, -3], [1.7, -3], [1.5, -0.8], [0.4, 0.5], [0.4, 1.8], [1.4, 2.6], [-1.4, 2.6], [-0.4, 1.8], [-0.4, 0.5], [-1.5, -0.8], [-1.7, -3]], oval(1.7, -1.8, 1, 0.9, 0, 0.5), oval(-1.7, -1.8, 1, 0.9, 0.5, 1)],
+    rocket: () => [mirrored([[0, -4], [0.9, -2.6], [1.1, -0.6], [1.1, 1], [2.2, 2.4], [0.9, 2.1], [0, 2.1]]), oval(0, -1.3, 0.5, 0.5), [[-0.6, 2.5], [-0.3, 3.6]], [[0, 2.5], [0, 4.2]], [[0.6, 2.5], [0.3, 3.6]]],
+    boat: () => [loop([-3, 1], [3, 1], [1.9, 2.6], [-1.9, 2.6]), [[0, 1], [0, -3.4]], loop([0.3, -3.2], [0.3, 0.5], [2.5, 0.5]), loop([-0.3, -2.3], [-0.3, 0.5], [-1.9, 0.5]), by(40, (k) => [-3.2 + k * 0.164, 3.2 + Math.sin(k * 0.7) * 0.2])],
+    note: () => [oval(-1.5, 2.2, 0.8, 0.6), oval(1.5, 1.6, 0.8, 0.6), [[-0.7, 2.2], [-0.7, -2.4], [2.3, -3], [2.3, 1.6]], [[-0.7, -1.4], [2.3, -2]]],
+    snowflake: () => by(6, (m) => { const a = (m * TAU) / 6, at = (d, q = 0) => [Math.sin(a) * d + Math.cos(a) * q, -Math.cos(a) * d + Math.sin(a) * q]; return [[at(0), at(3)], [at(1.9, 0.8), at(1.3), at(1.9, -0.8)], [at(2.8, 0.55), at(2.3), at(2.8, -0.55)]]; }).reduce((x, y) => x.concat(y), []),
+    leaf: () => [mirrored([[0, -3.4], [1.2, -2], [1.9, -0.3], [1.5, 1.2], [0, 2.4]]), [[0, -2.8], [0, 3.8]], ...[-1.4, -0.3, 0.8].reduce((a, y) => a.concat([[[0, y + 0.8], [1.2, y]], [[0, y + 0.8], [-1.2, y]]]), [])],
+    balloon: () => [oval(0, -1.4, 1.9, 2.3), loop([0, 0.9], [0.35, 1.4], [-0.35, 1.4]), by(30, (k) => [Math.sin(k / 4) * 0.3, 1.4 + k / 11]), oval(-0.6, -2, 0.5, 0.8, 0.6, 0.95)],
+    candle: () => [loop([-0.9, -0.6], [0.9, -0.6], [0.9, 3.4], [-0.9, 3.4]), mirrored([[0, -3.8], [0.5, -2.8], [0.7, -2], [0.4, -1.3], [0, -1.1]]), [[-0.9, 0.6], [0.9, 0]], [[-0.9, 1.8], [0.9, 1.2]], [[-0.9, 3], [0.9, 2.4]]],
+    gift: () => [loop([-2.4, -0.8], [2.4, -0.8], [2.4, 2.8], [-2.4, 2.8]), [[0, -0.8], [0, 2.8]], [[-2.4, 0.8], [2.4, 0.8]], oval(-0.9, -1.6, 0.9, 0.75), oval(0.9, -1.6, 0.9, 0.75)],
+    balance: () => [[[0, -3], [0, 2.8]], [[-1.4, 2.8], [1.4, 2.8]], [[-2.5, -2.2], [2.5, -2.2]], loop([-2.5, -2.2], [-3.3, 0.4], [-1.7, 0.4]), loop([2.5, -2.2], [3.3, 0.4], [1.7, 0.4])],
+    cat: () => [[...oval(0, 0.4, 2.4, 2.1, 0.1, 0.9), [-2, -2.8], [-0.9, -1.5], [0.9, -1.5], [2, -2.8], [1.41, -1.3]], oval(-0.9, 0, 0.25, 0.4), oval(0.9, 0, 0.25, 0.4), [[-0.3, 0.9], [0.3, 0.9], [0, 1.2], [-0.3, 0.9]], [[1, 1.1], [2.9, 0.8]], [[1, 1.4], [2.9, 1.6]], [[-1, 1.1], [-2.9, 0.8]], [[-1, 1.4], [-2.9, 1.6]]],
+  };
+  Object.keys(PICS).forEach((name) => { trace(name, PICS[name], { closed: false, s: 0.36, hw: 1.85, hh: 2.6 }); LIB[name].picture = true; });
+  // Rows and patterns.
+  const rows = (name, make, s = 0.44, layers = 1) => { LIB[name] = { flat: true, closed: false, layers, s, at: once(() => by(N, (i) => ({ x: 0, y: 0, z: 0, r: 0, az: 0, layer: 0, from: 0, n: N, ...make(i, i / (N - 1)) }))) }; };
+  const cell = (i, per) => { const n = Math.ceil(N / per), row = Math.floor(i / per); return [i % per, row, n]; };
+  rows('grid', (i) => { const [c, q, n] = cell(i, 10); return { x: (c - 4.5) * 0.4, y: (q - (n - 1) / 2) * 0.42, layer: q % 2 }; }, 0.25, 2);
+  rows('bricks', (i) => { const [c, q, n] = cell(i, 8); return { x: (c - 3.5 + (q % 2 ? 0.25 : -0.25)) * 0.46, y: (q - (n - 1) / 2) * 0.33, r: Math.PI / 2, layer: q % 2 }; }, 0.28, 2);
+  rows('zigzag', (i) => { const [c, q, n] = cell(i, 24); return { x: (c - 11.5) * 0.155, y: (q - (n - 1) / 2) * 1 + (Math.abs((c % 8) - 4) - 2) * 0.17, r: c % 8 < 4 ? 0.5 : -0.5 }; });
+  rows('ripplerows', (i) => { const [c, q, n] = cell(i, 24), a = (c / 23) * TAU * 1.5 + q; return { x: (c - 11.5) * 0.155, y: (q - (n - 1) / 2) * 1 + Math.sin(a) * 0.3, r: Math.cos(a) * 0.5 }; });
+  rows('arches', (i) => { const q = Math.floor((i / N) * 5), n = N / 5, v = ((i % n) / n - 0.5) * 2.7, d = 0.7 + q * 0.42; return { x: Math.sin(v) * d * 0.85, y: 1 - Math.cos(v) * d * 1.05, r: v, layer: q }; }, 0.4, 5);
+  rows('stairs', (i, u) => { const step = Math.floor(u * 7.99), v = u * 8 - step; return { x: -1.7 + step * 0.43 + Math.min(1, v * 2) * 0.43, y: 2.2 - step * 0.56 - Math.max(0, v * 2 - 1) * 0.56, r: v < 0.5 ? 0 : Math.PI / 2 }; }, 0.42);
+  rows('chevrons', (i) => { const [c, q, n] = cell(i, 20), h = Math.abs(c - 9.5) / 9.5; return { x: (c - 9.5) * 0.18, y: (q - (n - 1) / 2) * 0.72 + h * 0.75 - 0.35, r: c < 9.5 ? -0.7 : 0.7 }; });
+  rows('cross', (i, u) => { const m = i % 4, v = (Math.floor(i / 4) / (N / 4)) * 2.35 + 0.12, a = (m * TAU) / 4 + TAU / 8; return { x: Math.sin(a) * v, y: -Math.cos(a) * v, r: a, layer: m % 2 }; }, 0.46, 2);
+  rows('plussign', (i) => { const m = i % 4, v = (Math.floor(i / 4) / (N / 4)) * (m % 2 ? 1.7 : 2.4) + 0.12, a = (m * TAU) / 4; return { x: Math.sin(a) * v, y: -Math.cos(a) * v, r: a + Math.PI / 2, layer: m % 2 }; }, 0.46, 2);
+  rows('basket', (i) => { const [c, q, n] = cell(i, 15), up = c < 7, k = up ? c : c - 7; return { x: up ? (k - 3) * 0.54 : (k - 3.5) * 0.46, y: up ? (q - (n - 1) / 2) * 0.56 : ((q + 0.5) - n / 2) * 0.56 + 0.28, r: up ? 0 : Math.PI / 2, z: (i % 2) * 0.05, layer: up ? 0 : 1 }; }, 0.3, 2);
+  rows('checkers', (i) => { const [c, q, n] = cell(i, 5), a = q % 4; return { x: (c - 2 + (q % 2 ? 0.25 : -0.25)) * 0.72, y: (q - (n - 1) / 2) * 0.19, r: a * 0.06, layer: q % 2 }; }, 0.42, 2);
+  rows('pyramid', (i) => { let q = 0, k = i; while (k > q) { k -= q + 1; q++; } return { x: (k - q / 2) * 0.24, y: (q - 7.5) * 0.3, layer: q % 3 }; }, 0.3, 3);
+  rows('lattice', (i) => { const m = i % 2, [c, q] = cell(Math.floor(i / 2), 10), v = (c / 9 - 0.5) * 4.6, w = (q - 2.5) * 0.62; return m ? { x: (v + w) * 0.42, y: (v - w) * 0.62, r: 0.62, layer: 0 } : { x: (-v + w) * 0.42, y: (v + w) * 0.62, r: -0.62, layer: 1 }; }, 0.38, 2);
+  rows('sunflower', (i, u) => { const a = i * 2.39996, d = Math.sqrt(u + 0.004) * 1.95; return { x: Math.sin(a) * d, y: -Math.cos(a) * d, r: wrap(a), layer: i % 3 }; }, 0.36, 3);
+  rows('fourrings', (i) => { const m = i % 4, a = (Math.floor(i / 4) / (N / 4)) * TAU; return { x: (m % 2 ? 0.88 : -0.88) + Math.sin(a) * 0.72, y: (m < 2 ? -1.15 : 1.15) - Math.cos(a) * 0.98, r: wrap(a), layer: m }; }, 0.42, 4);
+  rows('chainlinks', (i) => { const m = i % 3, a = (Math.floor(i / 3) / (N / 3)) * TAU; return { x: (m === 1 ? 0.42 : -0.42) + Math.sin(a) * 1.05, y: (m - 1) * 1.35 - Math.cos(a) * 1.05, r: wrap(a), layer: m }; }, 0.44, 3);
+
+  // Things with depth. az is the way a card faces, seen from above.
+  const solid = (name, make, s = 0.46) => { LIB[name] = { flat: false, closed: false, layers: 1, s, at: once(() => by(N, (i) => ({ x: 0, y: 0, z: 0, r: 0, az: 0, layer: 0, from: 0, n: N, ...make(i, i / (N - 1)) }))) }; };
+  // Turned on a lathe: v runs from top to bottom, the answer is how wide it is there.
+  const lathe = (name, width, turns = 8, tall = 2.3, s) => solid(name, (i, u) => { const a = u * TAU * turns, d = width(u) * 1.45; return { x: Math.sin(a) * d, y: (u - 0.5) * 2 * tall, z: Math.cos(a) * d, az: a }; }, s);
+  lathe('planet', (v) => Math.sin(Math.PI * (0.04 + v * 0.92)), 9, 1.6);
+  lathe('cone', (v) => 0.05 + v, 8, 2.1);
+  lathe('sandglass', (v) => 0.1 + Math.abs(v - 0.5) * 2, 8);
+  lathe('lantern', (v) => 0.45 + 0.5 * Math.abs(Math.sin(v * Math.PI * 3)), 9);
+  lathe('vase', (v) => 0.62 + 0.38 * Math.sin(v * 5.4 - 0.7), 8);
+  lathe('goblet', (v) => (v < 0.45 ? Math.cos(v * 3.1) : v < 0.8 ? 0.17 : 0.17 + (v - 0.8) * 4), 8);
+  lathe('bellshape', (v) => 0.12 + 0.35 * Math.sqrt(v) + 0.55 * v ** 6, 8, 1.9);
+  lathe('spintop', (v) => (v < 0.35 ? 0.1 + v * 2.6 : Math.max(0.03, 1 - (v - 0.35) * 1.5)), 8, 2);
+  lathe('barrel', (v) => 0.72 + 0.28 * Math.sin(v * Math.PI), 6, 1.9);
+  lathe('beads', (v) => 0.12 + 0.72 * Math.abs(Math.sin(v * Math.PI * 4)), 10);
+  lathe('ziggurat', (v) => 0.25 + Math.floor(v * 4.99) * 0.19, 10, 2);
+  lathe('pagoda', (v) => 0.18 + (0.25 + v * 0.75) * ((v * 4) % 1), 12, 2.3);
+  lathe('straightspring', () => 0.85, 4, 2.5, 0.5);
+  lathe('springcone', (v) => 0.15 + v * 0.95, 4, 2.4, 0.5);
+  lathe('spindle', (v) => 1 - Math.abs(v - 0.5) * 1.85, 5, 2.4, 0.5);
+  [3, 4, 5].forEach((n) => solid(`strands${n}`, (i) => { const m = i % n, v = Math.floor(i / n) / (N / n - 1), a = v * TAU * 1.25 + (m * TAU) / n; return { x: Math.sin(a) * 1.25, y: (v - 0.5) * 4.9, z: Math.cos(a) * 1.25, az: a, layer: m }; }));
+  const ringed = (name, k, big, small, strands = 1) => solid(name, (i, u) => { const a = u * TAU * strands, b = u * TAU * k, d = big + small * Math.cos(b); return { x: Math.sin(a) * d, y: Math.sin(b) * small * 1.3, z: Math.cos(a) * d, az: a, tip: 0.62 }; }, 0.42);
+  ringed('donut', 12, 1.25, 0.6); ringed('slinkyring', 24, 1.35, 0.42); ringed('halo', 0, 1.8, 0.0001); ringed('twinhalo', 7, 1.25, 0.6, 2);
+  [[2, 3], [3, 2], [2, 5], [3, 4], [3, 5], [4, 3]].forEach(([p, q]) => solid(`knot${p}${q}`, (i, u) => { const a = u * TAU, d = 1.15 + 0.6 * Math.cos(q * a); return { x: Math.sin(p * a) * d, y: Math.cos(p * a) * d * 1.15, z: Math.sin(q * a) * 0.7, r: wrap(p * a), az: 0 }; }, 0.44));
+  solid('figureknot', (i, u) => { const a = u * TAU, d = 2 + Math.cos(2 * a); return { x: d * Math.cos(3 * a) * 0.6, y: d * Math.sin(3 * a) * 0.72, z: Math.sin(4 * a) * 0.8, r: wrap(3 * a) }; }, 0.42);
+  solid('tennisball', (i, u) => { const a = u * TAU, [x, y, z] = [0.75 * Math.cos(a) + 0.25 * Math.cos(3 * a), 0.75 * Math.sin(a) - 0.25 * Math.sin(3 * a), 2 * Math.sqrt(0.75 * 0.25) * Math.sin(2 * a)]; return { x: x * 1.75, y: y * 1.75, z: z * 1.75, az: Math.atan2(x, z) }; }, 0.46);
+  solid('yarn', (i, u) => { const b = u * TAU * 3, a = b * 2.33, c = Math.cos(b); return { x: c * Math.sin(a) * 1.75, y: Math.sin(b) * 1.85, z: c * Math.cos(a) * 1.75, az: a }; }, 0.42);
+  solid('dandelion', (i, u) => { const y = 1 - 2 * u, a = i * 2.39996, d = Math.sqrt(1 - y * y), far = i % 3 === 0 ? 1.9 : 1.25; return { x: Math.sin(a) * d * far, y: y * far * 1.05, z: Math.cos(a) * d * far, az: a, layer: i % 3 }; }, 0.42);
+  solid('mobius', (i) => { const m = i % 3, a = (Math.floor(i / 3) / (N / 3)) * TAU, w = (m - 1) * 0.62, d = 1.35 + w * Math.cos(a / 2); return { x: Math.sin(a) * d, y: w * Math.sin(a / 2) * 1.6, z: Math.cos(a) * d, az: a, tip: 0.5 }; }, 0.4);
+  // Sheets that bend.
+  const cloth = (name, lift, s = 0.36) => solid(name, (i) => { const [c, q, n] = cell(i, 11), x = (c - 5) / 5, y = (q - (n - 1) / 2) / ((n - 1) / 2); return { x: x * 1.6, y: y * 1.75, z: lift(x, y), az: 0, tip: 0.5 }; }, s);
+  cloth('saddle', (x, y) => (x * x - y * y) * 1.1); cloth('bowl', (x, y) => (x * x + y * y) * 1.1 - 1); cloth('eggbox', (x, y) => Math.sin(x * 5) * Math.sin(y * 5) * 0.6); cloth('splash', (x, y) => Math.cos(Math.hypot(x, y) * 8) * 0.7 * Math.exp(-Math.hypot(x, y))); cloth('curtain', (x) => Math.sin(x * 7) * 0.7); cloth('tent', (x, y) => 0.9 - 1.6 * Math.max(Math.abs(x), Math.abs(y)));
+  // Solids made of edges: join every pair of corners that are as close as can be.
+  const frame3 = (name, points, size = 1.7, keep = 1.01) => solid(name, (() => {
+    const all = points(), big = Math.max(...all.map((p) => Math.hypot(...p))), v = all.map((p) => p.map((q) => (q / big) * size)), edges = []; let best = 1e9;
+    for (let a = 0; a < v.length; a++) for (let b = a + 1; b < v.length; b++) best = Math.min(best, Math.hypot(v[a][0] - v[b][0], v[a][1] - v[b][1], v[a][2] - v[b][2]));
+    for (let a = 0; a < v.length; a++) for (let b = a + 1; b < v.length; b++) if (Math.hypot(v[a][0] - v[b][0], v[a][1] - v[b][1], v[a][2] - v[b][2]) < best * keep) edges.push([v[a], v[b]]);
+    return (i, u) => { const at = Math.min(edges.length - 1e-6, (i / N) * edges.length), k = Math.floor(at), w = 0.06 + (at - k) * 0.94, [a, b] = edges[k], p = [0, 1, 2].map((q) => a[q] + (b[q] - a[q]) * w); return { x: p[0], y: p[1], z: p[2], az: 0, tip: 0.35, layer: k % 2 }; };
+  })(), 0.38);
+  const PHI = (1 + Math.sqrt(5)) / 2, signs = (list) => list.reduce((out, [x, y, z]) => { for (const a of x ? [1, -1] : [1]) for (const b of y ? [1, -1] : [1]) for (const c of z ? [1, -1] : [1]) out.push([x * a, y * b, z * c]); return out; }, []);
+  frame3('triangleframe', () => [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]], 1.95); frame3('octaframe', () => signs([[1, 0, 0], [0, 1.25, 0], [0, 0, 1]]), 1.95, 1.2); frame3('boxframe', () => signs([[1, 1, 1]]), 2);
+  frame3('ballframe', () => signs([[0, 1, PHI], [1, PHI, 0], [PHI, 0, 1]]), 1.8); frame3('dodecaframe', () => signs([[1, 1, 1], [0, 1 / PHI, PHI], [1 / PHI, PHI, 0], [PHI, 0, 1 / PHI]]), 1.85); frame3('cubocta', () => signs([[1, 1, 0], [1, 0, 1], [0, 1, 1]]), 1.8);
+  solid('cloudcube', (i) => { const a = i % 5, b = Math.floor(i / 5) % 5, c = Math.floor(i / 25) % 5; return { x: (a - 2) * 0.55, y: (b - 2) * 0.62, z: (c - 2) * 0.55, tip: 0.45, layer: c % 2 }; }, 0.3);
+  solid('spikes', (i) => { const n = 12, m = i % n, y = 1 - (2 * (m + 0.5)) / n, a = m * 2.39996, d = Math.sqrt(1 - y * y), far = 0.4 + (Math.floor(i / n) / (N / n)) * 1.6; return { x: Math.sin(a) * d * far, y: y * far, z: Math.cos(a) * d * far, az: a, layer: m % 2 }; }, 0.42);
+
+  // Which cards go first when something travels across a shape: 0 is first, 1 is last.
+  const ORDERS = {
+    line: (p, i, u) => u, back: (p, i, u) => 1 - u, across: (p) => cl(p.x / 3.8 + 0.5), down: (p) => cl(p.y / 5 + 0.5), out: (p) => cl(Math.hypot(p.x, p.y, p.z) / 2.4), in: (p) => 1 - cl(Math.hypot(p.x, p.y, p.z) / 2.4),
+    round: (p) => frac(Math.atan2(p.x, -p.y) / TAU), any: (p, i) => dice[i][2],
+  };
+  // How a card turns over. k is its place in the order.
+  const TURNS = {
+    sweep: (t, k) => seg(t, 0.16 + k * 0.16, 0.26 + k * 0.16) * (1 - seg(t, 0.62 + k * 0.14, 0.72 + k * 0.14)),
+    pairs: (t, k, i) => (i % 2 ? seg(t, 0.12, 0.24) * (1 - seg(t, 0.5, 0.62)) : seg(t, 0.32, 0.44) * (1 - seg(t, 0.72, 0.84))),
+    shimmer: (t, k) => { const q = cl((t - 0.2) / 0.6); return 0.5 - 0.5 * Math.cos(TAU * 3 * cl(q * 1.35 - k * 0.35)); },
+    bands: (t, k) => (Math.floor(k * 5.99) % 2 ? seg(t, 0.14, 0.24) * (1 - seg(t, 0.52, 0.62)) : seg(t, 0.3, 0.4) * (1 - seg(t, 0.72, 0.82))),
+    spins: (t, k) => 4 * seg(t, 0.2 + k * 0.1, 0.72 + k * 0.1),
+    open: (t) => seg(t, 0.06, 0.22) * (1 - seg(t, 0.78, 0.94)),
+    snap: (t, k) => seg(t, 0.2 + k * 0.3, 0.24 + k * 0.3) * (1 - seg(t, 0.76, 0.84)),
+    ripple: (t, k) => TURNS.open(t) + bump(t, 0.32 + k * 0.12, 0.045) + bump(t, 0.54 + k * 0.12, 0.045),
+  };
+  // How the whole shape moves. p can be changed freely; w is 0 to 1 through the show.
+  const turnFlat = (p, a) => { const c = Math.cos(a), e = Math.sin(a), { x, y } = p; p.x = x * c - y * e; p.y = x * e + y * c; p.r += a; };
+  const turnSide = (p, a) => { const c = Math.cos(a), e = Math.sin(a), { x, z } = p; p.x = x * c + z * e; p.z = z * c - x * e; p.az += a; };
+  const tilt = (p, a) => { const c = Math.cos(a), e = Math.sin(a), { y, z } = p; p.y = y * c - z * e; p.z = y * e + z * c; };
+  const grow = (p, k) => { p.x *= k; p.y *= k; p.z *= k; };
+  const BEATS = [0.32, 0.44, 0.56, 0.68];
+  const MOVES = {
+    spin: (p, w, t, i, o) => turnFlat(p, o.way * TAU * o.turns * sm(w)),
+    sway: (p, w, t, i, o) => turnFlat(p, o.way * 0.55 * Math.sin(w * TAU * 2) * arc(w)),
+    coin: (p, w, t, i, o) => turnSide(p, o.way * TAU * sm(seg(t, 0.14, 0.86))),
+    tumble: (p, w, t, i, o) => { tilt(p, 0.75 * Math.sin(w * TAU)); turnSide(p, o.way * 0.9 * Math.sin(w * TAU * 1.5)); },
+    twist: (p, w, t, i, o) => { const a = o.way * 1.7 * Math.sin(w * TAU) * (Math.hypot(p.x, p.y) - 1); if (o.flat) turnFlat(p, a); else turnSide(p, o.way * Math.sin(w * TAU) * p.y); },
+    ripple: (p, w, t) => grow(p, 1 + 0.17 * Math.sin(Math.hypot(p.x, p.y) * 4 - w * TAU * 4)),
+    wind: (p, w) => { p.x += 0.24 * Math.sin(p.y * 2 + w * TAU * 3); p.r += 0.3 * Math.cos(p.y * 2 + w * TAU * 3); },
+    beat: (p, w, t) => { let k = 1; for (const at of BEATS) k += 0.24 * bump(t, at, 0.022); grow(p, k * 0.95); p.s *= k; },
+    implode: (p, w, t, i, o) => { const q = bump(t, 0.5, 0.055); grow(p, 1 - 0.93 * q + 0.14 * bump(t, 0.62, 0.05)); turnFlat(p, o.way * TAU * seg(t, 0.36, 0.64)); },
+    layers: (p, w, t, i, o) => turnFlat(p, p.way * o.way * TAU * (o.turns > 0.6 ? 0.5 : 0.25) * sm(w)),
+    peel: (p, w, t, i, o, k) => { const q = bump(t, 0.28 + k * 0.42, 0.05), d = Math.hypot(p.x, p.y) + 0.4; p.x += (p.x / d) * q * 0.8; p.y += (p.y / d) * q * 0.8; p.z += q * 0.7; p.r += o.way * Math.PI * 2 * seg(t, 0.24 + k * 0.42, 0.34 + k * 0.42); },
+    pinwheel: (p, w, t, i, o, k) => { p.r += o.way * TAU * 2 * seg(t, 0.2 + k * 0.2, 0.6 + k * 0.2); },
+    swell: (p, w, t, i, o, k) => { const q = bump(t, 0.27 + k * 0.46, 0.06); p.s *= 1 + 0.75 * q; p.z += q * 0.5; },
+    scatter: (p, w, t, i) => { const q = bump(t, 0.5, 0.075); p.x += (dice[i][0] - 0.5) * 2.6 * q; p.y += (dice[i][1] - 0.5) * 3.4 * q; p.r += (dice[i][2] - 0.5) * 3 * q; },
+    flow: () => {}, // cards run along the line itself; see place()
+  };
+  // Leaving the deck: all at once, one after another, or in a swirl.
+  const LEAVE = { together: 0, dealt: 1, swirl: 0, dealtswirl: 1, burst: 0 };
+
+  const between = (a, b, v, turn = 0) => ({ x: a.x + (b.x - a.x) * v, y: a.y + (b.y - a.y) * v, z: a.z + (b.z - a.z) * v, r: a.r + (b.r - a.r - turn) * v, az: a.az + wrap(b.az - a.az) * v, tip: (a.tip || 0) + ((b.tip || 0) - (a.tip || 0)) * v, way: wayOf(a) + (wayOf(b) - wayOf(a)) * v });
+  const wayOf = (p) => (p.way === undefined ? (p.layer % 2 ? -1 : 1) : p.way); // every other ring turns the other way
+  const RECIPES = {};
+  const CHANGES = { 1: [], 2: [0.44], 3: [0.32, 0.56] }; // when a shape starts turning into the next one
+  // Where a card sits in one shape, before the shape itself moves.
+  function place(lib, i, t, o) {
+    const all = lib.at();
+    if (!o.flowing || !lib.closed) return all[i];
+    const { from, n, lap, run } = all[i], at = i - from + o.way * n * run * sm(cl((t - 0.12) / 0.76)) * (all[i].layer % 2 ? -1 : 1), k = Math.floor(at), g = (q) => { const m = Math.floor(q / n), c = all[from + q - m * n]; return m ? { ...c, r: c.r + lap * m } : c; };
+    return between(g(k), g(k + 1), at - k);
+  }
+  function cook(o) {
+    const libs = o.shapes.map((name) => LIB[name]), flat = libs.every((x) => x.flat), changes = CHANGES[libs.length], order = ORDERS[o.order], turn = TURNS[o.turn];
+    const bare = (i, u, t) => {
+      const w = cl((t - 0.1) / 0.8), home = libs[0].at()[i], k = order(home, i, u);
+      let p = place(libs[0], i, t, o), size = libs[0].s, was = home;
+      changes.forEach((at, m) => {
+        const v = seg(t, at + k * 0.06, at + 0.1 + k * 0.06); if (!v) return;
+        const lift = arc(v); const next = libs[m + 1].at()[i], full = Math.round((next.r - was.r) / TAU) * TAU, far = place(libs[m + 1], i, t, o);
+        p = between(p, full ? { ...far, r: far.r - full } : far, v); was = full ? { ...next, r: next.r - full } : next;
+        if (lift) { turnFlat(p, o.way * lift * 0.55); p.z += lift * 0.5; }
+        size += (libs[m + 1].s - size) * v;
+      });
+      p = { x: p.x, y: p.y, z: p.z, r: p.r, az: p.az, tip: p.tip || 0, s: size, way: wayOf(p) };
+      if (!flat) turnSide(p, o.way * TAU * (o.turns > 0.6 ? 1.25 : 0.75) * sm(w)); // things with depth always turn, so you can see round them
+      for (const name of o.moves) MOVES[name](p, w, t, i, o, k);
+      if (p.tip) tilt(p, p.tip);
+      // Nearer cards look bigger, up to a point.
+      const near = 5.5 / (5.5 - (p.z > 0 ? 1.5 * Math.tanh(p.z / 1.5) : p.z));
+      return { x: p.x * near, y: p.y * near, r: p.r, s: p.s * near, f: turn(t, k, i) * Math.PI + p.az, z: p.z * 100 + i * 0.001 };
+    };
+    // Measure the trick once, the first time it is used, and size it to fill the screen.
+    const room = once(() => {
+      let x = 0, y = 0;
+      for (let k = 8; k < 41; k++) for (let i = k % 7; i < N; i += 7) { const q = bare(i, i / (N - 1), k / 48); x = Math.max(x, Math.abs(q.x)); y = Math.max(y, Math.abs(q.y)); }
+      return Math.min(1.3, 2.1 / x, 3.1 / y);
+    });
+    const shape = (i, u, t) => { const q = bare(i, u, t), k = room(); q.x *= k; q.y *= k; q.s *= Math.min(1, k); return q; };
+    shape.open = (i, t) => {
+      if (!LEAVE[o.leave]) return seg(t, 0, o.leave === 'burst' ? 0.13 : 0.2) * (1 - seg(t, 0.8, 1));
+      const u = i / (N - 1); return seg(t, u * 0.11, 0.1 + u * 0.11) * (1 - seg(t, 0.79 + (1 - u) * 0.1, 0.89 + (1 - u) * 0.1));
+    };
+    shape.swirl = /swirl/.test(o.leave) ? o.way * 2.6 : 0;
+    return shape;
+  }
+  function noise(o) {
+    const name = o.name, dealt = LEAVE[o.leave], changes = CHANGES[o.shapes.length];
+    return (add, listen) => {
+      const first = LIB[o.shapes[0]].at(), order = ORDERS[o.order], side = (p) => p.x / 2.4;
+      if (dealt) { for (let i = 0; i < N; i += 2) { const u = i / (N - 1); add(u * 0.11 + 0.055, 'tick', 0.7, side(first[i])); add(0.89 + (1 - u) * 0.1 - 0.012, 'tick', 0.7); } } else { add(0.035, 'slide', 0.8); add(o.leave === 'burst' ? 0.115 : 0.175, 'packet', 0.45); }
+      changes.forEach((at, m) => {
+        const next = LIB[o.shapes[m + 1]].at();
+        add(at + 0.02, 'slide', 0.8, o.way * 0.4);
+        if (o.order === 'any' || m % 2) add(at + 0.13, 'packet', 0.7);
+        else for (let i = 0; i < N; i += 3) add(at + 0.1 + order(first[i], i, i / (N - 1)) * 0.06 - 0.012, 'tick', 0.6, side(next[i]));
+      });
+      for (const move of o.moves) {
+        if (move === 'beat') BEATS.forEach((at, m) => add(at - 0.003, 'tap', m % 2 ? 0.75 : 1));
+        if (move === 'implode') { add(0.41, 'slide', 1); add(0.5, 'packet', 1); add(0.545, 'boom', 0.8); }
+        if (move === 'scatter') { add(0.43, 'slide', 1); add(0.5, 'tap', 0.7); add(0.6, 'packet', 0.7); }
+        if (move === 'peel' || move === 'swell') for (let i = 0; i < N; i += 2) { const k = order(first[i], i, i / (N - 1)); add((move === 'peel' ? 0.28 + k * 0.42 : 0.27 + k * 0.46), 'tick', 0.75, side(first[i])); }
+        if (move === 'sway' || move === 'tumble') [0.2, 0.4, 0.6].forEach((at, m) => add(at, 'slide', 0.45, m % 2 ? 0.5 : -0.5));
+        if (move === 'coin') { add(0.33, 'slide', 0.6, 0.4); add(0.6, 'slide', 0.6, -0.4); }
+      }
+      listen(0.7, 30);
+      add(0.985, 'square');
+    };
+  }
+  // Cook 500 in all, counting the hand-made ones. No two recipes share the same shapes
+  // in the same order, or the same shape with the same moves and turns.
+  const TOTAL = 500;
+  const SKIP = [70, 117, 127, 155, 159, 174, 198, 213, 222, 228, 229, 251, 263, 269, 277, 280, 294, 300, 338, 354, 377, 380, 384, 387, 401, 416, 436, 445, 465, 474, 481]; // recipes that came out too much like another one
+  (() => {
+    let n = 20251225; const random = () => { n = (n + 0x6d2b79f5) | 0; let x = Math.imul(n ^ (n >>> 15), 1 | n); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+    // Takes from a list in a random order and starts over when it runs out, so everything gets its turn.
+    const bag = (list) => { let left = []; return (ok = () => true) => { for (let tries = 0; tries < 2; tries++) { if (!left.length || tries) left = left.concat(list.map((x) => [random(), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1])); const at = left.findIndex(ok); if (at >= 0) return left.splice(at, 1)[0]; } return list[0]; }; };
+    const names = Object.keys(LIB), shape = bag(names), move = bag(Object.keys(MOVES)), second = bag(['sway', 'ripple', 'beat', 'swell', 'peel', 'pinwheel', 'wind', 'twist', 'tumble', 'coin']), turn = bag([...Object.keys(TURNS), 'open', 'sweep']), order = bag(Object.keys(ORDERS)), leave = bag(Object.keys(LEAVE));
+    const used = new Set(), want = TOTAL - Object.keys(SHAPES).length - Object.keys(PATHS).length;
+    // Pictures stay the right way up, so they can be recognized.
+    const suits = (list, flat) => (m) => !(['spin', 'layers', 'implode'].includes(m) && list.some((x) => LIB[x].picture)) && (m === 'flow' ? list.every((x) => LIB[x].closed) : m === 'layers' ? list.some((x) => LIB[x].layers > 1) && flat : flat || !['spin', 'coin', 'sway', 'wind'].includes(m));
+    for (let made = 0, round = 0; made < want; round++) {
+      const count = [1, 2, 3, 2, 1, 2, 3, 1, 2, 3][round % 10], shapes = [shape()];
+      // Shapes of one kind change into each other best, but now and then a drawing becomes a solid.
+      while (shapes.length < count) shapes.push(shape((x) => !shapes.includes(x) && (random() < 0.25 || LIB[x].flat === LIB[shapes[0]].flat)));
+      const flat = shapes.every((x) => LIB[x].flat), moves = [move(suits(shapes, flat))];
+      if (count === 1 || random() < 0.35) { const extra = second((m) => !moves.includes(m) && suits(shapes, flat)(m)); if (extra !== moves[0]) moves.push(extra); }
+      const o = { shapes, moves, turn: turn(), order: order(), leave: leave(), way: random() < 0.5 ? 1 : -1, turns: random() < 0.5 ? 0.5 : 1, flat, flowing: moves.includes('flow') }, key = count === 1 ? `${shapes[0]}:${moves[0]}` : shapes.join('>');
+      if (used.has(key) || SKIP.includes(round)) continue;
+      used.add(key); made++;
+      o.name = `m${made}`; o.round = round; RECIPES[o.name] = o;
+      SHAPES[o.name] = cook(o); CUES[o.name] = noise(o); TIME[o.name] = [0, 4300, 5000, 6200][count];
+      if (moves.some((m) => ['spin', 'layers', 'flow'].includes(m)) || !flat) SPINS.push(o.name);
+    }
+  })();
+
   let cues = [], cueAt = 0, cueKey = -1, lastTime = 0, steady = 0, shownKey = -1;
   function makeNoise(now, key, trick, t) {
     if (key !== cueKey) { cueKey = key; cues = cuesFor(trick); cueAt = 0; }
@@ -2084,11 +2391,14 @@ const shuffleShow = (() => {
   }
   const faceOfCard = (key) => sprites.get(key) || null;
   // The deck starts in order, and every trick really shuffles it once: cut in two,
-  // then dropped together. So the first spreads are neat rainbows, the later ones a mess.
+  // then dropped together. After a few tricks the riffle brings in a fresh deck, so
+  // the shapes keep their neat rainbows however long the show goes on. (The cards for
+  // the game itself are shuffled by the server, not here.)
+  const RIFFLE_EVERY = 8;
   function makeDecks(random) {
     decks = ['light', 'dark'].map((side) => fullDeck(side, !!(state && state.settings.mercy)).sort((a, b) => sortKey(a) - sortKey(b)).map((c) => [side, c.kind, c.color || '', c.value || ''].join('|')));
     N = decks[0].length; mixes = [decks[0].map((_, i) => i)];
-    for (let n = 1; n < 12; n++) {
+    for (let n = 1; n < 6; n++) {
       const old = mixes[n - 1], cut = Math.round(N * (0.42 + random() * 0.16)), left = old.slice(0, cut), right = old.slice(cut), next = [];
       while (left.length + right.length) next.push(random() * (left.length + right.length) < left.length ? left.shift() : right.shift());
       mixes.push(next);
@@ -2131,7 +2441,7 @@ const shuffleShow = (() => {
     const want = k % 2; sky += (want - sky) * 0.05; // day and night take turns
     const before = last;
     last = Array.from({ length: N }, (_, i) => pose(plan[k].name, i, t / plan[k].ms, plan[k].mirror));
-    if (lap * plan.length + k !== shownKey) { shownKey = lap * plan.length + k; const mix = mixes[Math.min(shownKey, mixes.length - 1)]; shown = mix.map((c) => decks[want][c]); }
+    if (lap * plan.length + k !== shownKey) { shownKey = lap * plan.length + k; const mix = mixes[Math.min((k % (RIFFLE_EVERY + 1)) >> 1, mixes.length - 1)]; shown = mix.map((c) => decks[want][c]); }
     paint(last, 1, stageCenter(), shown);
     makeNoise(now, lap * plan.length + k, plan[k], t);
     // A rush of air when cards speed up; steady spinning settles to a whisper.
@@ -2147,11 +2457,13 @@ const shuffleShow = (() => {
       const random = () => { n = (n + 0x6d2b79f5) | 0; let x = Math.imul(n ^ (n >>> 15), 1 | n); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
       const names = [...Object.keys(SHAPES), ...Object.keys(PATHS)].filter((name) => name !== 'riffle');
       for (let i = names.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [names[i], names[j]] = [names[j], names[i]]; }
-      // Open with the classic riffle, and come back to it now and then.
-      for (let at = 32; at > 0; at -= 8) names.splice(at, 0, 'riffle');
-      names.unshift('riffle');
+      // Don't show the same shape or the same move twice in a row.
+      const parts = (name) => (RECIPES[name] ? [...RECIPES[name].shapes, ...RECIPES[name].moves] : [name]), alike = (a, b) => parts(a).some((x) => parts(b).includes(x));
+      for (let i = 1; i < names.length; i++) for (let j = i; j < Math.min(names.length, i + 25); j++) if (!alike(names[i - 1], names[j])) { [names[i], names[j]] = [names[j], names[i]]; break; }
+      // Open with the classic riffle, and come back to it after every 8 tricks.
+      const order = []; names.forEach((name, i) => { if (i % RIFFLE_EVERY === 0) order.push('riffle'); order.push(name); });
       makeDecks(random);
-      plan = names.map((name) => ({ name, ms: TIME[name] || 3700, mirror: random() < 0.5 && !['word', 'clock', 'smiley'].includes(name) }));
+      plan = order.map((name) => ({ name, ms: TIME[name] || 3700, mirror: random() < 0.5 && !['word', 'clock', 'smiley'].includes(name) }));
       sky = 0; ending = null; last = []; cueKey = shownKey = -1; steady = 0; lastTime = 0; pace = 16; resize(); began = performance.now() - ms;
       frame = requestAnimationFrame(tick);
       if (document.fonts && document.fonts.load) document.fonts.load('20px Dela').then(() => { if (frame) makeSprites(); }).catch(() => {});
@@ -2405,7 +2717,9 @@ async function playOut(m) {
     if (e.t === 'miss' && !m.events.some((x) => x.t === 'eliminated')) { pop(e.who, 'Time’s up!'); await wait(calm.matches ? 0 : 700); if (!state) return; }
     if (e.t === 'eliminated') {
       const why = e.cards ? `reached ${cards(e.cards)}` : 'ran out of time 3 times';
-      shout(e.who === state.you ? 'You’re out!' : `${nameOf(e.who)} is out!`, e.who === state.you ? `You ${why}. You can keep watching.` : `${e.cards ? 'No mercy: they' : 'They'} ${why}.`, 2500);
+      const own = e.who === state.you, ends = state.settings.mercy && state.settings.teams; // in No Mercy, partners go down together
+      const then = !ends ? (own ? ' You can keep watching.' : '') : state.watch ? ` ${TEAMS[1 - teamOf(e.who)]} wins!` : teamOf(e.who) === teamOf(state.you) ? ' Your team loses!' : ' Your team wins!';
+      shout(own ? 'You’re out!' : `${nameOf(e.who)} is out!`, `${own ? 'You' : e.cards ? 'No mercy: they' : 'They'} ${why}.${then}`, 2500);
       await wait(calm.matches ? 0 : 2200); if (!state) return;
     }
     if (e.t === 'flip') flips++;
@@ -2510,7 +2824,10 @@ async function dealOut(m) {
   const g = m.game, ids = g.seats.map((x) => x.id), total = g.seats.reduce((sum, x) => sum + x.count, 0);
   let left = g.drawCount + total + 1;
   dealing = true;
-  state = { ...m, events: [], game: { ...g, hand: [], turn: null, next: null, drawCount: left, seats: g.seats.map((x) => ({ ...x, count: 0 })) } };
+  // Watching robots: the hand at the bottom belongs to one of them.
+  if (g.hands) { if (!g.hands[watching]) watching = ids[0]; g.hand = g.hands[watching]; }
+  const mine = g.hands ? watching : state.you;
+  state = { ...m, events: [], game: { ...g, hands: g.hands ? Object.fromEntries(ids.map((id) => [id, []])) : null, hand: [], turn: null, next: null, drawCount: left, seats: g.seats.map((x) => ({ ...x, count: 0 })) } };
   // Room for the finished hand from the start, so nothing jumps while dealing.
   const rows = g.hand.length > 9 ? 2 : 1, cw = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cw'));
   $('hand').style.minHeight = rows === 2 ? `${cw * twoRows() * 1.46 * 2 + 52}px` : '';
@@ -2524,12 +2841,12 @@ async function dealOut(m) {
 
   const step = total > 32 ? 95 : 115, flights = [], counts = {};
   for (let k = 0; k < total; k++) {
-    const id = ids[k % ids.length], card = id === state.you ? g.hand[Math.floor(k / ids.length)] : null;
+    const id = ids[k % ids.length], card = id === mine ? g.hand[Math.floor(k / ids.length)] : null;
     const deck = middle(pack), from = { x: deck.x, y: deck.y }, to = spotOf(id);
     left--; label.textContent = `${left} left`;
     flights.push(fly(card ? cardEl(card.face, g.side) : null, deck, from, to, { ms: 340, reveal: !!card, faceDown: !card }).then(() => {
       if (gone()) return;
-      if (card) { state.game.hand.push({ ...card, ok: false, bluff: false }); renderHand(state.game, false); return; }
+      if (card) { state.game.hand.push({ ...card, ok: false, bluff: false }); if (g.hands) state.game.hands[mine] = state.game.hand; renderHand(state.game, false); return; }
       const seat = seatOf(id); if (!seat) return;
       counts[id] = (counts[id] || 0) + 1;
       seat.querySelector('.fanned').append(el('i', {}, backEl())); seat.querySelector('.n').textContent = counts[id];
@@ -2609,9 +2926,9 @@ function rulesText() {
     el('dl', {}, el('dt', {}, cardEl({ kind: 'wild6', color: null }, 'light')), el('dd', {}, 'Adds 6 cards to the pile.'), el('dt', {}, cardEl({ kind: 'wild10', color: null }, 'dark')), el('dd', {}, 'Adds 10 cards. The highest plus card there is.')),
     p('When someone plays a plus card on you, answer with an equal or higher one of any color. The pile grows and moves to the next player. A lower card won’t work: no +2 on a +4, and no +4 on a +6. If you can’t answer, you take the whole pile and miss your turn.'),
     p('In No Mercy, a +4 can be played at any time and can’t be challenged. Everyone starts with at least one +4, +6 or +10. “Draw until color” cards can’t be used to answer.'),
-    p('The Mercy rule: if you ever have 25 cards or more, you’re out of the game. You can keep watching.'),
+    p('The Mercy rule: if you ever have 25 cards or more, you’re out of the game. You can keep watching. In a 2 vs 2 game, your whole team loses right away, so look after your partner.'),
     el('h3', {}, '2 vs 2 teams'),
-    p('With 4 players, the host can turn on teams and pick who plays together. Partners sit opposite each other, and the team wins as soon as either partner finishes. In a points match, both partners score the cards left in the other team’s hands. If one partner is knocked out, the other plays on alone.'),
+    p('With 4 players, the host can turn on teams and pick who plays together. Partners sit opposite each other, and the team wins as soon as either partner finishes. In a points match, both partners score the cards left in the other team’s hands. If one partner is out, the other plays on alone, except in No Mercy, where the team loses right away.'),
     p('You can see your partner’s cards during the game, but only the side that is up. Tap your partner for a bigger look. The room chat becomes a team chat: only your partner can read it, and the other team sees scrambled text.'),
     el('h3', {}, 'Best of 3 and best of 5'),
     p('In a best of 3, the first to win 3 rounds wins the match. In a best of 5, it’s the first to win 5 rounds. The room also counts how many games each player has won.'),
@@ -2622,6 +2939,7 @@ function rulesText() {
     p('In a one-round game, the others can keep playing until one player is left. Once you finish, you can watch everyone’s cards and switch between players.'),
     el('h3', {}, 'Robots'),
     p('In the lobby, the host can choose which robots play. In Settings you can rename them, change their faces, and keep up to 20.'),
+    p('On the first screen, tap “Watch robots play” for a game with robots only. Choose 2 to 4 robots, set the rules, and watch everyone’s cards. Friends can join with the room code and watch with you.'),
     el('h3', {}, 'Teasing and friends'),
     p('Tap 😜 to throw an emoji or a cheeky line at someone. Tap a player’s avatar to add them as a friend. You can chat with friends and invite them to your room from the menu.'),
     el('h3', {}, 'Points'),
@@ -2693,7 +3011,7 @@ function receiveChat(m) {
   drawChat();
 }
 // In a 2 vs 2 game the room chat becomes a private line to your partner.
-const teamChat = () => !!(state && state.settings.teams && state.phase !== 'lobby');
+const teamChat = () => !!(state && state.settings.teams && !state.watch && state.phase !== 'lobby');
 function nameChat() {
   if (!roomChatOpen()) { $('chatnote').hidden = true; return; }
   const team = teamChat(), mate = team && partnerOf(state.you);
@@ -2776,6 +3094,8 @@ function myName() {
   store.set('dt-name', n); return n;
 }
 $('create').onclick = () => { const name = myName(); if (name) enter({ t: 'create', name, avatar: myAvatar }); };
+// A room where only robots play: you pick them, set the rules and watch.
+$('watchrobots').onclick = () => { const name = myName(); if (name) { pickRobots = true; enter({ t: 'create', name, avatar: myAvatar, watch: true }); } };
 $('join').onclick = () => {
   const code = $('code').value.trim().toUpperCase();
   if (code.length !== 5) { toast('Room codes have 5 characters.'); $('code').focus(); return; }
@@ -3036,6 +3356,8 @@ function readRobots() {
 }
 const saveRobots = () => store.set('dt-robots', JSON.stringify(robots));
 const inRoomAs = (robot) => state && state.players.find((p) => p.bot && p.rid === robot.id);
+const seated = () => state.players.filter((p) => !p.watch); // in a robots-only room, people just watch
+let pickRobots = false; // open the robot list as soon as the new room is ready
 const amHost = () => !!state && state.host === state.you;
 
 // Lobby: tap a robot to seat it, tap again to send it away.
@@ -3048,8 +3370,8 @@ function openRobots() {
 }
 function drawRobots() {
   const box = $('robotlist'); if (!box || !state) return;
-  const free = state.max - state.players.length;
-  $('seatsleft').textContent = free ? `${free} seat${free === 1 ? '' : 's'} free` : 'Room is full';
+  const free = state.max - seated().length;
+  $('seatsleft').textContent = free ? `${free} seat${free === 1 ? '' : 's'} free` : state.watch ? `${state.max} robots chosen` : 'Room is full';
   box.replaceChildren(...(robots.length ? robots.map((x) => {
     const seated = inRoomAs(x);
     return el('button', {
@@ -3156,14 +3478,14 @@ for (const id of ['target', 'handsize', 'single', 'hard', 'playon']) {
 // Games won in this room, shown once somebody has won one.
 const winsEl = (p) => (p && p.wins ? el('span', { class: 'wins', role: 'img', 'aria-label': `${p.wins} game${p.wins === 1 ? '' : 's'} won` }, el('i', {}, '🏆'), String(p.wins)) : null);
 const TEAMS = ['Day team', 'Night team'];
-const teamOf = (id) => { const p = state.players.find((x) => x.id === id); return state.settings.teams && p ? p.team : null; };
+const teamOf = (id) => { const p = state.players.find((x) => x.id === id); return state.settings.teams && p && !p.watch ? p.team : null; };
 const teamTag = (team, text = TEAMS[team]) => el('span', { class: `teamtag t${team}` }, text);
 const partnerOf = (id) => state.players.find((p) => p.id !== id && p.team === teamOf(id));
 // Two boxes, one for each team. The host taps a player to move them across.
 function renderSides(host) {
   const box = $('sides'); box.hidden = !state.settings.teams;
   if (box.hidden) return false;
-  const side = (team) => state.players.filter((p) => p.team === team);
+  const side = (team) => seated().filter((p) => p.team === team);
   box.replaceChildren(...[0, 1].map((team) => el('section', { class: `side t${team}` },
     el('h3', {}, TEAMS[team], el('span', {}, `${side(team).length} of 2`)),
     ...side(team).map((p) => el('button', {
@@ -3176,15 +3498,19 @@ function renderSides(host) {
 function renderLobby() {
   $('chatturn').textContent = '';
   show('lobby'); document.body.classList.remove('dark');
-  const host = state.host === state.you, n = state.players.length;
+  const host = state.host === state.you, robotsOnly = !!state.watch, n = seated().length;
   $('lcode').textContent = state.code;
-  $('people').replaceChildren(...state.players.map((p) => el('li', {}, el('button', { class: 'face', 'aria-label': `About ${p.name}`, onclick: () => openPlayer(p.id) }, avatarEl(p.avatar, '', dotFor(p))),
+  $('people').replaceChildren(...[...seated(), ...state.players.filter((p) => p.watch)].map((p) => el('li', {}, el('button', { class: 'face', 'aria-label': `About ${p.name}`, onclick: () => openPlayer(p.id) }, avatarEl(p.avatar, '', dotFor(p))),
     el('span', { class: 'nm' }, p.name + (p.id === state.you ? ' (you)' : '')),
     winsEl(p),
     p.id === state.you ? el('button', { onclick: openFaces, 'aria-label': 'Change your avatar' }, 'Avatar') : null,
-    p.id === state.host ? el('span', { class: 'tag' }, 'Host') : p.bot ? el('span', { class: 'tag' }, 'Robot') : !p.online ? el('span', { class: 'tag' }, 'Reconnecting') : null,
+    p.watch ? el('span', { class: 'tag' }, 'Watching') : p.id === state.host ? el('span', { class: 'tag' }, 'Host') : p.bot ? el('span', { class: 'tag' }, 'Robot') : !p.online ? el('span', { class: 'tag' }, 'Reconnecting') : null,
     host && p.id !== state.you ? el('button', { onclick: () => say('kick', { id: p.id }), 'aria-label': `Remove ${p.name}` }, 'Remove') : null)));
   $('addbot').hidden = !host;
+  $('addbot').textContent = robotsOnly ? 'Choose robots' : 'Choose robot players';
+  $('addbot').className = `btn ${robotsOnly && n < 2 ? 'main' : 'quiet'}`;
+  $('start').textContent = robotsOnly ? 'Start and watch' : 'Start game';
+  if (pickRobots) { pickRobots = false; if (robotsOnly && host) setTimeout(openRobots, 0); }
   if (sheetName === 'robots') { if (host) drawRobots(); else closeSheet(); }
   $('target').value = state.settings.bestOf ? `b${state.settings.bestOf}` : state.settings.target; $('handsize').value = state.settings.hand;
   $('single').value = state.settings.single ? 'on' : 'off';
@@ -3199,12 +3525,13 @@ function renderLobby() {
   const time = state.settings.time || 0, custom = time > 0 && (customTime || !TIMES.includes(String(time)));
   $('timelimit').value = custom ? 'custom' : String(time); $('timelimit').disabled = $('minutes').disabled = !host;
   $('custombox').hidden = !custom; $('timenote').hidden = !time;
+  $('timenote').textContent = robotsOnly ? 'When time is up, the robot with the fewest cards wins.' : 'Each turn lasts 5 seconds. Anyone who runs out of time 3 times is out, but can keep watching.';
   if (document.activeElement !== $('minutes')) $('minutes').value = time || '';
   $('teams').value = state.settings.teams ? 'on' : 'off'; $('teams').disabled = !host;
   if (state.settings.teams) { $('playon').value = 'off'; $('playon').disabled = true; $('playonnote').textContent = 'With teams, a round ends when either partner finishes.'; }
   const uneven = renderSides(host);
   $('start').hidden = !host; $('start').disabled = n < 2 || uneven;
-  $('lnote').textContent = !host ? 'Waiting for the host to start.' : n < 2 ? 'You need at least 2 players.' : uneven ? (n < 4 ? `2 vs 2 needs 4 players. You have ${n}.` : 'Put 2 players on each team.') : `${n} of ${state.max} players are in.`;
+  $('lnote').textContent = !host ? 'Waiting for the host to start.' : n < 2 ? (robotsOnly ? 'Choose at least 2 robots to watch.' : 'You need at least 2 players.') : uneven ? (n < 4 ? `2 vs 2 needs 4 ${robotsOnly ? 'robots' : 'players'}. You have ${n}.` : `Put 2 ${robotsOnly ? 'robots' : 'players'} on each team.`) : robotsOnly ? `${n} robots are ready. You just watch.` : `${n} of ${state.max} players are in.`;
 }
 
 // ---------- table ----------
@@ -3230,7 +3557,7 @@ function describe(e) {
     case 'eliminated': return `${verb(e.who, 'are', 'is')} out of the game${e.cards ? ` with ${cards(e.cards)}` : ''}`;
     case 'timeup': return 'Time’s up';
     case 'left': return `${e.name} left`;
-    case 'joined': return `${e.name} joined and will play next round`;
+    case 'joined': return e.watch ? `${e.name} is watching too` : `${e.name} joined and will play next round`;
     case 'open': return 'No cards left to draw, so play any card';
     case 'reshuffle': return 'Discard pile reshuffled';
     default: return '';
@@ -3278,8 +3605,8 @@ function nextToWatch(step) {
   for (let i = 0; i < n; i++) { at = (at + step + n) % n; if (hands[seats[at].id]) return seats[at].id; }
   return state.you;
 }
-$('watchnext').onclick = () => { if (isWatching()) { watching = nextToWatch(1); render(state); } };
-$('watchprev').onclick = () => { if (isWatching()) { watching = nextToWatch(-1); render(state); } };
+$('watchnext').onclick = () => { if (isWatching() && !dealing) { watching = nextToWatch(1); render(state); } };
+$('watchprev').onclick = () => { if (isWatching() && !dealing) { watching = nextToWatch(-1); render(state); } };
 
 // The moment a move is made, the old highlights are out of date. Until the server
 // answers, light only cards that could still be added this turn, and ignore taps.
@@ -3394,7 +3721,7 @@ function renderHand(g, myTurn) {
 function showPile(total) { $('pileup').hidden = !total; $('pileup').textContent = total ? `+${total}` : ''; }
 
 // Three dots: green for a chance left, red for a turn that ran out.
-const livesEl = (g, s) => (g.chances && s ? el('span', { class: 'lives', role: 'img', 'aria-label': `${g.chances - s.missed} of ${g.chances} chances left` },
+const livesEl = (g, s) => (g.chances && s && !state.watch ? el('span', { class: 'lives', role: 'img', 'aria-label': `${g.chances - s.missed} of ${g.chances} chances left` },
   ...Array.from({ length: g.chances }, (_, i) => el('i', { class: i < s.missed ? 'gone' : '' }))) : null);
 
 function renderTable(before) {
@@ -3426,7 +3753,7 @@ function renderTable(before) {
     return el('button', {
       class: `seat ${places[i]}${g.turn === s.id ? ' now' : ''}${p.online ? '' : ' away'}${s.place || s.eliminated ? ' out' : ''}${seen ? ' open' : ''}${mate ? ' partner' : ''}`,
       'aria-label': seen ? `Watch ${p.name}, ${cards(s.count)}` : `${p.name}, ${s.eliminated ? 'out of the game' : s.place ? `finished ${ordinal(s.place)}` : cards(s.count)}, ${STATUS[p.status] || ''}`,
-      'data-id': s.id, type: 'button', onclick: () => { if (seen) { watching = s.id; render(state); } else openPlayer(s.id); },
+      'data-id': s.id, type: 'button', onclick: () => { if (seen && !dealing) { watching = s.id; render(state); } else openPlayer(s.id); },
     },
     el('span', { class: 'who' }, avatarEl(p.avatar, g.turn === s.id ? 'on' : '', dotFor(p), el('span', { class: 'n' }, s.place ? ordinal(s.place) : String(s.count))), el('span', { class: `nm${state.settings.teams ? ` t${p.team}` : ''}` }, s.id === me ? 'You' : p.name), livesEl(g, s)),
     s.eliminated ? el('span', { class: 'gone-tag' }, 'Out') : s.place ? el('span', { class: 'fanned medal' }, ['', '🥇', '🥈', '🥉', '🏁'][s.place])
@@ -3463,7 +3790,7 @@ function renderTable(before) {
       : g.run ? runWords(g)
         : g.hasDrawn ? 'You can play the card you drew.'
         : g.hand.some((c) => c.ok) ? sayWhatToPlay(g) : g.hard ? 'No match. Tap the deck and draw until a card fits.' : 'No match. Tap the deck to draw.';
-  if (spectate) $('status').textContent = `You’re watching ${nameOf(base)}. ${g.turn === base ? 'It’s their turn.' : `${nameOf(g.turn)}’s turn.`}`;
+  if (spectate && g.turn !== null) $('status').textContent = `You’re watching ${nameOf(base)}. ${g.turn === base ? 'It’s their turn.' : `${nameOf(g.turn)}’s turn.`}`;
 
   const self = state.players.find((x) => x.id === base);
   $('myface').replaceChildren(avatarEl(self ? self.avatar : 0, g.turn === base ? 'on' : '', dotFor(self)), livesEl(g, g.seats.find((s) => s.id === base)) || '', state.settings.teams && self ? teamTag(self.team, ['Day', 'Night'][self.team]) : '');
@@ -3472,7 +3799,7 @@ function renderTable(before) {
   $('acts').hidden = spectate; $('watchbar').hidden = !spectate;
   $('watchprev').disabled = $('watchnext').disabled = !spectate || Object.keys(g.hands).length < 2;
   $('chatturn').textContent = g.turn === me ? 'Your turn' : '';
-  if (!g.seats.some((x) => x.id === me) && state.phase === 'playing') $('status').textContent = 'You’re in! You’ll get cards when this round ends.';
+  if (!spectate && !g.seats.some((x) => x.id === me) && state.phase === 'playing') $('status').textContent = 'You’re in! You’ll get cards when this round ends.';
   renderHand(spectate ? { ...g, hand: g.hands[base].map((c) => ({ ...c, ok: false, bluff: false })) } : g, myTurn);
   fitCircle();
   drawMateHand();
@@ -3627,6 +3954,7 @@ function openResults() {
       el('tr', {}, el('th', {}, 'Player'), el('th', {}, 'Cards left'), el('th', {}, places ? 'Place' : bestOf ? 'Rounds won' : multi ? 'Total' : 'Points left')),
       ...rows.map((x) => el('tr', { class: (teams ? x.team === r.team : x.id === r.winner) ? 'win' : '' },
         el('td', {}, el('span', { class: 'p' }, avatarEl((state.players.find((p) => p.id === x.id) || { avatar: 0 }).avatar), who(x.id), teams ? teamTag(x.team, ['Day', 'Night'][x.team]) : null, final ? winsEl(person(x.id)) : null)), el('td', {}, String(x.cards.length)), el('td', {}, places ? (x.eliminated ? 'Out' : ordinal(x.place)) : bestOf ? `${x.rounds} of ${bestOf}` : String(multi ? x.score : x.points))))),
+    ...(teams && state.settings.mercy && !r.timeUp ? r.rows.filter((x) => x.eliminated).map((x) => el('p', {}, `${who(x.id)} ${x.id === state.you ? 'were' : 'was'} knocked out, so the ${TEAMS[x.team].toLowerCase()} loses.`)) : []),
     places && !rows[rows.length - 1].eliminated ? el('p', {}, `${who(rows[rows.length - 1].id)} finished last.`) : '',
     final && state.players.some((p) => p.wins) ? el('p', { class: 'note' }, '🏆 shows how many games each player has won in this room.') : null,
     bestOf && !final ? el('p', {}, `Round ${state.round} is over. The first ${teams ? 'team' : 'player'} to win ${bestOf} rounds wins the match.`) : '',
