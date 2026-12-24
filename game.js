@@ -13,6 +13,7 @@ const COLORS = {
 const HAND_SIZE = 7;      // default starting cards; the host can change it
 const MIN_HAND = 3;
 const MAX_HAND = 15;
+const CHANCES = 3;        // timed games: missed turns before a player is out
 const MIN_PLAYERS = 2;
 const MAX_PLAYERS = 4;
 
@@ -71,7 +72,7 @@ const isWild = (face) => face.kind.startsWith('wild');
 const pointsFor = (face) => (face.kind === 'number' ? face.value : POINTS[face.kind]);
 
 class Game {
-  constructor(playerIds, { int = secureInt, first = 0, multi = false, hand = HAND_SIZE, hard = false, playOn = false } = {}) {
+  constructor(playerIds, { int = secureInt, first = 0, multi = false, hand = HAND_SIZE, hard = false, playOn = false, timed = false } = {}) {
     if (playerIds.length < MIN_PLAYERS || playerIds.length > MAX_PLAYERS) {
       fail(`A game needs ${MIN_PLAYERS} to ${MAX_PLAYERS} players.`);
     }
@@ -80,6 +81,9 @@ class Game {
     this.hard = hard;        // no match: keep drawing until a card fits
     this.playOn = playOn;    // the round goes on until one player is left
     this.finished = [];      // players who are out of cards, first one first
+    this.timed = timed;      // turns are on a clock, kept by the server
+    this.missed = new Map(); // turns each player let run out
+    this.eliminated = [];    // players who missed too many, first one first
     this.side = 'light';
     this.order = [...playerIds];
     this.turn = first % playerIds.length;
@@ -112,13 +116,14 @@ class Game {
   get current() { return this.order[this.turn]; }
   get backSide() { return this.side === 'light' ? 'dark' : 'light'; }
   top() { return this.discard[this.discard.length - 1][this.side]; }
-  get playing() { return this.order.filter((id) => !this.finished.includes(id)); }
+  isOut(id) { return this.finished.includes(id) || this.eliminated.includes(id); }
+  get playing() { return this.order.filter((id) => !this.isOut(id)); }
   // Walk around the table, passing over anyone who has already finished.
   seat(steps) {
     const n = this.order.length;
     let at = this.turn;
     for (let i = 0; i < steps; i++) {
-      do at = (at + this.dir + n) % n; while (this.finished.includes(this.order[at]));
+      do at = (at + this.dir + n) % n; while (this.isOut(this.order[at]));
     }
     return at;
   }
@@ -205,8 +210,9 @@ class Game {
     this.log({ t: 'flip', side: this.side });
   }
 
-  finish() {
-    for (const id of this.playing) this.finished.push(id);
+  // Whoever is still in comes next, then anyone eliminated, the last one out first.
+  finish(rest = this.playing) {
+    this.finished.push(...rest, ...[...this.eliminated].reverse());
     this.over = true;
     this.winner = this.finished[0];
     this.pending = null;
@@ -216,11 +222,44 @@ class Game {
     this.log({ t: 'win', who: this.winner });
   }
 
+  handPoints(id) { return this.hands.get(id).reduce((sum, c) => sum + pointsFor(c[this.side]), 0); }
+
   results() {
-    return this.order.map((id) => {
-      const cards = this.hands.get(id).map((c) => c[this.side]);
-      return { id, cards, place: this.finished.indexOf(id) + 1, points: cards.reduce((sum, f) => sum + pointsFor(f), 0) };
-    });
+    return this.order.map((id) => ({
+      id, cards: this.hands.get(id).map((c) => c[this.side]), place: this.finished.indexOf(id) + 1,
+      points: this.handPoints(id), eliminated: this.eliminated.includes(id),
+    }));
+  }
+
+  // ---------- timed games ----------
+  // This player's turn ran out. Cards already laid down count as a turn, and a +4
+  // left unanswered is taken. Anything else is a missed turn.
+  missTurn(id) {
+    this.requireTurn(id);
+    if (this.pending || this.run) {
+      this.log({ t: 'timeout', who: id });
+      this.passFor(id);
+      return;
+    }
+    this.beginMove();
+    const missed = (this.missed.get(id) || 0) + 1;
+    this.missed.set(id, missed);
+    this.log({ t: 'miss', who: id, left: CHANCES - missed });
+    this.advance(1);
+    if (missed < CHANCES) return;
+    this.eliminated.push(id);
+    this.called.delete(id);
+    this.log({ t: 'eliminated', who: id });
+    if (this.playing.length < MIN_PLAYERS) this.finish();
+  }
+
+  // The whole game ran out of time: fewest cards wins, then fewest points in hand.
+  timeUp() {
+    if (this.over) return;
+    this.moves++;
+    this.log({ t: 'timeup' });
+    const size = (id) => this.hands.get(id).length;
+    this.finish(this.playing.sort((a, b) => size(a) - size(b) || this.handPoints(a) - this.handPoints(b)));
   }
 
   // ---------- moves ----------
@@ -424,6 +463,7 @@ class Game {
     const wasCurrent = index === this.turn;
     const place = this.finished.indexOf(id);
     if (place >= 0) this.finished.splice(place, 1);
+    this.eliminated = this.eliminated.filter((p) => p !== id);
     // Whoever should play once this seat is gone.
     const others = this.playing.some((p) => p !== id);
     const turnId = !wasCurrent ? this.current : others ? this.order[this.seat(1)] : null;
@@ -468,9 +508,12 @@ class Game {
         count: this.hands.get(pid).length,
         called: this.called.has(pid),
         place: this.finished.indexOf(pid) + 1, // 0 while still playing
+        missed: this.missed.get(pid) || 0,
+        eliminated: this.eliminated.includes(pid),
       })),
-      // Players who have finished may watch everyone's cards.
-      hands: this.playOn && !this.over && this.finished.includes(id)
+      chances: this.timed ? CHANCES : 0,
+      // Players who have finished, or are out, may watch everyone's cards.
+      hands: !this.over && this.order.includes(id) && this.isOut(id)
         ? Object.fromEntries(this.playing.map((pid) => [pid, this.hands.get(pid).map((c) => ({ id: c.id, face: c[this.side] }))]))
         : null,
     };

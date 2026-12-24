@@ -109,6 +109,9 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
 .opts small { font-weight: 400; font-size: 13px; color: var(--soft); }
 .opts label { display: grid; gap: 6px; font-weight: 600; font-size: 15px; }
 .opts select { height: 48px; width: 100%; border: 0; border-radius: 12px; padding: 0 12px; background: var(--paper); }
+.opts .custom { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.opts .custom[hidden] { display: none; }
+.opts .custom input { width: 96px; height: 48px; border: 2px solid var(--line); border-radius: 12px; padding: 0 12px; background: var(--paper); color: var(--ink); font-size: 18px; font-weight: 700; }
 .opts select:disabled { opacity: 1; color: var(--soft); }
 .row { display: flex; flex: none; gap: 10px; } .row > * { flex: 1; }
 .push { margin-top: auto; display: grid; gap: 6px; position: sticky; bottom: 0; background: var(--sky); padding: 10px 0; }
@@ -168,6 +171,22 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
 @keyframes spotseat { 50% { transform: scale(1.09); } }
 @keyframes spotbox { 0%, 100% { box-shadow: 0 0 0 3px var(--ink), 0 0 10px 4px var(--glow); } 50% { box-shadow: 0 0 0 3px var(--ink), 0 0 24px 14px var(--glow); } }
 .seat.away .nm { opacity: .55; text-decoration: line-through; }
+/* Timed games: the game clock by the circle, each turn's seconds, and three chances. */
+#clock {
+  position: absolute; z-index: 2; right: 0; top: 0; padding: 5px 10px; border-radius: 13px; background: var(--ink); color: var(--sky);
+  font: 400 17px/1.15 "Dela", system-ui; box-shadow: 0 0 0 3px var(--sky); font-variant-numeric: tabular-nums;
+}
+#clock.low { background: #d3222f; color: #fff; animation: tick 1s ease-in-out infinite; }
+@keyframes tick { 50% { transform: scale(1.1); } }
+#turnclock { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; justify-self: end; background: var(--glow); color: var(--glow-ink); font: 400 20px/1 "Dela", system-ui; }
+#turnclock[hidden] { display: none; }
+#turnclock.low { background: #d3222f; color: #fff; animation: tick .5s ease-in-out infinite; }
+.lives { display: flex; justify-content: center; gap: 4px; }
+.lives i { width: 10px; height: 10px; border-radius: 50%; background: #1fae5b; box-shadow: 0 0 0 1.5px #fff; }
+.lives i.gone { background: #e02c3a; }
+.seat.top .lives { flex-direction: column; }
+#myface { position: relative; } #myface .lives { justify-content: flex-start; margin: 9px 0 -4px 3px; }
+.gone-tag { padding: 5px 12px; border-radius: 11px; background: #d3222f; color: #fff; font-weight: 700; font-size: 14px; }
 .seat.out .n { background: var(--glow); color: var(--glow-ink); }
 .medal { font: 34px/1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
 /* Watching: a finished player sees real cards instead of backs. */
@@ -493,6 +512,9 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
     <label class="full">When someone wins<select id="playon"><option value="on">Keep playing until one player is left</option><option value="off">End the game</option></select><small id="playonnote"></small></label>
     <label class="full">1 card per turn<select id="single"><option value="off">Off, play all matching cards together</option><option value="on">On</option></select></label>
     <label class="full">Hard mode<select id="hard"><option value="off">Off, draw one card if nothing matches</option><option value="on">On, keep drawing until a card matches</option></select></label>
+    <label class="full">Time limit<select id="timelimit"><option value="0">Off</option><option value="3">3 minutes</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="20">20 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="custom">Custom time</option></select></label>
+    <label class="full custom" id="custombox" hidden><input id="minutes" type="number" inputmode="numeric" min="1" max="120" step="1" aria-label="Minutes, from 1 to 120">minutes (1 to 120)</label>
+    <small class="full" id="timenote" hidden>Each turn lasts 5 seconds. Anyone who runs out of time 3 times is out, but can keep watching.</small>
   </div>
   <div class="push">
     <p class="note" id="lnote"></p>
@@ -515,11 +537,12 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
     <div class="orb" id="orb"><svg class="dirs" id="dirs" viewBox="0 0 100 100" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M28 13A43 43 0 0 1 72 13M66 5.500 72 13 63 15.500M72 87A43 43 0 0 1 28 87M34 94.500 28 87 37 84.500"/></svg></div>
     <div class="piles"><button class="pile" id="deck"></button><div class="pile" id="top"></div></div>
     <p id="choosing" role="status" hidden></p>
+    <div id="clock" role="timer" aria-label="Time left in the game" hidden></div>
   </div>
   </div>
   <div class="under"><button class="chatbtn" id="teasebtn" aria-label="Tease the others"><span class="emo" aria-hidden="true">😜</span></button><div id="ticker"></div><button class="chatbtn" data-chat aria-label="Open room chat"><svg aria-hidden="true"><use href="#k-chat"/></svg><span class="badge" hidden></span></button></div>
   <div class="shelf">
-    <div class="turnrow"><span id="myface"></span><p id="status" aria-live="polite"></p><span></span></div>
+    <div class="turnrow"><span id="myface"></span><p id="status" aria-live="polite"></p><span id="turnclock" role="timer" aria-label="Seconds left this turn" hidden></span></div>
     <div id="hand"></div>
     <div id="handbar" role="scrollbar" aria-controls="hand" aria-orientation="horizontal" aria-label="Scroll your cards" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0" hidden><div id="handthumb"></div></div>
     <div class="acts" id="watchbar" hidden><button class="btn quiet" id="watchprev">Previous player</button><button class="btn main" id="watchnext">Next player</button></div>
@@ -558,6 +581,7 @@ const COLORS = {
 const HAND_SIZE = 7;      // default starting cards; the host can change it
 const MIN_HAND = 3;
 const MAX_HAND = 15;
+const CHANCES = 3;        // timed games: missed turns before a player is out
 const MIN_PLAYERS = 2;
 const MAX_PLAYERS = 4;
 
@@ -616,7 +640,7 @@ const isWild = (face) => face.kind.startsWith('wild');
 const pointsFor = (face) => (face.kind === 'number' ? face.value : POINTS[face.kind]);
 
 class Game {
-  constructor(playerIds, { int = secureInt, first = 0, multi = false, hand = HAND_SIZE, hard = false, playOn = false } = {}) {
+  constructor(playerIds, { int = secureInt, first = 0, multi = false, hand = HAND_SIZE, hard = false, playOn = false, timed = false } = {}) {
     if (playerIds.length < MIN_PLAYERS || playerIds.length > MAX_PLAYERS) {
       fail(`A game needs ${MIN_PLAYERS} to ${MAX_PLAYERS} players.`);
     }
@@ -625,6 +649,9 @@ class Game {
     this.hard = hard;        // no match: keep drawing until a card fits
     this.playOn = playOn;    // the round goes on until one player is left
     this.finished = [];      // players who are out of cards, first one first
+    this.timed = timed;      // turns are on a clock, kept by the server
+    this.missed = new Map(); // turns each player let run out
+    this.eliminated = [];    // players who missed too many, first one first
     this.side = 'light';
     this.order = [...playerIds];
     this.turn = first % playerIds.length;
@@ -657,13 +684,14 @@ class Game {
   get current() { return this.order[this.turn]; }
   get backSide() { return this.side === 'light' ? 'dark' : 'light'; }
   top() { return this.discard[this.discard.length - 1][this.side]; }
-  get playing() { return this.order.filter((id) => !this.finished.includes(id)); }
+  isOut(id) { return this.finished.includes(id) || this.eliminated.includes(id); }
+  get playing() { return this.order.filter((id) => !this.isOut(id)); }
   // Walk around the table, passing over anyone who has already finished.
   seat(steps) {
     const n = this.order.length;
     let at = this.turn;
     for (let i = 0; i < steps; i++) {
-      do at = (at + this.dir + n) % n; while (this.finished.includes(this.order[at]));
+      do at = (at + this.dir + n) % n; while (this.isOut(this.order[at]));
     }
     return at;
   }
@@ -750,8 +778,9 @@ class Game {
     this.log({ t: 'flip', side: this.side });
   }
 
-  finish() {
-    for (const id of this.playing) this.finished.push(id);
+  // Whoever is still in comes next, then anyone eliminated, the last one out first.
+  finish(rest = this.playing) {
+    this.finished.push(...rest, ...[...this.eliminated].reverse());
     this.over = true;
     this.winner = this.finished[0];
     this.pending = null;
@@ -761,11 +790,44 @@ class Game {
     this.log({ t: 'win', who: this.winner });
   }
 
+  handPoints(id) { return this.hands.get(id).reduce((sum, c) => sum + pointsFor(c[this.side]), 0); }
+
   results() {
-    return this.order.map((id) => {
-      const cards = this.hands.get(id).map((c) => c[this.side]);
-      return { id, cards, place: this.finished.indexOf(id) + 1, points: cards.reduce((sum, f) => sum + pointsFor(f), 0) };
-    });
+    return this.order.map((id) => ({
+      id, cards: this.hands.get(id).map((c) => c[this.side]), place: this.finished.indexOf(id) + 1,
+      points: this.handPoints(id), eliminated: this.eliminated.includes(id),
+    }));
+  }
+
+  // ---------- timed games ----------
+  // This player's turn ran out. Cards already laid down count as a turn, and a +4
+  // left unanswered is taken. Anything else is a missed turn.
+  missTurn(id) {
+    this.requireTurn(id);
+    if (this.pending || this.run) {
+      this.log({ t: 'timeout', who: id });
+      this.passFor(id);
+      return;
+    }
+    this.beginMove();
+    const missed = (this.missed.get(id) || 0) + 1;
+    this.missed.set(id, missed);
+    this.log({ t: 'miss', who: id, left: CHANCES - missed });
+    this.advance(1);
+    if (missed < CHANCES) return;
+    this.eliminated.push(id);
+    this.called.delete(id);
+    this.log({ t: 'eliminated', who: id });
+    if (this.playing.length < MIN_PLAYERS) this.finish();
+  }
+
+  // The whole game ran out of time: fewest cards wins, then fewest points in hand.
+  timeUp() {
+    if (this.over) return;
+    this.moves++;
+    this.log({ t: 'timeup' });
+    const size = (id) => this.hands.get(id).length;
+    this.finish(this.playing.sort((a, b) => size(a) - size(b) || this.handPoints(a) - this.handPoints(b)));
   }
 
   // ---------- moves ----------
@@ -969,6 +1031,7 @@ class Game {
     const wasCurrent = index === this.turn;
     const place = this.finished.indexOf(id);
     if (place >= 0) this.finished.splice(place, 1);
+    this.eliminated = this.eliminated.filter((p) => p !== id);
     // Whoever should play once this seat is gone.
     const others = this.playing.some((p) => p !== id);
     const turnId = !wasCurrent ? this.current : others ? this.order[this.seat(1)] : null;
@@ -1013,9 +1076,12 @@ class Game {
         count: this.hands.get(pid).length,
         called: this.called.has(pid),
         place: this.finished.indexOf(pid) + 1, // 0 while still playing
+        missed: this.missed.get(pid) || 0,
+        eliminated: this.eliminated.includes(pid),
       })),
-      // Players who have finished may watch everyone's cards.
-      hands: this.playOn && !this.over && this.finished.includes(id)
+      chances: this.timed ? CHANCES : 0,
+      // Players who have finished, or are out, may watch everyone's cards.
+      hands: !this.over && this.order.includes(id) && this.isOut(id)
         ? Object.fromEntries(this.playing.map((pid) => [pid, this.hands.get(pid).map((c) => ({ id: c.id, face: c[this.side] }))]))
         : null,
     };
@@ -1640,6 +1706,11 @@ async function playOut(m) {
       shout(place, e.who === state.you ? 'You finished! Now you can watch everyone’s cards.' : `${nameOf(e.who)} is out of cards. The game goes on!`, 2500);
       await wait(calm.matches ? 0 : 2200); if (!state) return;
     }
+    if (e.t === 'miss' && !m.events.some((x) => x.t === 'eliminated')) { pop(e.who, 'Time’s up!'); await wait(calm.matches ? 0 : 700); if (!state) return; }
+    if (e.t === 'eliminated') {
+      shout(e.who === state.you ? 'You’re out!' : `${nameOf(e.who)} is out!`, e.who === state.you ? 'You ran out of time 3 times. You can keep watching.' : 'Ran out of time 3 times.', 2500);
+      await wait(calm.matches ? 0 : 2200); if (!state) return;
+    }
     if (e.t === 'flip') flips++;
     if (calm.matches) continue;
     if (e.t === 'skip') { await hopSkips(e); if (!state) return; }
@@ -1824,6 +1895,9 @@ function openRules() {
     p('Draw cards add up, so three +1s make +3. Each Skip card skips one more turn around the table, and with enough of them it can even pass over you. Two Flips turn everything over and back again.'),
     el('h3', {}, 'Hard mode'),
     p('With hard mode on, if nothing in your hand matches, you keep drawing until a card fits.'),
+    el('h3', {}, 'Time limit'),
+    p('The host can set how long the game lasts. Then you have 5 seconds to play on each turn, or 10 to answer a +4. Drawing a card or adding another one gives you 5 more. Each player has 3 green dots, and one turns red every time their turn runs out. After 3 red dots you’re out, but you can keep watching.'),
+    p('When the game’s time is up, the player with the fewest cards wins. If two players have the same number, the one with fewer points in hand wins. In a points match, the highest score wins.'),
     el('h3', {}, 'After someone wins'),
     p('In a one-round game, the others can keep playing until one player is left. Once you finish, you can watch everyone’s cards and switch between players.'),
     el('h3', {}, 'Robots'),
@@ -2262,6 +2336,22 @@ $('share').onclick = async () => {
 };
 $('addbot').onclick = openRobots;
 $('start').onclick = () => say('start');
+// The time limit: a list of usual lengths, or any number of minutes.
+const TIMES = [...$('timelimit').options].map((o) => o.value);
+let customTime = false;
+$('timelimit').onchange = () => {
+  customTime = $('timelimit').value === 'custom';
+  const time = customTime ? state.settings.time || 12 : +$('timelimit').value;
+  say('settings', { time });
+  if (customTime) { $('custombox').hidden = false; $('minutes').value = time; $('minutes').focus(); $('minutes').select(); }
+};
+$('minutes').addEventListener('input', () => { const n = +$('minutes').value; if (Number.isInteger(n) && n >= 1 && n <= 120) say('settings', { time: n }); });
+$('minutes').addEventListener('change', () => {
+  const time = Math.max(1, Math.min(120, Math.round(+$('minutes').value) || state.settings.time || 12));
+  $('minutes').value = time; say('settings', { time });
+});
+$('minutes').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('minutes').blur(); });
+
 for (const id of ['target', 'handsize', 'single', 'hard', 'playon']) {
   $(id).onchange = () => say('settings', { target: +$('target').value, hand: +$('handsize').value, single: $('single').value === 'on', hard: $('hard').value === 'on', ...(+$('target').value || $('playon').disabled ? {} : { playOn: $('playon').value === 'on' }) });
 }
@@ -2287,6 +2377,10 @@ function renderLobby() {
   $('playonnote').textContent = points ? 'In a points match, each round ends as soon as someone wins.' : '';
   $('target').disabled = $('handsize').disabled = $('single').disabled = $('hard').disabled = !host;
   $('playon').disabled = !host || points;
+  const time = state.settings.time || 0, custom = time > 0 && (customTime || !TIMES.includes(String(time)));
+  $('timelimit').value = custom ? 'custom' : String(time); $('timelimit').disabled = $('minutes').disabled = !host;
+  $('custombox').hidden = !custom; $('timenote').hidden = !time;
+  if (document.activeElement !== $('minutes')) $('minutes').value = time || '';
   $('start').hidden = !host; $('start').disabled = n < 2;
   $('lnote').textContent = !host ? 'Waiting for the host to start.' : n < 2 ? 'You need at least 2 players.' : `${n} of ${state.max} players are in.`;
 }
@@ -2309,6 +2403,9 @@ function describe(e) {
     case 'forgot': return `${verb(e.who, 'take', 'takes')} 2 cards for not saying “Last card!”`;
     case 'challenge': return e.caught ? `${who(e.by)} still had a card that matched` : `${who(e.by)} had ${pileWords(e.from).none}`;
     case 'timeout': return `${who(e.who)} ran out of time`;
+    case 'miss': return `${verb(e.who, 'miss', 'misses')} a turn. ${e.left ? `${e.left} chance${e.left > 1 ? 's' : ''} left` : 'No chances left'}`;
+    case 'eliminated': return `${verb(e.who, 'are', 'is')} out of the game`;
+    case 'timeup': return 'Time’s up';
     case 'left': return `${e.name} left`;
     case 'joined': return `${e.name} joined and will play next round`;
     case 'open': return 'No cards left to draw, so play any card';
@@ -2470,6 +2567,10 @@ function renderHand(g, myTurn) {
   if (sent) dimHand();
 }
 
+// Three dots: green for a chance left, red for a turn that ran out.
+const livesEl = (g, s) => (g.chances && s ? el('span', { class: 'lives', role: 'img', 'aria-label': `${g.chances - s.missed} of ${g.chances} chances left` },
+  ...Array.from({ length: g.chances }, (_, i) => el('i', { class: i < s.missed ? 'gone' : '' }))) : null);
+
 function renderTable(before) {
   show('table');
   const me = state.you, old = before && before.game;
@@ -2495,12 +2596,12 @@ function renderTable(before) {
     const p = state.players.find((x) => x.id === s.id) || { name: '?', online: true, status: 'online' };
     const seen = spectate && g.hands[s.id];
     return el('button', {
-      class: `seat ${places[i]}${g.turn === s.id ? ' now' : ''}${p.online ? '' : ' away'}${s.place ? ' out' : ''}${seen ? ' open' : ''}`,
-      'aria-label': seen ? `Watch ${p.name}, ${cards(s.count)}` : `${p.name}, ${s.place ? `finished ${ordinal(s.place)}` : cards(s.count)}, ${STATUS[p.status] || ''}`,
+      class: `seat ${places[i]}${g.turn === s.id ? ' now' : ''}${p.online ? '' : ' away'}${s.place || s.eliminated ? ' out' : ''}${seen ? ' open' : ''}`,
+      'aria-label': seen ? `Watch ${p.name}, ${cards(s.count)}` : `${p.name}, ${s.eliminated ? 'out of the game' : s.place ? `finished ${ordinal(s.place)}` : cards(s.count)}, ${STATUS[p.status] || ''}`,
       'data-id': s.id, type: 'button', onclick: () => { if (seen) { watching = s.id; render(state); } else openPlayer(s.id); },
     },
-    el('span', { class: 'who' }, avatarEl(p.avatar, g.turn === s.id ? 'on' : '', dotFor(p), el('span', { class: 'n' }, s.place ? ordinal(s.place) : String(s.count))), el('span', { class: 'nm' }, s.id === me ? 'You' : p.name)),
-    s.place ? el('span', { class: 'fanned medal' }, ['', '🥇', '🥈', '🥉', '🏁'][s.place])
+    el('span', { class: 'who' }, avatarEl(p.avatar, g.turn === s.id ? 'on' : '', dotFor(p), el('span', { class: 'n' }, s.place ? ordinal(s.place) : String(s.count))), el('span', { class: 'nm' }, s.id === me ? 'You' : p.name), livesEl(g, s)),
+    s.eliminated ? el('span', { class: 'gone-tag' }, 'Out') : s.place ? el('span', { class: 'fanned medal' }, ['', '🥇', '🥈', '🥉', '🏁'][s.place])
       : el('span', { class: 'fanned' }, ...(seen ? sortHand(seen).slice(0, 30).map((c) => el('i', {}, cardEl(c.face, g.side))) : Array.from({ length: Math.min(s.count, 30) }, () => el('i', {}, backEl())))));
   }));
   $('dirs').classList.toggle('back', g.dir < 0);
@@ -2536,7 +2637,7 @@ function renderTable(before) {
   if (spectate) $('status').textContent = `You’re watching ${nameOf(base)}. ${g.turn === base ? 'It’s their turn.' : `${nameOf(g.turn)}’s turn.`}`;
 
   const self = state.players.find((x) => x.id === base);
-  $('myface').replaceChildren(avatarEl(self ? self.avatar : 0, g.turn === base ? 'on' : '', dotFor(self)));
+  $('myface').replaceChildren(avatarEl(self ? self.avatar : 0, g.turn === base ? 'on' : '', dotFor(self)), livesEl(g, g.seats.find((s) => s.id === base)) || '');
   $('hand').classList.toggle('waiting', g.turn !== me && !spectate && state.phase !== 'dealing');
   $('hand').classList.toggle('watch', spectate);
   $('acts').hidden = spectate; $('watchbar').hidden = !spectate;
@@ -2561,6 +2662,7 @@ function renderTable(before) {
   $('draw').disabled = !myTurn;
 
   timerLen = state.msTotal || 0; timerEnd = timerLen ? state.at + state.msLeft : 0;
+  tickClocks();
   if (g.turn === me && (!old || old.turn !== me || before.phase !== 'playing') && navigator.vibrate) { try { navigator.vibrate(60); } catch { /* blocked */ } }
 
   // sheets that belong to a moment in the game
@@ -2570,7 +2672,29 @@ function renderTable(before) {
   if (['pick', 'warn'].includes(sheetName) && !(myTurn && g.hand.some((c) => c.id === choosing && c.ok))) closeSheet();
 }
 
+function tickClocks() {
+  const g = state && state.game, clock = g && state.phase !== 'gameEnd' ? state.clock : null, now = performance.now();
+  $('clock').hidden = !clock;
+  if (clock) {
+    const s = Math.ceil(Math.max(0, clock.left - (clock.on ? now - state.at : 0)) / 1000);
+    const text = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    if ($('clock').textContent !== text) $('clock').textContent = text;
+    $('clock').classList.toggle('low', clock.on && s <= 10);
+  }
+  // Counts down for whoever is playing now, robots aside.
+  const turn = clock && clock.on && g.turn && timerLen;
+  $('turnclock').hidden = !turn;
+  if (turn) {
+    const s = Math.ceil(Math.max(0, Math.min(timerLen, timerEnd - now)) / 1000);
+    if ($('turnclock').textContent !== String(s)) $('turnclock').textContent = s;
+    $('turnclock').classList.toggle('low', g.turn === state.you && s <= 2);
+    const note = document.getElementById('answertime');
+    if (note) note.textContent = `Decide in ${s} second${s === 1 ? '' : 's'}, or you’ll take the cards.`;
+  }
+}
+
 setInterval(() => {
+  tickClocks();
   const left = timerLen ? Math.max(0, (timerEnd - performance.now()) / timerLen) : 1;
   $('orb').style.setProperty('--left', left.toFixed(3));
 }, 200);
@@ -2587,6 +2711,7 @@ function openAnswer(g) {
     k > 1 ? el('p', {}, `That adds up to ${total} cards.`) : null,
     el('p', {}, el('b', {}, pile.last), ` A +4 is only fair if ${by} had ${pile.none}.`),
     el('p', {}, `Do you think ${by} is still hiding ${pile.one}?`),
+    state.clock ? el('p', { id: 'answertime' }) : null,
     btn(`I’ll take ${total} cards`, () => answer('accept', 'Taking the cards…'), 'main'),
     btn(`Challenge ${by}`, () => answer('challenge', `Checking ${by}’s cards…`)),
     el('ul', { class: 'odds' },
@@ -2637,15 +2762,16 @@ function openResults() {
   const multi = state.settings.target > 0;
   const rows = r.rows.map((x) => ({ ...x, score: (state.players.find((p) => p.id === x.id) || { score: 0 }).score }))
     .sort((a, b) => (multi ? b.score - a.score : 0) || a.points - b.points);
-  const places = r.playOn && r.rows.length > 1;
+  const places = !multi && r.rows.length > 1 && (r.playOn || r.timeUp || r.rows.some((x) => x.eliminated));
   if (places) rows.sort((a, b) => a.place - b.place);
   const title = r.winner === state.you ? (final ? 'You win!' : 'You won the round!') : `${nameOf(r.winner)} ${final ? 'wins' : 'won the round'}`;
-  sheet('results', el('h2', {}, title),
+  sheet('results', el('h2', {}, r.timeUp ? `Time’s up! ${title}` : title),
+    r.timeUp ? el('p', {}, multi ? 'The highest score wins.' : 'The player with the fewest cards wins.') : '',
     el('table', { class: 'score' },
       el('tr', {}, el('th', {}, 'Player'), el('th', {}, 'Cards left'), el('th', {}, places ? 'Place' : multi ? 'Total' : 'Points left')),
       ...rows.map((x) => el('tr', { class: x.id === r.winner ? 'win' : '' },
-        el('td', {}, el('span', { class: 'p' }, avatarEl((state.players.find((p) => p.id === x.id) || { avatar: 0 }).avatar), who(x.id))), el('td', {}, String(x.cards.length)), el('td', {}, places ? ordinal(x.place) : String(multi ? x.score : x.points))))),
-    places ? el('p', {}, `${who(rows[rows.length - 1].id)} finished last.`) : '',
+        el('td', {}, el('span', { class: 'p' }, avatarEl((state.players.find((p) => p.id === x.id) || { avatar: 0 }).avatar), who(x.id))), el('td', {}, String(x.cards.length)), el('td', {}, places ? (x.eliminated ? 'Out' : ordinal(x.place)) : String(multi ? x.score : x.points))))),
+    places && !rows[rows.length - 1].eliminated ? el('p', {}, `${who(rows[rows.length - 1].id)} finished last.`) : '',
     multi && !final ? el('p', {}, `${who(r.winner)} scored ${r.gained}. First to ${state.settings.target} wins.`) : '',
     host ? btn(final ? 'Back to lobby' : 'Next round', () => say(final ? 'lobby' : 'next'), 'main') : el('p', { class: 'note' }, 'Waiting for the host.'),
     btn('Leave room', askLeave, 'quiet'));

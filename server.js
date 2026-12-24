@@ -14,6 +14,10 @@ const createSocial = require('./social');
 const PORT = process.env.PORT || 3000;
 const MAX_ROOMS = Number(process.env.MAX_ROOMS) || 500;
 const BOT_DELAY = Number(process.env.BOT_DELAY_MS) || 1500;
+const TURN_MS = Number(process.env.TURN_MS) || 5000; // timed games: to play a card
+const ANSWER_MS = 2 * TURN_MS;         // timed games: to decide on a +4
+const MINUTE_MS = Number(process.env.MINUTE_MS) || 60_000;
+const MAX_MINUTES = 120;              // longest time limit a host can set
 const AWAY_TURN_MS = 12_000;          // only for someone who lost connection
 const LOBBY_GRACE_MS = 60_000;        // how long a dropped player keeps a lobby seat
 const HOST_GRACE_MS = 15_000;         // then someone else becomes host
@@ -118,6 +122,7 @@ function broadcast(room) {
     results: room.results,
     shuffle: room.phase === 'shuffling' ? { seed: room.shuffle.seed, ms: Date.now() - room.shuffle.at, hold: room.shuffle.hold } : null,
     events,
+    clock: room.clockLeft === null ? null : { left: clockLeft(room), on: room.clockEnd !== null },
     msLeft: room.deadline ? Math.max(0, room.deadline - Date.now()) : null,
     msTotal: room.deadline ? room.turnMs : null,
   };
@@ -133,7 +138,8 @@ function showTime(events) {
     if (e.t === 'play') ms += 650;
     else if (e.t === 'draw' || e.t === 'penalty') ms += 480 + 90 * Math.min(e.n, 12);
     else if (e.t === 'skip') ms += 520 * (e.who.length + 1);
-    else if (e.t === 'forgot' || e.t === 'out') ms += 2300;
+    else if (e.t === 'forgot' || e.t === 'out' || e.t === 'eliminated') ms += 2300;
+    else if (e.t === 'miss') ms += 700;
     else if (e.t === 'challenge') ms += 1800;
     else if (e.t === 'last' || e.t === 'flip') ms += 950;
   }
@@ -147,12 +153,56 @@ function clearTurn(room) {
   room.turnKey = null;
 }
 
-// Decide who acts next. Turns have no time limit; the clock only runs for robots
-// and for players who lost connection, so a game never gets stuck.
+// ---------- the game clock ----------
+// It runs only while cards are being played, not between rounds.
+const clockLeft = (room) => (room.clockEnd === null ? room.clockLeft : Math.max(0, room.clockEnd - Date.now()));
+
+function runClock(room) {
+  if (room.clockLeft === null || room.clockEnd !== null) return;
+  room.clockEnd = Date.now() + room.clockLeft;
+  room.clockTimer = setTimeout(() => {
+    if (room.phase !== 'playing') return;
+    room.timeUp = true;
+    act(room, () => room.game.timeUp());
+  }, room.clockLeft);
+}
+
+function pauseClock(room) {
+  clearTimeout(room.clockTimer);
+  room.clockLeft = clockLeft(room);
+  room.clockEnd = null;
+}
+
+function resetClock(room) {
+  clearTimeout(room.clockTimer);
+  room.clockLeft = room.settings.time ? room.settings.time * MINUTE_MS : null;
+  room.clockEnd = null;
+  room.timeUp = false;
+}
+
+// In a timed game every turn is short. Each real move restarts it, and so does
+// opening the color choice, but only once per move.
+function scheduleTimed(room, actor) {
+  const { game } = room;
+  if (room.pickMoves !== game.moves) { room.pickMoves = game.moves; room.picked = false; }
+  if (game.choosing === actor.id) room.picked = true;
+  const key = `timed:${game.moves}:${room.picked}`;
+  if (key === room.turnKey) return;
+  clearTurn(room);
+  room.turnKey = key;
+  room.turnMs = game.pending ? ANSWER_MS : TURN_MS;
+  // Start counting once the app has finished showing what just happened.
+  room.deadline = Math.max(Date.now(), room.shownAt) + room.turnMs;
+  room.timer = setTimeout(() => act(room, () => game.missTurn(actor.id)), room.deadline - Date.now() + 300);
+}
+
+// Decide who acts next. Without a time limit, the clock only runs for robots and
+// for players who lost connection, so a game never gets stuck.
 function schedule(room) {
   const { game } = room;
   if (room.phase !== 'playing' || !game || game.over || !anyoneHere(room)) return clearTurn(room);
   const actor = room.players.find((p) => p.id === game.current);
+  if (room.settings.time && !actor.bot) return scheduleTimed(room, actor);
   const here = online(actor);
   const key = `${game.moves}:${here}:${game.choosing}`;
   if (key === room.turnKey) return undefined;
@@ -210,7 +260,9 @@ function dealCards(room, by) {
   const ids = room.players.map((p) => p.id), { single, hand, hard, playOn, target } = room.settings;
   room.game = new Game(ids, {
     first: room.round % ids.length, multi: !single, hand, hard, playOn: playOn && target === 0, // points rounds always end at once
+    timed: room.settings.time > 0,
   });
+  room.pickMoves = null;
   room.round++;
   room.phase = 'dealing';
   room.shownAt = 0;
@@ -219,6 +271,7 @@ function dealCards(room, by) {
   room.stageTimer = setTimeout(() => {
     if (room.phase !== 'dealing') return;
     room.phase = 'playing';
+    runClock(room);
     settle(room);
   }, FAST ? 20 : GATHER_MS + total * DEAL_STEP_MS(total) + 1200);
   settle(room);
@@ -226,18 +279,22 @@ function dealCards(room, by) {
 
 function endRound(room) {
   clearTimeout(room.stageTimer);
+  pauseClock(room);
   const { game } = room;
   const rows = game.results();
   const winner = room.players.find((p) => p.id === game.winner);
   const gained = rows.reduce((sum, r) => sum + r.points, 0);
   if (winner) winner.score += gained;
   const { target } = room.settings;
-  const done = target === 0 || (winner && winner.score >= target) || room.players.length < MIN_PLAYERS;
+  const done = target === 0 || room.timeUp || (winner && winner.score >= target) || room.players.length < MIN_PLAYERS;
   room.phase = done ? 'gameEnd' : 'roundEnd';
-  room.results = { winner: game.winner, gained, rows, playOn: game.playOn };
+  // Out of time in a points match: the highest score so far wins.
+  const best = Math.max(...room.players.map((p) => p.score));
+  const champion = room.timeUp && target > 0 && winner && winner.score < best ? room.players.find((p) => p.score === best) : winner;
+  room.results = { winner: champion ? champion.id : game.winner, gained, rows, playOn: game.playOn, timeUp: room.timeUp };
   if (done) {
     const uids = rows.map((row) => room.players.find((p) => p.id === row.id)?.uid).filter(Boolean);
-    social.record(uids, winner?.uid);
+    social.record(uids, champion?.uid);
   }
   clearTurn(room);
 }
@@ -249,12 +306,15 @@ function backToLobby(room) {
   room.results = null;
   room.round = 0;
   room.players.forEach((p) => { p.score = 0; });
+  resetClock(room);
+  room.clockLeft = null;
   // Free the seats of anyone who never came back.
   room.players = room.players.filter(online);
   clearTurn(room);
 }
 
 function deleteRoom(room) {
+  clearTimeout(room.clockTimer);
   clearTimeout(room.stageTimer);
   clearTurn(room);
   clearTimeout(room.emptyTimer);
@@ -343,9 +403,11 @@ const outside = {
     if (rooms.size >= MAX_ROOMS) stop('The server is full right now. Try again in a few minutes.');
     const room = {
       code: newCode(), phase: 'lobby', host: null, players: [], game: null, results: null, round: 0,
+      // time: minutes until the game ends, 0 for no limit.
       // single: one card per turn. hard: draw until a card fits. playOn: go on after someone wins.
-      settings: { target: 0, single: false, hand: HAND_SIZE, hard: false, playOn: true },
+      settings: { target: 0, single: false, hand: HAND_SIZE, hard: false, playOn: true, time: 0 },
       chat: [], shuffle: null, stageTimer: null, shownAt: 0, timer: null, deadline: null, turnMs: 0, turnKey: null, emptyTimer: null,
+      clockLeft: null, clockEnd: null, clockTimer: null, timeUp: false, picked: false, pickMoves: null,
     };
     rooms.set(room.code, room);
     room.host = addPlayer(room, { name: cleanName(m.name), avatar: cleanAvatar(m.avatar), ws }).id;
@@ -406,11 +468,13 @@ const hostOnly = {
     if (room.phase !== 'lobby') stop('Settings can only change in the lobby.');
     if (TARGETS.includes(m.target)) room.settings.target = m.target;
     if (Number.isInteger(m.hand) && m.hand >= MIN_HAND && m.hand <= MAX_HAND) room.settings.hand = m.hand;
+    if (Number.isInteger(m.time) && m.time >= 0 && m.time <= MAX_MINUTES) room.settings.time = m.time;
     for (const key of ['single', 'hard', 'playOn']) if (typeof m[key] === 'boolean') room.settings[key] = m[key];
   },
   start(room) {
     if (room.phase !== 'lobby') return;
     if (room.players.length < MIN_PLAYERS) stop('You need at least 2 players. Invite someone or add a robot.');
+    resetClock(room);
     startRound(room);
   },
   stopShuffle(room) {
