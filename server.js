@@ -27,7 +27,9 @@ const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O, 1/I/L
 const BOT_NAMES = ['Ayesha', 'Omar', 'Michelle', 'Daniel', 'Sarah', 'Kabir']; // if the app doesn't pick one
 const TARGETS = [0, 200, 500];        // 0 = a single round
 const BEST_OF = [0, 3, 5];            // or: the first to win this many rounds
-const AVATARS = 27;                   // pictures players can pick, 0 to 26
+// Pictures players can pick: 0 to 99, then on from 200 (100 to 103 are the robots).
+const AVATARS = 212;
+const isAvatar = (n) => Number.isInteger(n) && ((n >= 0 && n < 100) || (n >= 200 && n < 100 + AVATARS));
 const BOT_AVATAR = 100;               // robots use 100 to 103
 const TEASE_EMOJI = 12;               // how many of each the app offers
 const TEASE_LINES = 12;
@@ -52,6 +54,7 @@ const file = (name) => fs.readFileSync(path.join(__dirname, name));
 const ROUTES = {
   '/': ['text/html; charset=utf-8', page],
   '/icon.png': ['image/png', file('icon.png')],
+  '/faces.woff2': ['font/woff2', file('faces.woff2'), true], // the avatar pictures
   '/manifest.webmanifest': ['application/manifest+json', MANIFEST],
   '/health': ['text/plain', 'ok'],
 };
@@ -64,7 +67,8 @@ const server = http.createServer((req, res) => {
   }
   res.writeHead(200, {
     'Content-Type': route[0],
-    'Cache-Control': 'no-cache',
+    // The pictures' address changes when they do, so browsers can keep them.
+    'Cache-Control': route[2] ? 'public, max-age=31536000, immutable' : 'no-cache',
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'no-referrer',
   });
@@ -80,7 +84,7 @@ const inRound = (room) => room.phase === 'dealing' || room.phase === 'playing';
 const isBusy = (room) => room.phase === 'shuffling' || inRound(room);
 const isWaiting = (room, p) => inRound(room) && !room.game.order.includes(p.id);
 const anyoneHere = (room) => humans(room).some(online);
-const cleanAvatar = (n) => (Number.isInteger(n) && n >= 0 && n < AVATARS ? n : crypto.randomInt(AVATARS));
+const cleanAvatar = (n) => (isAvatar(n) ? n : crypto.randomInt(27));
 // Robots may wear any player picture, or one of the four robot faces.
 const cleanBotAvatar = (n) => (Number.isInteger(n) && n >= BOT_AVATAR && n < BOT_AVATAR + 4 ? n : cleanAvatar(n));
 const cleanRid = (raw) => String(raw ?? '').replace(/[^a-z0-9]/gi, '').slice(0, 12) || null;

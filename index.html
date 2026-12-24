@@ -53,12 +53,19 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
 .btn:active:not(:disabled) { transform: translateY(1px); }
 
 /* ---------- avatars ---------- */
+/* Every device draws emoji its own way (some give the men moustaches), so the avatar
+   pictures come with the game. Noto Color Emoji, SIL Open Font License 1.1. */
+@font-face { font-family: "DTFaces"; src: url(/faces.woff2?v=578b49520f) format("woff2"); font-display: swap; }
 .av {
   --s: 40px; position: relative; flex: none; width: var(--s); height: var(--s); border-radius: 50%; display: grid; place-items: center;
-  background: var(--bg); font: calc(var(--s) * .6)/1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; box-shadow: 0 0 0 2px #fff;
+  background: var(--bg); font: calc(var(--s) * .6)/1 "DTFaces", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; box-shadow: 0 0 0 2px #fff;
 }
 .faces { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px 6px; justify-items: center; padding: 6px 0; }
 .faces button { border-radius: 50%; }
+.jumps { position: sticky; top: -24px; z-index: 5; margin: 0 -20px; padding: 10px 20px; display: flex; gap: 8px; overflow-x: auto; background: var(--paper); box-shadow: 0 2px 0 var(--line); scrollbar-width: none; }
+.jumps::-webkit-scrollbar { display: none; }
+.jumps button { flex: none; display: flex; align-items: center; gap: 7px; min-height: 40px; padding: 3px 13px 3px 5px; border-radius: 20px; background: var(--sky); font-weight: 600; font-size: 14px; white-space: nowrap; }
+.jumps .av { --s: 30px; }
 .faces .av { --s: 52px; }
 .dot { position: absolute; left: -2px; bottom: -1px; width: 13px; height: 13px; border-radius: 50%; background: #8a94a0; box-shadow: 0 0 0 2px #fff; }
 .dot.online { background: #1fa855; } .dot.away { background: #f5a300; }
@@ -740,10 +747,36 @@ const FACES = [['🦊', '#ffd9b8'], ['🐼', '#cfe3d4'], ['🦁', '#ffe39a'], ['
   ['👨🏻', '#a9d3f5'], ['👨🏼', '#b7e3c0'], ['👨🏽', '#ffe08a'], ['👨🏾', '#ffc9a8'], ['👨🏿', '#d6cbf7'],
   ['👩🏻', '#f7c4d4'], ['👩🏼', '#a8e0dc'], ['👩🏽', '#d9e8a0'], ['👩🏾', '#ffd59e'], ['👩🏿', '#c3dcff'], ['🐣', '#fff0b3']];
 const ROBOTS = ['#c5d3e0', '#f6c9c0', '#cfe8b8', '#dccbf5']; // robot players use 100 and up
-const PICKABLE = FACES.length;
-const FACE_GROUPS = [['People', [16, 17, 18, 19, 20, 21, 22, 23, 24, 25]], ['Animals and friends', [26, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]]];
+// Added later. A face keeps its number for good, so only ever add at the end of the last list.
+// Numbers run on from 27, jump over the robots at 100, and carry on from 200.
+const NEW_FACES = [
+  ['Guys', '👨🏻‍🦱 👨🏼‍🦱 👨🏽‍🦱 👨🏾‍🦱 👨🏿‍🦱 👱🏻‍♂️ 👱🏽‍♂️ 👨🏻‍🦰 👨🏼‍🦰 👨🏽‍🦲 👨🏿‍🦲 👨🏻‍🦳 👨🏾‍🦳 👦🏻 👦🏼 👦🏽 👦🏾 👦🏿 🧑🏻 🧑🏽 🧑🏾 👳🏻‍♂️ 👳🏽‍♂️ 👳🏾‍♂️'],
+  ['Bearded guys', '🧔🏻‍♂️ 🧔🏼‍♂️ 🧔🏽‍♂️ 🧔🏾‍♂️ 🧔🏿‍♂️ 🧔🏻 🧔🏼 🧔🏽 🧔🏾 🧔🏿'],
+  ['Girls', '👩🏻‍🦱 👩🏼‍🦱 👩🏽‍🦱 👩🏾‍🦱 👩🏿‍🦱 👱🏻‍♀️ 👱🏽‍♀️ 👩🏻‍🦰 👩🏼‍🦰 👩🏻‍🦳 👩🏾‍🦳 👧🏻 👧🏼 👧🏽 👧🏾 👧🏿 🧕🏻 🧕🏼 🧕🏽 🧕🏾 🧕🏿'],
+  ['Characters', '🤴🏽 👸🏽 👨🏽‍🚀 👩🏼‍🚀 👨🏼‍🍳 👩🏽‍🍳 👨🏻‍🎤 👩🏽‍🎤 👨🏽‍💻 👩🏻‍💻 👨🏾‍⚕️ 👩🏽‍⚕️ 👨🏼‍🎓 👩🏾‍🎓 👮🏽‍♂️ 👮🏼‍♀️ 🦸🏽‍♂️ 🦸🏽‍♀️ 🦹🏻‍♂️ 🦹🏽‍♀️ 🧙🏻‍♂️ 🧙🏽‍♀️ 🧛🏻‍♂️ 🧛🏻‍♀️ 🧝🏼‍♂️ 🧝🏽‍♀️ 🧜🏽‍♀️ 🥷🏽 🧟‍♂️ 🧟‍♀️ 🧞‍♂️ 🧞‍♀️ 🎅🏽 🤶🏽'],
+  ['Animals', '🐶 🐱 🐭 🐹 🐻 🐻‍❄️ 🐮 🐷 🐔 🐥 🦆 🦅 🦇 🐺 🐗 🐴 🦋 🐝 🐞 🐢 🐍 🦖 🦕 🐳 🐬 🦈 🐊 🐘 🦒 🦥 🦔 🦩 🦚 🦜 🐿️ 🦝 🦦 🦭'],
+  ['Moods', '😀 😂 🥰 😍 🤩 😜 🤪 🥳 😇 🤠 🤓 🧐 😏 😴 🤯 🥶 🥵 😱 🤫 😈 🤡 👹 👺 💀 👾 🎃 💩 🙈'],
+  ['Fun stuff', '🌚 🌞 🌈 🔥 ⭐ ⚡ ❄️ 🌵 🌸 🍄 🍕 🍔 🍩 🍉 🥑 🍓 🥥 🌶️ 🍿 🧋 ⚽ 🏀 🏏 🎮 🎸 🚀 🏍️ 💎 👑 🪁'],
+];
+const FACE_COLORS = ['#a9d3f5', '#ffe08a', '#b7e3c0', '#f7c4d4', '#d6cbf7', '#ffc9a8', '#a8e0dc', '#fff0b3', '#c3dcff', '#ffd59e', '#d9e8a0', '#f3cdf0'];
+const FACE_IDS = {};
+{
+  let n = FACES.length;
+  for (const [title, list] of NEW_FACES) FACE_IDS[title] = list.split(' ').map((face, i) => {
+    const id = n < 100 ? n : n + 100; n++;
+    FACES[id] = [face, FACE_COLORS[(i * 5 + title.length) % FACE_COLORS.length]];
+    return id;
+  });
+}
+const isFace = (n) => Number.isInteger(n) && !!FACES[n];
+const FACE_GROUPS = [
+  ['Guys', [16, 17, 18, 19, 20, ...FACE_IDS.Guys]], ['Bearded guys', FACE_IDS['Bearded guys']], ['Girls', [21, 22, 23, 24, 25, ...FACE_IDS.Girls]],
+  ['Characters', FACE_IDS.Characters], ['Animals', [26, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, ...FACE_IDS.Animals]],
+  ['Moods', [15, 13, 14, ...FACE_IDS.Moods]], ['Fun stuff', FACE_IDS['Fun stuff']],
+];
+const ALL_FACES = FACE_GROUPS.flatMap(([, ids]) => ids);
 function avatarEl(n, cls = '', ...kids) {
-  const [face, color] = n >= 100 ? ['🤖', ROBOTS[n % ROBOTS.length]] : FACES[n] || FACES[0];
+  const [face, color] = n >= 100 && n < 200 ? ['🤖', ROBOTS[n % ROBOTS.length]] : FACES[n] || FACES[0];
   const node = el('span', { class: `av ${cls}`, 'aria-hidden': 'true' }, face, ...kids);
   node.style.setProperty('--bg', color);
   return node;
@@ -752,7 +785,7 @@ const STATUS = { online: 'Online', away: 'Away', offline: 'Offline' };
 const dotFor = (p) => (p && p.bot ? el('i', { class: 'dot bot', title: 'Robot' }, '🤖') : dot(p && p.status));
 const dot = (status) => el('i', { class: `dot ${status || 'offline'}`, title: STATUS[status] || 'Offline' });
 let myAvatar = parseInt(store.get('dt-avatar'), 10);
-if (!(myAvatar >= 0 && myAvatar < PICKABLE)) { myAvatar = Math.floor(Math.random() * PICKABLE); store.set('dt-avatar', String(myAvatar)); }
+if (!isFace(myAvatar)) { myAvatar = ALL_FACES[Math.floor(Math.random() * ALL_FACES.length)]; store.set('dt-avatar', String(myAvatar)); }
 
 // ---------- connection ----------
 let ws = null, tries = 0, retry = null, queued = null, state = null;
@@ -1922,13 +1955,25 @@ $('name').addEventListener('change', () => { const n = $('name').value.trim(); i
 function drawFace() { $('face').replaceChildren(avatarEl(myAvatar), 'Change'); }
 drawFace();
 function openFaces() {
-  const choice = (i) => el('button', {
-    'aria-label': `Avatar ${FACES[i][0]}`, 'aria-pressed': String(i === myAvatar),
-    onclick: () => { setAvatar(i); if (ws && ws.readyState === 1 && (profile || state)) raw({ t: 'profile', avatar: i }); closeSheet(); render(state); },
-  }, avatarEl(i));
+  const pick = (i) => { setAvatar(i); if (ws && ws.readyState === 1 && (profile || state)) raw({ t: 'profile', avatar: i }); closeSheet(); render(state); };
   sheet('faces-sheet', el('h2', {}, 'Pick your avatar'),
-    ...FACE_GROUPS.flatMap(([title, ids]) => [el('h3', {}, title), el('div', { class: 'faces' }, ...ids.map(choice))]),
+    ...facePicker(FACE_GROUPS, myAvatar, pick),
     btn('Close', () => { closeSheet(); render(state); }, 'quiet'));
+  showPicked();
+}
+// Shortcuts to each kind of face, then all of them.
+function facePicker(groups, current, pick) {
+  const heads = groups.map(([title]) => el('h3', {}, title));
+  const jump = (h) => { const page = $('sheet'); page.scrollTop += h.getBoundingClientRect().top - page.getBoundingClientRect().top - page.querySelector('.jumps').offsetHeight - 6; };
+  return [el('div', { class: 'jumps' }, ...groups.map(([title, ids], k) => el('button', { onclick: () => jump(heads[k]) }, avatarEl(ids[0]), title))),
+    ...groups.flatMap(([title, ids], k) => [heads[k], el('div', { class: 'faces' }, ...ids.map((i) => el('button', {
+      'aria-label': i >= 100 && i < 200 ? `Robot face ${i - 99}` : `Avatar ${FACES[i][0]}`, 'aria-pressed': String(i === current), onclick: () => pick(i),
+    }, avatarEl(i))))])];
+}
+// Open at the face in use.
+function showPicked() {
+  const page = $('sheet'), now = page.querySelector('.faces [aria-pressed="true"]');
+  if (now) page.scrollTop = Math.max(0, now.getBoundingClientRect().top - page.getBoundingClientRect().top - page.clientHeight / 2);
 }
 function setAvatar(i) { myAvatar = i; store.set('dt-avatar', String(i)); drawFace(); }
 $('face').onclick = openFaces;
@@ -2185,8 +2230,9 @@ const SOCIAL = {
 // ---------- robots ----------
 // Every host has their own list of robots, kept on this device.
 const MAX_ROBOTS = 20;
-const FIRST_ROBOTS = [['Ayesha', 23], ['Michelle', 22], ['Sarah', 21], ['Priya', 24], ['Naomi', 25], ['Omar', 18], ['Daniel', 17], ['Kabir', 19], ['Leo', 16], ['Samuel', 20]];
-const robotFaces = [['People', FACE_GROUPS[0][1]], ['Robots', [100, 101, 102, 103]], ['Animals and friends', FACE_GROUPS[1][1]]];
+const face = (x) => +Object.keys(FACES).find((n) => FACES[n][0] === x);
+const FIRST_ROBOTS = [['Ayesha', 23], ['Michelle', face('👱🏻‍♀️')], ['Sarah', 21], ['Priya', face('👩🏽‍🦱')], ['Naomi', face('👩🏿‍🦱')], ['Omar', face('🧔🏽‍♂️')], ['Daniel', 17], ['Kabir', face('🧔🏾')], ['Leo', face('👦🏻')], ['Samuel', face('👨🏿‍🦱')]];
+const robotFaces = [...FACE_GROUPS.slice(0, 3), ['Robots', [100, 101, 102, 103]], ...FACE_GROUPS.slice(3)];
 const newRid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-3);
 const starterRobots = () => FIRST_ROBOTS.map(([name, avatar], i) => ({ id: `first${i}`, name, avatar }));
 let robots = readRobots();
@@ -2195,7 +2241,7 @@ function readRobots() {
   let saved = null;
   try { saved = JSON.parse(store.get('dt-robots')); } catch { /* start fresh */ }
   if (!Array.isArray(saved)) return starterRobots();
-  const ok = (n) => (Number.isInteger(n) && ((n >= 0 && n < PICKABLE) || (n >= 100 && n < 104)) ? n : 100);
+  const ok = (n) => (Number.isInteger(n) && (isFace(n) || (n >= 100 && n < 104)) ? n : 100);
   return saved.filter((x) => x && typeof x.id === 'string' && typeof x.name === 'string').slice(0, MAX_ROBOTS).map((x) => ({ id: x.id, name: x.name.slice(0, 14), avatar: ok(x.avatar) }));
 }
 const saveRobots = () => store.set('dt-robots', JSON.stringify(robots));
@@ -2277,11 +2323,9 @@ function openRobotFaces(robot) {
   const at = $('sheet').scrollTop;
   const back = () => { openSettings(); $('sheet').scrollTop = at; };
   sheet('faces-sheet', el('h2', {}, `A face for ${robot.name}`),
-    ...robotFaces.flatMap(([title, ids]) => [el('h3', {}, title), el('div', { class: 'faces' }, ...ids.map((i) => el('button', {
-      'aria-label': i >= 100 ? `Robot face ${i - 99}` : `Avatar ${FACES[i][0]}`, 'aria-pressed': String(i === robot.avatar),
-      onclick: () => { robotChanged(robot, { avatar: i }); back(); },
-    }, avatarEl(i))))]),
+    ...facePicker(robotFaces, robot.avatar, (i) => { robotChanged(robot, { avatar: i }); back(); }),
     btn('Back', back, 'quiet'));
+  showPicked();
 }
 document.querySelectorAll('[data-settings]').forEach((b) => b.addEventListener('click', openSettings));
 
