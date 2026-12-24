@@ -153,7 +153,7 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
 #stop:disabled { opacity: 1; background: #dfe7ee; color: #51687c; box-shadow: 0 6px 0 #a9b9c6, 0 14px 26px #0004; }
 #stop.pressed, #stop:active:not(:disabled) { transform: translateY(6px); box-shadow: 0 0 0 #b98600, 0 4px 10px #0005; }
 #stop.pressed { background: #ffc531; color: #12304a; }
-#stopnote { padding: 5px 14px; border-radius: 12px; background: #06142bb3; color: #fff; font-weight: 600; font-size: 15px; text-align: center; }
+#stopnote, #deckcount { padding: 5px 14px; border-radius: 12px; background: #06142bb3; color: #fff; font-weight: 600; font-size: 15px; text-align: center; }
 #stopnote:empty { display: none; }
 
 /* ---------- table ---------- */
@@ -618,7 +618,7 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
 
 <main id="shuffle" class="screen" hidden>
   <canvas id="stage" role="img" aria-label="The cards are being shuffled"></canvas>
-  <div class="stopbox"><p id="stopnote" role="status"></p><button class="btn" id="stop">Stop shuffling</button></div>
+  <div class="stopbox"><p id="deckcount"></p><p id="stopnote" role="status"></p><button class="btn" id="stop">Stop shuffling</button></div>
 </main>
 
 <main id="table" class="screen" hidden>
@@ -704,6 +704,18 @@ const store = {
 const faceName = (f) => (f.kind === 'number' ? `${cap(f.color)} ${f.value}` : f.color ? `${cap(f.color)} ${NAMES[f.kind]}` : NAMES[f.kind]);
 const TIPS = { reverse: 'reverse', skip: 'skip', skipall: 'skip all', flip: 'flip all', wild: 'any color', wildcolor: 'until color' };
 const TEXT = { draw1: '+1', draw5: '+5', wild2: '+2', wild4: '+4', wild6: '+6', wild10: '+10' };
+
+// Every card in the deck, the same list the server deals from.
+function fullDeck(side, mercy) {
+  const day = side === 'light', out = [];
+  for (const color of COLORS[side]) for (let copy = 0; copy < 2; copy++) {
+    for (let value = 1; value <= 9; value++) out.push({ kind: 'number', color, value });
+    for (const kind of day ? ['draw1', 'reverse', 'skip', 'flip'] : ['draw5', 'reverse', 'skipall', 'flip']) out.push({ kind, color });
+  }
+  const wilds = { ...(day ? { wild: 4, wild2: 4 } : { wild: 8 }), wild4: mercy ? 8 : 4, wildcolor: 4, ...(mercy ? { wild6: 3, wild10: 2 } : {}) };
+  for (const [kind, n] of Object.entries(wilds)) for (let i = 0; i < n; i++) out.push({ kind, color: null });
+  return out;
+}
 
 function cardEl(face, side, tag = 'div') {
   const night = side === 'dark';
@@ -831,26 +843,80 @@ function goHome() {
 // Card tricks drawn on a canvas. Everyone in the room gets the same tricks in the
 // same order, because the order comes from a number the server sends.
 const shuffleShow = (() => {
-  const N = 46, TAU = Math.PI * 2;
+  const TAU = Math.PI * 2;
+  let N = 120; // every card in the deck is drawn: 120, or 129 in No Mercy
   const cl = (t) => Math.max(0, Math.min(1, t));
   const sm = (t) => t * t * (3 - 2 * t);
   const seg = (t, a, b) => sm(cl((t - a) / (b - a)));
   const arc = (t) => Math.sin(Math.PI * cl(t));
-  const deckAt = (i) => ({ x: (i - N / 2) * 0.007, y: (N / 2 - i) * 0.013, r: 0, s: 1, f: 0, z: i });
+  const deckAt = (i) => ({ x: (i / N - 0.5) * 0.32, y: (0.5 - i / N) * 0.6, r: 0, s: 1, f: 0, z: i });
   // Fixed random numbers for each card, so scattered cards don't jitter.
-  const dice = Array.from({ length: N }, (_, i) => [1, 2, 3, 4].map((k) => { const v = Math.sin((i + 1) * 127.1 * k + k * 311.7) * 43758.5453; return v - Math.floor(v); }));
+  const dice = Array.from({ length: 160 }, (_, i) => [1, 2, 3, 4].map((k) => { const v = Math.sin((i + 1) * 127.1 * k + k * 311.7) * 43758.5453; return v - Math.floor(v); }));
+
+  // A point in space, with z towards you, seen from the front.
+  const from3d = (x, y, z, s, more) => { const k = 5 / (5 - z); return { x: x * k, y: y * k, s: s * k, r: 0, f: 0, z: z * 100, ...more }; };
+  const bump = (t, at, w) => Math.exp(-(((t - at) / w) ** 2)); // a short pulse around one moment
+  const frac = (v) => v - Math.floor(v);
+  const once = (make) => { let key = 0, value; return () => { if (key !== N) { key = N; value = make(); } return value; }; };
+
+  // The game's name, as points along the strokes of its letters.
+  const STROKES = {
+    D: [[0, 0, 0, 1.5, 0.55, 1.5, 1, 1.1, 1, 0.4, 0.55, 0, 0, 0]], U: [[0, 0, 0, 1.1, 0.3, 1.5, 0.7, 1.5, 1, 1.1, 1, 0]],
+    S: [[1, 0.25, 0.75, 0, 0.25, 0, 0, 0.3, 0.25, 0.7, 0.75, 0.8, 1, 1.15, 0.75, 1.5, 0.25, 1.5, 0, 1.25]],
+    K: [[0, 0, 0, 1.5], [1, 0, 0, 0.85], [0.35, 0.6, 1, 1.5]], T: [[0, 0, 1, 0], [0.5, 0, 0.5, 1.5]],
+    R: [[0, 1.5, 0, 0, 0.65, 0, 1, 0.3, 1, 0.5, 0.65, 0.8, 0, 0.8], [0.5, 0.8, 1, 1.5]], N: [[0, 1.5, 0, 0, 1, 1.5, 1, 0]],
+  };
+  const wordAt = once(() => {
+    const lines = BRAND[0].length > 1 ? BRAND : [BRAND.join('')], parts = [];
+    lines.forEach((text, row) => {
+      const n = text.length, w = 4.2 / (n + 0.28 * (n - 1)), top = (row - (lines.length - 1) / 2) * (1.5 * w + 0.7) - 0.75 * w;
+      [...text.toUpperCase()].forEach((letter, k) => (STROKES[letter] || []).forEach((p) => {
+        for (let j = 0; j + 3 < p.length; j += 2) {
+          const at = (x, y) => [x * w + k * 1.28 * w - 2.1, y * w + top], [a, b] = [at(p[j], p[j + 1]), at(p[j + 2], p[j + 3])];
+          parts.push([a, b, Math.hypot(b[0] - a[0], b[1] - a[1])]);
+        }
+      }));
+    });
+    const total = parts.reduce((sum, p) => sum + p[2], 0);
+    return Array.from({ length: N }, (_, i) => {
+      let d = ((i + 0.5) / N) * total, k = 0;
+      while (k < parts.length - 1 && d > parts[k][2]) { d -= parts[k][2]; k++; }
+      const [a, b, len] = parts[k], v = Math.min(1, d / len);
+      return { x: a[0] + (b[0] - a[0]) * v, y: a[1] + (b[1] - a[1]) * v, s: lines.length > 1 ? 0.3 : 0.42 };
+    });
+  });
+  // A house of cards, from the ground up. Whatever is left over makes the floor.
+  const houseAt = once(() => {
+    let L = 1; while ((L + 1) * (L + 2) + (L * (L + 1)) / 2 <= N) L++;
+    const slots = [], w = 4.3 / L, h = w * 1.12, floor = N - L * (L + 1) - (L * (L - 1)) / 2;
+    for (let k = 0; k < floor; k++) slots.push({ x: ((k + 0.5) / floor - 0.5) * 4.4, y: 2.42, r: Math.PI / 2, f: 1.38 });
+    for (let row = 0; row < L; row++) {
+      const n = L - row, y = 2.36 - h / 2 - row * (h + 0.03);
+      for (let k = 0; k < n; k++) for (const side of [-1, 1]) slots.push({ x: (k - (n - 1) / 2) * w + side * w * 0.2, y, r: -side * 0.36, f: side < 0 ? 1.2 : Math.PI - 1.2 });
+      for (let k = 0; k < n - 1; k++) slots.push({ x: (k - (n - 2) / 2) * w, y: y - h / 2 - 0.02, r: Math.PI / 2, f: 1.38 });
+    }
+    return slots.map((p) => ({ ...p, s: (h * 1.06) / 1.46 }));
+  });
+  const dominoAt = (i) => {
+    const rows = 5, per = Math.ceil(N / rows), row = Math.floor(i / per), v = (i % per) / (per - 1), way = row % 2 ? -1 : 1;
+    return { x: (v - 0.5) * 3.9 * way, y: (row - (rows - 1) / 2) * 1.02, way };
+  };
+  const FIRES = [[-1.05, -2.1], [1.1, -1], [-1, 0.5], [0.95, 1.7]];
 
   // Tricks that spread the deck into a shape. x and y are in card widths from the
   // middle, r turns the card, f flips it over (half a turn shows its face).
   const SHAPES = {
+    // Three hand fans, opening and turning over one after the other.
     fan(i, u, t) {
-      const a = (u - 0.5) * 2.7 + Math.sin(t * TAU) * 0.4;
-      const face = seg(t, 0.28 + u * 0.18, 0.4 + u * 0.18) * (1 - seg(t, 0.6 + u * 0.12, 0.72 + u * 0.12));
-      return { x: Math.sin(a) * 1.7, y: 1 - Math.cos(a) * 1.8, r: a, s: 1, f: face * Math.PI, z: i };
+      const per = Math.ceil(N / 3), k = Math.floor(i / per), v = (i % per) / (per - 1), a = (v - 0.5) * 2.7 * (0.9 + 0.1 * Math.sin(t * TAU * 2 + k)), late = k * 0.05 + v * 0.13;
+      const face = seg(t, 0.22 + late, 0.32 + late) * (1 - seg(t, 0.5 + late, 0.6 + late)), [cx, cy] = [[0, -1.05], [-1.02, 1.35], [1.02, 1.35]][k];
+      return { x: cx + Math.sin(a) * 0.95, y: cy + 0.35 - Math.cos(a) * 1.15, r: a, s: 0.62, f: face * Math.PI, z: k * 200 + i };
     },
+    // Four long spreads, flipped over like falling dominoes.
     ribbon(i, u, t) {
-      const face = seg(t, 0.2 + u * 0.26, 0.32 + u * 0.26) * (1 - seg(t, 0.54 + (1 - u) * 0.2, 0.66 + (1 - u) * 0.2));
-      return { x: (u - 0.5) * 3.2, y: -0.5 * Math.sin(u * Math.PI) - arc(face) * 0.5, r: (u - 0.5) * 0.5, s: 1, f: face * Math.PI, z: i };
+      const per = Math.ceil(N / 4), k = Math.floor(i / per), v = (i % per) / (per - 1), way = k % 2 ? 1 - v : v, late = k * 0.03 + way * 0.18;
+      const face = seg(t, 0.21 + late, 0.29 + late) * (1 - seg(t, 0.52 + late, 0.6 + late));
+      return { x: (v - 0.5) * 3.7, y: (k - 1.5) * 1.22 - 0.22 * Math.sin(v * Math.PI) - arc(face) * 0.35, r: (v - 0.5) * 0.35, s: 0.74, f: face * Math.PI, z: k * 200 + i };
     },
     spiral(i, u, t) {
       const a = u * TAU * 2.2 + t * TAU * 1.3, R = 0.3 + u * 1.75;
@@ -873,24 +939,152 @@ const shuffleShow = (() => {
       return { x: (u - 0.5) * 3.8, y: Math.sin(a) * 1.15, r: Math.cos(a) * 0.55, s: 0.86, f: seg(t, 0.45, 0.6) * Math.PI, z: i };
     },
     butterfly(i, u, t) {
-      const side = i % 2 ? 1 : -1, v = Math.floor(i / 2) / (N / 2 - 1), flap = 0.32 + 0.68 * Math.abs(Math.cos(t * TAU * 2));
-      const a = (v - 0.5) * 2.3;
-      return { x: side * (0.25 + 1.3 * Math.cos(a * 0.75)) * flap, y: a * 1.2 + 0.25 * Math.sin(t * TAU * 4), r: side * (0.35 + v * 1.7), s: 0.8, f: Math.PI, z: v * 50 };
+      const side = i % 2 ? 1 : -1, j = Math.floor(i / 2), layer = j % 3, v = Math.floor(j / 3) / (N / 6 - 1), flap = 0.3 + 0.7 * Math.abs(Math.cos(t * TAU * 2));
+      const a = (v - 0.5) * 2.5, R = 0.62 + layer * 0.52;
+      return { x: side * (0.12 + R * Math.cos(a * 0.8) * (1 + 0.12 * Math.sin(a * 2))) * flap, y: a * (0.62 + layer * 0.34) + 0.25 * Math.sin(t * TAU * 4), r: side * (0.5 + v * 1.5), s: 0.56, f: Math.PI, z: (3 - layer) * 200 + v * 50 };
     },
     sunmoon(i, u, t) {
-      const inner = i < 28, v = inner ? i / 28 : (i - 28) / 18, spin = t * TAU * 0.6;
+      const n = Math.round(N * 0.6), inner = i < n, v = inner ? i / n : (i - n) / (N - n), spin = t * TAU * 0.6;
       const a = v * TAU + (inner ? spin : -spin), R = inner ? 0.95 : 1.62 + 0.12 * Math.sin(t * TAU * 4);
       const m = seg(t, 0.42, 0.6), b = inner ? 0.85 + v * (TAU - 1.7) : 1.2 + v * (TAU - 2.4);
       const mx = inner ? Math.cos(b) * 1.6 : 0.8 + Math.cos(b) * 1.3, my = Math.sin(b) * (inner ? 1.6 : 1.3);
-      return { x: Math.cos(a) * R * (1 - m) + (mx - 0.3) * m, y: Math.sin(a) * R * (1 - m) + my * m, r: (a + Math.PI / 2) * (1 - m) + (b + Math.PI / 2) * m, s: 0.52, f: 0, z: i };
+      return { x: Math.cos(a) * R * (1 - m) + (mx - 0.3) * m, y: Math.sin(a) * R * (1 - m) + my * m, r: (a + Math.PI / 2) * (1 - m) + (b + Math.PI / 2) * m, s: 0.52, f: Math.PI * seg(t, 0.4 + v * 0.1, 0.52 + v * 0.1), z: i };
     },
     burst(i, u, t) {
       const [p, q, k, w] = dice[i], drift = Math.sin(t * TAU + p * TAU) * 0.18;
       return { x: (p - 0.5) * 4.1 + drift, y: (q - 0.5) * 6.6 + drift, r: (k - 0.5) * 5 + t * 2, s: 0.75 + w * 0.35, f: (w > 0.5 ? 1 : 0) * Math.PI + t * TAU * (k > 0.5 ? 1 : -1), z: w * 100 };
     },
+    // Every single card face up at once, turned over in a wave.
+    wall(i, u, t) {
+      const cols = 12, c = i % cols, row = Math.floor(i / cols), rows = Math.ceil(N / cols), late = (c + row) * 0.0075;
+      const face = seg(t, 0.23 + late, 0.33 + late) * (1 - seg(t, 0.55 + late, 0.63 + late)), lift = arc(face);
+      return { x: (c - (cols - 1) / 2) * 0.375, y: (row - (rows - 1) / 2) * 0.555, r: lift * 0.12, s: 0.36 * (1 + lift * 0.35), f: face * Math.PI, z: i + lift * 500 };
+    },
+    heart(i, u, t) {
+      const n = Math.round(N * 0.62), out = i < n, a = (out ? i / n : (i - n) / (N - n)) * TAU, beat = [0.3, 0.37, 0.5, 0.57, 0.7, 0.77].reduce((sum, at, k) => sum + bump(t, at, 0.018) * (k % 2 ? 0.1 : 0.17), 1);
+      const R = (out ? 2 : 1.15) * beat, y = -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 16;
+      return { x: Math.sin(a) ** 3 * R, y: (y - 0.12) * R * 1.05, r: Math.sin(a) * 0.7, s: 0.46 * beat, f: Math.PI, z: out ? i : 200 + i };
+    },
+    star(i, u, t) {
+      const v = u * 9.999, k = Math.floor(v), q = v - k, spin = t * TAU * 0.4, tip = (n) => { const a = (n * TAU) / 10 - Math.PI / 2 + spin, R = n % 2 ? 0.9 + 0.12 * Math.sin(t * TAU * 3) : 2.2; return [Math.cos(a) * R, Math.sin(a) * R]; };
+      const [a, b] = [tip(k), tip(k + 1)];
+      return { x: a[0] + (b[0] - a[0]) * q, y: a[1] + (b[1] - a[1]) * q, r: spin + (k * TAU) / 10, s: 0.5, f: (seg(t, 0.26 + u * 0.16, 0.34 + u * 0.16) + seg(t, 0.5 + u * 0.16, 0.58 + u * 0.16)) * Math.PI, z: i };
+    },
+    // A turning globe: faces on the near side, backs on the far side.
+    globe(i, u, t) {
+      const h = 1 - (2 * (i + 0.5)) / N, R = Math.sqrt(1 - h * h), a = i * 2.39996 + t * TAU * 1.2;
+      return from3d(Math.cos(a) * R * 1.75, h * 1.95, Math.sin(a) * R * 1.75, 0.44, { f: Math.acos(Math.max(-1, Math.min(1, -Math.sin(a) * Math.max(0.35, R)))), r: Math.cos(a) * h * 0.5 });
+    },
+    cube(i, u, t) {
+      const per = N / 12, e = Math.min(11, Math.floor(i / per)), v = ((i % per) + 0.5) / per * 2 - 1, axis = Math.floor(e / 4), p = [v, e % 2 ? 1 : -1, e % 4 > 1 ? 1 : -1];
+      const at = [0, 1, 2].map((k) => p[(k + 3 - axis) % 3] * 1.12), a = t * TAU * 0.75 + 0.4, b = 0.5 + 0.35 * Math.sin(t * TAU);
+      const x = at[0] * Math.cos(a) + at[2] * Math.sin(a), z = at[2] * Math.cos(a) - at[0] * Math.sin(a);
+      return from3d(x, at[1] * Math.cos(b) - z * Math.sin(b), at[1] * Math.sin(b) + z * Math.cos(b), 0.4, { f: Math.PI * (seg(t, 0.22 + u * 0.14, 0.32 + u * 0.14) + seg(t, 0.52 + u * 0.14, 0.62 + u * 0.14)) });
+    },
+    dna(i, u, t) {
+      const v = Math.floor(i / 2) / (N / 2 - 1), a = v * TAU * 1.5 + t * TAU * 1.5 + (i % 2) * Math.PI;
+      return from3d(Math.cos(a) * 1.25, (v - 0.5) * 5.6, Math.sin(a) * 1.25, 0.5, { f: a + Math.PI / 2, r: Math.cos(a) * 0.25 });
+    },
+    flower(i, u, t) {
+      const a = u * TAU, spin = t * TAU * 0.5, R = (0.45 + 1.7 * Math.abs(Math.cos(3 * a))) * (0.85 + 0.15 * Math.sin(t * TAU * 2));
+      return { x: Math.cos(a + spin) * R, y: Math.sin(a + spin) * R, r: a + spin + Math.PI / 2, s: 0.5, f: Math.PI * seg(t, 0.24 + u * 0.14, 0.34 + u * 0.14) * (1 - seg(t, 0.56 + u * 0.12, 0.66 + u * 0.12)), z: i };
+    },
+    galaxy(i, u, t) {
+      const arm = i % 3, v = Math.floor(i / 3) / (N / 3), a = (arm * TAU) / 3 + v * 3.8 + t * TAU * (1.5 - v * 0.5), R = 0.15 + v * 2.15;
+      return { x: Math.cos(a) * R, y: Math.sin(a) * R * 1.2, r: a + Math.PI / 2, s: 0.28 + v * 0.34, f: arm === 1 ? Math.PI : 0, z: -i };
+    },
+    // Rows of feathers opening one behind the other.
+    peacock(i, u, t) {
+      const rows = 5, per = Math.ceil(N / rows), row = Math.floor(i / per), v = (i % per) / (per - 1), a = (v - 0.5) * 3.1 * (0.88 + 0.12 * Math.sin(t * TAU * 2 + row * 0.5)), R = 0.8 + row * 0.47, late = row * 0.045 + v * 0.07;
+      return { x: Math.sin(a) * R * 0.86, y: 1.35 - Math.cos(a) * R * 1.2, r: a * 0.95, s: 0.52, f: Math.PI * seg(t, 0.2 + late, 0.3 + late) * (1 - seg(t, 0.52 + late, 0.6 + late)), z: -row * 200 + i };
+    },
+    snake(i, u, t) {
+      const a = t * TAU * 1.5 - u * 4.6;
+      return { x: 1.8 * Math.sin(2 * a), y: 2.6 * Math.sin(a), r: 0.8 * Math.cos(2 * a), s: 0.5, f: Math.floor(u * 9.99) % 2 ? Math.PI : 0, z: -i };
+    },
+    juggle(i, u, t) {
+      const k = Math.min(2, Math.floor(u * 3)), v = u * 3 - k, c = t * 6 + k / 3, n = Math.floor(c), q = c - n, from = (n + k) % 2 ? 1 : -1, lean = (v - 0.5) * 1.5;
+      return { x: from * (1 - 2 * q) * 1.35 + Math.sin(from * q * TAU + lean) * 0.5, y: 1.7 - arc(q) * 3.7 - Math.cos(from * q * TAU + lean) * 0.5 + 0.3, r: from * q * TAU + lean, s: 0.64, f: k === 1 ? Math.PI : 0, z: k * 200 + i };
+    },
+    accordion(i, u, t) {
+      const open = 0.16 + 0.84 * Math.abs(Math.sin(t * TAU * 1.5));
+      return { x: 0.55 * Math.sin(u * TAU * 2 + t * TAU) * open, y: (u - 0.5) * 5.4 * open, r: (i % 2 ? 0.5 : -0.5) * open, s: 0.78, f: i % 2 ? Math.PI : 0, z: i };
+    },
+    // Packets on the twelve hours, and the rest of the deck as two hands.
+    clock(i, u, t) {
+      const n = Math.floor((N * 0.75) / 12) * 12, step = cl((t - 0.2) / 0.6) * 12, k = Math.min(12, Math.floor(step) + sm(cl((step - Math.floor(step)) * 4)));
+      if (i < n) { const a = ((i % 12) * TAU) / 12, j = Math.floor(i / 12); return { x: Math.sin(a) * (1.62 + j * 0.055), y: -Math.cos(a) * (1.62 + j * 0.055) * 1.05, r: a, s: 0.52, f: Math.PI, z: -j * 20 + i }; }
+      const left = N - n, hour = i - n < left * 0.4, v = hour ? (i - n) / (left * 0.4) : (i - n - left * 0.4) / (left * 0.6), a = hour ? (k * TAU) / 144 + 0.8 : (k * TAU) / 12;
+      return { x: Math.sin(a) * v * (hour ? 0.85 : 1.35), y: -Math.cos(a) * v * (hour ? 0.85 : 1.35), r: a, s: hour ? 0.42 : 0.32, f: 0, z: 300 + i };
+    },
+    word(i, u, t) {
+      const p = wordAt()[i], late = (p.x + 2.1) * 0.05;
+      return { x: p.x, y: p.y + 0.07 * Math.sin(t * TAU * 2 + p.x * 2), r: 0, s: p.s, f: Math.PI * seg(t, 0.24 + late, 0.32 + late) * (1 - seg(t, 0.58 + late, 0.66 + late)), z: i };
+    },
+    smiley(i, u, t) {
+      const ring = Math.round(N * 0.5), eye = Math.round(N * 0.1), sway = Math.sin(t * TAU * 1.5) * 0.22, wink = seg(t, 0.46, 0.5) * (1 - seg(t, 0.58, 0.62));
+      let x, y, k = i, s = 0.44;
+      if (k < ring) { const a = (k / ring) * TAU; x = Math.cos(a) * 2; y = Math.sin(a) * 2; } else if ((k -= ring) < eye * 2) {
+        const right = k >= eye, a = ((k % eye) / eye) * TAU; x = (right ? 0.72 : -0.72) + Math.cos(a) * 0.2; y = -0.6 + Math.sin(a) * 0.32 * (right ? 1 - 0.95 * wink : 1); s = 0.3;
+      } else { const v = (k - eye * 2) / (N - ring - eye * 2 - 1), a = 0.35 + v * (Math.PI - 0.7); x = Math.cos(a) * 1.2; y = 0.05 + Math.sin(a) * 1.1; s = 0.38; }
+      return { x: x * Math.cos(sway) - y * Math.sin(sway), y: x * Math.sin(sway) + y * Math.cos(sway), r: sway, s, f: i < ring ? 0 : Math.PI, z: i };
+    },
+    atom(i, u, t) {
+      const core = Math.round(N * 0.16);
+      if (i < core) { const a = i * 2.39996 + t * TAU, R = 0.42 * Math.sqrt(i / core); return { x: Math.cos(a) * R, y: Math.sin(a) * R, r: a, s: 0.42, f: Math.PI, z: i / 10 }; }
+      const k = (i - core) % 3, v = Math.floor((i - core) / 3) / ((N - core) / 3), a = v * TAU + t * TAU * (k === 1 ? -1.3 : 1.3), tilt = (k * Math.PI) / 3 + 0.3, ex = Math.cos(a) * 2.15, ey = Math.sin(a) * 0.62;
+      return { x: ex * Math.cos(tilt) - ey * Math.sin(tilt), y: ex * Math.sin(tilt) + ey * Math.cos(tilt), r: tilt, s: 0.4 + 0.12 * Math.sin(a), f: a, z: Math.sin(a) * 100 };
+    },
+    // Rings of cards rushing past you.
+    tunnel(i, u, t) {
+      const rings = N / 12, ring = Math.floor(i / 12), d = frac(ring / rings + t * 1.5), a = ((i % 12) * TAU) / 12 + ring * 0.26 + t * TAU * 0.25, R = 0.16 * Math.exp(d * 3.6);
+      return { x: Math.cos(a) * R, y: Math.sin(a) * R * 1.15, r: a + Math.PI / 2, s: 0.08 * Math.exp(d * 2.7), f: ring % 2 ? Math.PI : 0, z: d * 100 };
+    },
+    windmill(i, u, t) {
+      const k = i % 6, v = Math.floor(i / 6) / (N / 6 - 1), a = (k * TAU) / 6 + t * TAU * 1.5 - v * 0.7, R = 0.35 + v * 1.75;
+      return { x: Math.cos(a) * R, y: Math.sin(a) * R, r: a + Math.PI / 2 + 0.3, s: 0.6, f: k % 2 ? Math.PI : 0, z: i };
+    },
+    // Everything is pulled into the middle, then thrown out again.
+    vortex(i, u, t) {
+      const pull = seg(t, 0.32, 0.5) * (1 - seg(t, 0.52, 0.64)), v = u ** 0.7, a = u * TAU * 3 + t * TAU * 1.6 + pull * 5, R = 2.25 * v * (1 - 0.93 * pull);
+      return { x: Math.cos(a) * R, y: Math.sin(a) * R * 1.25, r: a, s: (0.3 + 0.34 * v) * (1 - 0.35 * pull), f: i % 2 ? Math.PI : 0, z: v * 100 };
+    },
   };
   // Tricks with their own path from the deck and back again.
   const PATHS = {
+    house(i, u, t) {
+      const slot = houseAt()[i], home = deckAt(i), up = seg(t, 0, 0.06) * (1 - seg(t, 0.62, 0.66)), q = seg(t, 0.07 + u * 0.5, 0.12 + u * 0.5), [a, b, c] = dice[i];
+      const fall = cl((t - 0.72 - a * 0.05) / 0.12) ** 2, back = seg(t, 0.88, 0.99), deckY = home.y - 3.05 * up;
+      let x = home.x + (slot.x - home.x) * q, y = deckY + (slot.y - deckY) * q - arc(q) * 0.25, turn = slot.r * q, f = slot.f * q, k = 1 + (slot.s - 1) * q;
+      x += ((b - 0.5) * 4.2 - x) * fall; y += (2.5 + c * 0.5 - y) * fall; turn += (c - 0.5) * 7 * fall; f += ((b > 0.5 ? Math.PI : 0) - f) * fall;
+      return { x: x + (home.x - x) * back, y: y + (home.y - y) * back, r: turn * (1 - back), s: k + (1 - k) * back, f: f * (1 - back), z: q > 0 && q < 1 ? 900 + i : back > 0.5 ? i : fall > 0 ? 300 + c * 100 : q > 0 ? i : 500 + i };
+    },
+    dominoes(i, u, t) {
+      const slot = dominoAt(i), home = deckAt(i), up = seg(t, 0, 0.05) * (1 - seg(t, 0.32, 0.36)), q = seg(t, 0.05 + u * 0.23, 0.1 + u * 0.23), tip = cl((t - 0.4 - u * 0.38) / 0.055) ** 1.6, back = seg(t, 0.87, 0.99);
+      const deckY = home.y - 3.4 * up, r = slot.way * tip * 1.22, h = 0.365, X = slot.x + Math.sin(r) * h, Y = slot.y + (1 - Math.cos(r)) * h;
+      const x = home.x + (X - home.x) * q, y = deckY + (Y - deckY) * q;
+      return { x: x + (home.x - x) * back, y: y + (home.y - y) * back, r: r * (1 - back), s: 1 + (0.5 - 1) * q * (1 - back), f: 1.12 * q * (1 - back), z: q > 0 ? i : 400 + i };
+    },
+    // The deck springs in an arc from one hand to the other, and back.
+    spring(i, u, t) {
+      const home = deckAt(i), out = seg(t, 0, 0.1), a = cl((t - 0.12 - u * 0.24) / 0.15), b = cl((t - 0.52 - (1 - u) * 0.22) / 0.15), back = seg(t, 0.9, 0.99), side = -1 + 2 * a - 2 * b, up = arc(a) + arc(b);
+      return { x: home.x + side * 1.5 * out * (1 - back), y: home.y - up * (1.7 + dice[i][0] * 0.5), r: (a - b) * 0.9 * Math.min(1, up * 2) + side * 0.12 * out * (1 - back), s: 1 - up * 0.12, f: (a + b) * Math.PI * 1, z: up > 0 ? 200 + i : a >= 1 && b <= 0 ? N - i : i };
+    },
+    fireworks(i, u, t) {
+      const g = i % 4, [cx, cy] = FIRES[g], q = cl((t - 0.02 - g * 0.16) / 0.48), home = deckAt(i), go = sm(cl(q / 0.28)), out = 1 - (1 - cl((q - 0.28) / 0.34)) ** 3, back = seg(q, 0.7, 1), [a, b] = dice[i], ang = a * TAU, R = 0.55 + b * 1.25;
+      const x = cx * go + Math.cos(ang) * R * out, y = cy * go + Math.sin(ang) * R * out + 0.5 * cl((q - 0.35) / 0.4) ** 2 * (1 - back);
+      return { x: home.x + (x - home.x) * go * (1 - back), y: home.y + (y - home.y) * go * (1 - back), r: (ang * out * 2 + go * 3) * (1 - back), s: 1 - 0.5 * go * (1 - back), f: TAU * 2 * sm(q), z: q > 0 && q < 1 ? 200 + g * 200 + i : i };
+    },
+    // Up out of sight, then the whole deck rains down.
+    rain(i, u, t) {
+      const home = deckAt(i), up = seg(t, u * 0.1, 0.12 + u * 0.1), [a, b, c] = dice[i], q = cl((t - 0.25 - b * 0.32) / 0.3), back = seg(t, 0.88, 0.99), lane = (a - 0.5) * 4.3;
+      const x = home.x + (lane - home.x) * up, y = q > 0 ? -5.6 + 11.2 * q ** 1.25 : home.y - (5.6 + home.y) * up;
+      return { x: x + (home.x - x) * back, y: y + (home.y - y) * back, r: ((c - 0.5) * 3 * q + up * 0.5) * (1 - back), s: 1 - 0.35 * up * (1 - back), f: TAU * Math.round(1 + c * 2) * q, z: i };
+    },
+    boomerang(i, u, t) {
+      const home = deckAt(i), q = cl((t - 0.03 - u * 0.5) / 0.42), a = u * TAU * 2.5 + q * 1.8, R = 2.2 * Math.sin(Math.PI * sm(q));
+      return { x: home.x + Math.cos(a) * R, y: home.y + Math.sin(a) * R * 1.35, r: sm(q) * TAU * 2, s: 1 - 0.4 * arc(q), f: sm(q) * TAU, z: q > 0 && q < 1 ? 200 + i : i };
+    },
     riffle(i, u, t) {
       const side = i % 2 ? 1 : -1, j = Math.floor(i / 2) / (N / 2), home = deckAt(i);
       const split = seg(t, 0, 0.15), drop = seg(t, 0.2 + 0.36 * j, 0.29 + 0.36 * j), push = seg(t, 0.78, 0.92), bend = arc((t - 0.62) / 0.24);
@@ -909,7 +1103,7 @@ const shuffleShow = (() => {
       return { x: home.x + side * Math.sin(p * TAU) * 1.3 * size, y: home.y - (1 - Math.cos(p * TAU)) * 1.35 * size, r: side * sm(p) * TAU, s: 1 - 0.15 * arc(p), f: sm(p) * TAU, z: p > 0 && p < 1 ? 100 + i : i };
     },
   };
-  const TIME = { overhand: 3000, riffle: 3000, cascade: 3300, fountain: 3300, burst: 3000 };
+  const TIME = { house: 6400, dominoes: 5200, spring: 3800, fireworks: 4600, rain: 4200, boomerang: 3600, wall: 4600, clock: 4600, word: 4600, smiley: 4200, heart: 4000, globe: 4200, cube: 4200, peacock: 4200, juggle: 4200, overhand: 3000, riffle: 3000, cascade: 3300, fountain: 3300, burst: 3000 };
 
   function pose(name, i, t, mirror) {
     const u = i / (N - 1);
@@ -928,41 +1122,70 @@ const shuffleShow = (() => {
   // The moments in a trick that make a noise, taken from the same motion that is
   // drawn: a card landing or turning over (tick), a packet dropping on the deck,
   // and the cards being knocked square again. t runs from 0 to 1 through the trick.
-  function cuesFor({ name, mirror, ms }) {
-    const out = [], flip = mirror ? -1 : 1, half = N / 2;
-    const add = (t, kind, loud = 1, pan = 0) => out.push({ t, kind, loud, pan: Math.max(-1, Math.min(1, pan * flip)) });
-    if (name === 'riffle') {
-      for (let i = 0; i < N; i++) add(0.27 + 0.36 * (Math.floor(i / 2) / half) + (i % 2) * 0.004, 'tick', 0.8, i % 2 ? 0.35 : -0.35); // each card drops
+  const CUES = {
+    riffle(add) {
+      for (let i = 0; i < N; i++) add(0.27 + 0.36 * (Math.floor(i / 2) / (N / 2)) + (i % 2) * 0.004, 'tick', 0.8, i % 2 ? 0.35 : -0.35); // each card drops
       for (let k = 0; k < 18; k++) add(0.75 + k * 0.006, 'tick', 0.45); // the bridge falls flat
       add(0.91, 'square');
-    } else if (name === 'overhand') {
-      for (let k = 0; k < 6; k++) { add(0.05 + 0.125 * k + 0.03, 'slide', 0.8, k % 2 ? -0.4 : 0.4); add(0.05 + 0.125 * k + 0.235, 'packet'); }
-    } else if (name === 'cascade') {
-      for (let i = 0; i < N; i += 2) add(0.2 + (1 - i / (N - 1)) * 0.42, 'tick', 0.8, i % 4 ? 0.3 : -0.3); // each card is let go
+    },
+    overhand(add) { for (let k = 0; k < 6; k++) { add(0.08 + 0.125 * k, 'slide', 0.8, k % 2 ? -0.4 : 0.4); add(0.285 + 0.125 * k, 'packet'); } },
+    cascade(add) { for (let i = 0; i < N; i++) add(0.2 + (1 - i / (N - 1)) * 0.42, 'tick', 0.8, i % 2 ? 0.3 : -0.3); add(0.985, 'square'); },
+    fountain(add) { for (let i = 0; i < N; i++) { const u = i / (N - 1); if (i % 2) add((u * 0.48) / 1.5 + 0.01, 'tick', 0.5); add((1 + u * 0.48) / 1.5 - 0.005, 'tick', 0.9); } },
+    house(add) {
+      add(0.03, 'slide', 0.8);
+      for (let i = 0; i < N; i++) add(0.117 + (i / (N - 1)) * 0.5, 'tick', 0.85, houseAt()[i].x / 2.4); // every card put in place
+      add(0.735, 'slide', 1); add(0.8, 'boom', 1); // and down it comes
+      for (let i = 0; i < N; i += 2) add(0.835 + dice[i][0] * 0.05, 'tick', 0.9, dice[i][1] * 2 - 1);
       add(0.985, 'square');
-    } else if (name === 'fountain') {
-      for (let i = 0; i < N; i += 2) { const u = i / (N - 1); add((u * 0.48) / 1.5 + 0.01, 'tick', 0.55); add((1 + u * 0.48) / 1.5 - 0.005, 'tick', 0.9); } // up, and back down
-    } else {
-      // Listen for cards turning over, and in the spinning tricks for cards passing
-      // the top, like a wheel clicking round. Every third card is plenty.
-      const spins = ['spiral', 'sunmoon', 'infinity', 'wave'].includes(name);
-      for (let i = 0; i < N; i += 3) {
+    },
+    dominoes(add) {
+      for (let i = 0; i < N; i++) { const u = i / (N - 1), { x } = dominoAt(i); if (i % 2) add(0.095 + u * 0.23, 'tick', 0.4, x / 2.4); add(0.452 + u * 0.38, 'tick', 1, x / 2.4); }
+      add(0.835, 'packet', 0.8); add(0.985, 'square');
+    },
+    spring(add) { for (let i = 0; i < N; i++) { const u = i / (N - 1); add(0.268 + u * 0.24, 'tick', 0.85, 0.6); add(0.668 + (1 - u) * 0.22, 'tick', 0.85, -0.6); } add(0.985, 'square'); },
+    fireworks(add) {
+      FIRES.forEach(([x], g) => {
+        const at = (q) => 0.02 + g * 0.16 + q * 0.48;
+        add(at(0.04), 'slide', 1, x / 2.4); add(at(0.29), 'boom', 0.9, x / 2.4);
+        for (let k = 0; k < 9; k++) add(at(0.33 + dice[k + g * 9][2] * 0.3), 'tick', 0.6, x / 2.4 + dice[k][3] - 0.5);
+        add(at(0.97), 'packet', 0.6);
+      });
+    },
+    rain(add, listen) { add(0.06, 'slide', 1); listen(0.5); add(0.985, 'square'); },
+    boomerang(add) { for (let i = 0; i < N; i++) { const u = i / (N - 1); if (i % 2) add(0.045 + u * 0.5, 'tick', 0.5, Math.cos(u * TAU * 2.5)); add(0.445 + u * 0.5, 'tick', 0.85); } },
+    heart(add) { [0.3, 0.37, 0.5, 0.57, 0.7, 0.77].forEach((t, k) => add(t - 0.004, 'tap', k % 2 ? 0.7 : 1)); add(0.975, 'square'); },
+    juggle(add) { for (let m = 1; m < 6; m++) for (let k = 0; k < 3; k++) { const t = (m - k / 3) / 6; if (t > 0.16 && t < 0.86) add(t, 'packet', 0.75, (m + k) % 2 ? 0.55 : -0.55); } add(0.975, 'square'); },
+    accordion(add) { for (const t of [1 / 3, 2 / 3]) { add(t - 0.09, 'slide', 0.9); add(t, 'packet', 0.8); add(t + 0.03, 'slide', 0.8); } add(0.975, 'square'); },
+    clock(add) { for (let k = 0; k < 12; k++) add(0.2 + (k * 0.6) / 12 + 0.01, 'tap', 0.8, Math.sin(((k + 1) * TAU) / 12) * 0.5); add(0.975, 'square'); },
+    smiley(add) { add(0.48, 'tap', 1, 0.3); add(0.6, 'tap', 0.7, 0.3); add(0.975, 'square'); },
+    tunnel(add) { const rings = N / 12; for (let m = 0; m < 20; m++) { const t = (m / rings) / 1.5 + 0.02; if (t > 0.15 && t < 0.85) add(t, 'slide', 0.55, m % 2 ? 0.6 : -0.6); } add(0.975, 'square'); },
+    vortex(add) { add(0.4, 'slide', 1); add(0.5, 'packet', 1); add(0.56, 'boom', 0.8); add(0.975, 'square'); },
+    butterfly(add, listen) { listen(); for (const t of [0.125, 0.375, 0.625, 0.875]) add(t - 0.02, 'slide', 1); add(0.975, 'square'); }, // each beat of the wings
+  };
+  const SPINS = ['spiral', 'sunmoon', 'infinity', 'wave', 'windmill', 'galaxy', 'snake', 'star', 'flower'];
+  function cuesFor({ name, mirror, ms }) {
+    const out = [], flip = mirror ? -1 : 1;
+    const add = (t, kind, loud = 1, pan = 0) => out.push({ t, kind, loud, pan: Math.max(-1, Math.min(1, pan * flip)) });
+    // Listen for cards turning over, and in the spinning tricks for cards passing
+    // the top, like a wheel clicking round. A few of the cards are plenty.
+    const listen = (loud = 0.75) => {
+      for (let i = 0; i < N; i += Math.round(N / 16)) {
         let a = pose(name, i, 0, mirror), b = pose(name, i, 1 / 180, mirror);
         for (let k = 2; k <= 180; k++) {
           const c = pose(name, i, k / 180, mirror), t = (k - 1) / 180, pan = Math.max(-1, Math.min(1, b.x / 2.4));
-          if ((Math.cos(a.f) >= 0) !== (Math.cos(b.f) >= 0)) out.push({ t, kind: 'tick', loud: 0.75, pan });
-          else if (spins && t > 0.15 && t < 0.85 && b.y < a.y && b.y <= c.y && b.y < -0.3) out.push({ t, kind: 'tick', loud: 0.5, pan });
+          if ((Math.cos(a.f) >= 0) !== (Math.cos(b.f) >= 0)) out.push({ t, kind: 'tick', loud, pan });
+          else if (SPINS.includes(name) && t > 0.15 && t < 0.85 && b.y < a.y && b.y <= c.y && b.y < -0.3) out.push({ t, kind: 'tick', loud: loud * 0.7, pan });
           a = b; b = c;
         }
       }
-      if (name === 'butterfly') for (const t of [0.125, 0.375, 0.625, 0.875]) add(t - 0.02, 'slide', 1); // each beat of the wings
-      add(0.975, 'square');
-    }
+    };
+    if (CUES[name]) CUES[name](add, listen); else { listen(); add(0.975, 'square'); }
     out.sort((a, b) => a.t - b.t);
-    // Clicks on top of each other blur into noise, so keep them a little apart.
-    return out.filter((c, i, all) => c.kind !== 'tick' || i === 0 || all[i - 1].kind !== 'tick' || (c.t - all[i - 1].t) * ms > 0.5 || i % 3 === 0);
+    // Clicks closer together than this blur into a buzz.
+    let heard = -1;
+    return out.filter((c) => { if (c.kind !== 'tick') return true; if ((c.t - heard) * ms < 15) return false; heard = c.t; return true; });
   }
-  let cues = [], cueAt = 0, cueKey = -1, lastTime = 0, steady = 0;
+  let cues = [], cueAt = 0, cueKey = -1, lastTime = 0, steady = 0, shownKey = -1;
   function makeNoise(now, key, trick, t) {
     if (key !== cueKey) { cueKey = key; cues = cuesFor(trick); cueAt = 0; }
     // Slightly ahead of time, so each sound can start on its exact moment.
@@ -975,13 +1198,16 @@ const shuffleShow = (() => {
   function speedOf(before, after, ms) {
     if (before.length !== after.length || ms <= 0 || ms > 120) return 0;
     let sum = 0, n = 0;
-    for (let i = 0; i < N; i += 4) { sum += Math.hypot(after[i].x - before[i].x, after[i].y - before[i].y); n++; }
-    return (sum / n) / (ms / 1000);
+    for (let i = 0; i < N; i += 4) {
+      const step = Math.hypot(after[i].x - before[i].x, after[i].y - before[i].y);
+      if (step < 0.9) { sum += step; n++; } // a bigger step is a card starting over out of sight
+    }
+    return n ? (sum / n) / (ms / 1000) : 0;
   }
 
   // ----- drawing -----
   const canvas = $('stage');
-  let ctx, W = 0, H = 0, dpr = 1, cw = 80, backs = null, faces = [], frame = 0, plan = [], began = 0, ending = null, last = [], sky = 0;
+  let ctx, W = 0, H = 0, dpr = 1, cw = 80, backs = null, frame = 0, decks = [[], []], mixes = [], sprites = new Map(), todo = [], pace = 16, plain = false, plan = [], began = 0, ending = null, last = [], sky = 0;
 
   function box(c, x, y, w, h, r) {
     c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
@@ -991,7 +1217,7 @@ const shuffleShow = (() => {
     c.width = Math.ceil(w + pad * 2); c.height = Math.ceil(h + pad * 2);
     const g = c.getContext('2d');
     g.translate(pad, pad);
-    g.shadowColor = 'rgba(6,20,43,.42)'; g.shadowBlur = w * 0.09; g.shadowOffsetY = w * 0.035;
+    g.shadowColor = 'rgba(6,20,43,.3)'; g.shadowBlur = w * 0.08; g.shadowOffsetY = w * 0.035;
     box(g, 0, 0, w, h, w * 0.14); g.fillStyle = '#fff'; g.fill();
     g.shadowColor = 'transparent';
     const e = w * 0.035;
@@ -1005,24 +1231,52 @@ const shuffleShow = (() => {
       const size = w * (BRAND[0].length > 1 ? 0.27 : 0.52);
       word(g, BRAND[0], w / 2, h / 2 - size * 0.56, size, '#1d1a47'); word(g, BRAND[1], w / 2, h / 2 + size * 0.6, size, '#ffc531');
     });
-    const css = getComputedStyle(document.body), color = (n) => css.getPropertyValue(`--${n}`).trim();
-    faces = [...COLORS.light, ...COLORS.dark].map((name, k) => sprite((g, w, h) => {
-      const night = k > 3;
-      g.fillStyle = color(name); g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(6,20,43,.32)'; g.fillRect(0, h * 0.68, w, h);
-      g.beginPath(); g.arc(w / 2, h * 0.58, w * 0.36, 0, TAU); g.fillStyle = night ? '#15123a' : '#fff'; g.fill();
-      word(g, String(k + 1), w / 2, h * 0.585, w * 0.46, night ? '#fff' : '#12304a'); word(g, String(k + 1), w * 0.2, h * 0.13, w * 0.24, '#fff');
-    }));
-    faces.push(...[COLORS.light, COLORS.dark].map((set) => sprite((g, w, h) => {
-      set.forEach((name, k) => { g.fillStyle = color(name); g.fillRect((w / 4) * k, 0, w / 4 + 1, h); });
-      g.beginPath(); g.arc(w / 2, h * 0.55, w * 0.36, 0, TAU); g.fillStyle = '#fff'; g.fill(); word(g, '+4', w / 2, h * 0.555, w * 0.32, '#12304a');
-    })));
+    sprites = new Map();
+    todo = [...new Set([...decks[0], ...decks[1]])];
+  }
+  // One sprite for every different card, drawn a few at a time while the show runs.
+  function drawFace(key) {
+    const [side, kind, color, value] = key.split('|'), night = side === 'dark', css = getComputedStyle(document.body), paint_ = (n) => css.getPropertyValue(`--${n}`).trim();
+    const text = kind === 'number' ? value : TEXT[kind], black = kind === 'wild6' || kind === 'wild10';
+    const mark = (g, x, y, size, ink) => {
+      if (text) { word(g, text, x, y, size * (text.length > 1 ? 0.72 : 1), ink); return; }
+      const symbol = $(`k-${kind}`), v = symbol.viewBox.baseVal, k = (size * 1.05) / Math.max(v.width, v.height);
+      g.save(); g.translate(x - (v.width * k) / 2, y - (v.height * k) / 2); g.scale(k, k); g.strokeStyle = g.fillStyle = ink; g.lineCap = g.lineJoin = 'round';
+      for (const part of symbol.children) {
+        const get = (n) => part.getAttribute(n), shape = new Path2D(get('d') || undefined);
+        if (get('r')) shape.arc(+get('cx'), +get('cy'), +get('r'), 0, TAU);
+        if (get('fill') !== 'none') g.fill(shape);
+        if (get('stroke')) { g.lineWidth = +get('stroke-width'); g.stroke(shape); }
+      }
+      g.restore();
+    };
+    return sprite((g, w, h) => {
+      if (color) { g.fillStyle = paint_(color); g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(6,20,43,.32)'; g.fillRect(0, h * 0.68, w, h); } else {
+        COLORS[side].forEach((name, k) => { g.fillStyle = paint_(name); g.fillRect((w / 4) * k, 0, w / 4 + 1, h); });
+        if (black) { g.fillStyle = '#0c0c12'; g.fillRect(0, 0, w, h * 0.86); }
+      }
+      g.beginPath(); g.arc(w / 2, h * 0.57, w * 0.37, 0, TAU); g.fillStyle = kind === 'wild10' ? '#e02c3a' : kind === 'wild6' || !night ? '#fff' : '#15123a'; g.fill();
+      mark(g, w / 2, h * 0.575, w * 0.48, kind === 'wild10' || (night && !black) ? '#fff' : '#12304a'); mark(g, w * 0.21, h * 0.13, w * 0.26, '#fff');
+    });
+  }
+  const faceOfCard = (key) => sprites.get(key) || null;
+  // The deck starts in order, and every trick really shuffles it once: cut in two,
+  // then dropped together. So the first spreads are neat rainbows, the later ones a mess.
+  function makeDecks(random) {
+    decks = ['light', 'dark'].map((side) => fullDeck(side, !!(state && state.settings.mercy)).sort((a, b) => sortKey(a) - sortKey(b)).map((c) => [side, c.kind, c.color || '', c.value || ''].join('|')));
+    N = decks[0].length; mixes = [decks[0].map((_, i) => i)];
+    for (let n = 1; n < 12; n++) {
+      const old = mixes[n - 1], cut = Math.round(N * (0.42 + random() * 0.16)), left = old.slice(0, cut), right = old.slice(cut), next = [];
+      while (left.length + right.length) next.push(random() * (left.length + right.length) < left.length ? left.shift() : right.shift());
+      mixes.push(next);
+    }
   }
   function resize() {
-    dpr = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+    dpr = Math.min(plain ? 1 : 2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight;
     canvas.width = W * dpr; canvas.height = H * dpr; ctx = canvas.getContext('2d');
     cw = Math.min(W * 0.205, H * 0.115, 104); makeSprites();
   }
-  function paint(list, fill, center) {
+  function paint(list, fill, center, deck) {
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height);
     if (fill > 0) {
       const mix = (a, b) => Math.round(a + (b - a) * sky);
@@ -1030,7 +1284,7 @@ const shuffleShow = (() => {
     }
     const k = center.scale || 1, unit = cw * dpr * k;
     list.map((p, i) => [p, i]).sort((a, b) => a[0].z - b[0].z).forEach(([p, i]) => {
-      const turn = Math.cos(p.f), img = turn >= 0 ? backs : faces[i % faces.length];
+      const turn = Math.cos(p.f), img = turn >= 0 ? backs : (deck && faceOfCard(deck[i])) || backs;
       if (Math.abs(turn) < 0.02) return;
       const a = Math.cos(p.r) * p.s * k, b = Math.sin(p.r) * p.s * k, flat = Math.abs(turn);
       ctx.setTransform(a * flat, b * flat, -b, a, center.x * dpr + p.x * unit, center.y * dpr + p.y * unit);
@@ -1039,8 +1293,13 @@ const shuffleShow = (() => {
   }
   const stageCenter = () => ({ x: W / 2, y: H * 0.45 });
 
+  let shown = null; // the faces in use, in deck order
   function tick(now) {
     frame = requestAnimationFrame(tick);
+    for (let k = 0; k < 3 && todo.length; k++) { const key = todo.shift(); sprites.set(key, drawFace(key)); }
+    // On a slow phone, draw with fewer pixels rather than fewer cards.
+    if (lastTime && now - lastTime < 200) pace += (now - lastTime - pace) * 0.04;
+    if (!plain && pace > 30 && dpr > 1 && !todo.length) { plain = true; pace = 16; resize(); }
     if (ending) { ending(now); return; }
     let t = now - began, k = 0;
     const loop = plan.reduce((sum, p) => sum + p.ms, 0), lap = Math.floor(t / loop);
@@ -1049,7 +1308,8 @@ const shuffleShow = (() => {
     const want = k % 2; sky += (want - sky) * 0.05; // day and night take turns
     const before = last;
     last = Array.from({ length: N }, (_, i) => pose(plan[k].name, i, t / plan[k].ms, plan[k].mirror));
-    paint(last, 1, stageCenter());
+    if (lap * plan.length + k !== shownKey) { shownKey = lap * plan.length + k; const mix = mixes[Math.min(shownKey, mixes.length - 1)]; shown = mix.map((c) => decks[want][c]); }
+    paint(last, 1, stageCenter(), shown);
     makeNoise(now, lap * plan.length + k, plan[k], t);
     // A rush of air when cards speed up; steady spinning settles to a whisper.
     const speed = speedOf(before, last, now - lastTime);
@@ -1062,12 +1322,14 @@ const shuffleShow = (() => {
       this.stop();
       let n = seed >>> 0;
       const random = () => { n = (n + 0x6d2b79f5) | 0; let x = Math.imul(n ^ (n >>> 15), 1 | n); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
-      const names = [...Object.keys(SHAPES), 'overhand', 'cascade', 'fountain'];
+      const names = [...Object.keys(SHAPES), ...Object.keys(PATHS)].filter((name) => name !== 'riffle');
       for (let i = names.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [names[i], names[j]] = [names[j], names[i]]; }
-      // Open with the classic riffle, and come back to it halfway.
-      names.splice(6, 0, 'riffle'); names.unshift('riffle');
-      plan = names.map((name) => ({ name, ms: TIME[name] || 3700, mirror: random() < 0.5 }));
-      sky = 0; ending = null; last = []; cueKey = -1; steady = 0; resize(); began = performance.now() - ms;
+      // Open with the classic riffle, and come back to it now and then.
+      for (let at = 32; at > 0; at -= 8) names.splice(at, 0, 'riffle');
+      names.unshift('riffle');
+      makeDecks(random);
+      plan = names.map((name) => ({ name, ms: TIME[name] || 3700, mirror: random() < 0.5 && !['word', 'clock', 'smiley'].includes(name) }));
+      sky = 0; ending = null; last = []; cueKey = shownKey = -1; steady = 0; lastTime = 0; pace = 16; resize(); began = performance.now() - ms;
       frame = requestAnimationFrame(tick);
       if (document.fonts && document.fonts.load) document.fonts.load('20px Dela').then(() => { if (frame) makeSprites(); }).catch(() => {});
     },
@@ -1085,7 +1347,7 @@ const shuffleShow = (() => {
           paint(from.map((p, i) => {
             const d = deckAt(i), r0 = Math.round(p.r / TAU) * TAU, f0 = Math.round(p.f / TAU) * TAU;
             return { x: p.x + (d.x - p.x) * g, y: p.y + (d.y - p.y) * g - tap * 0.12, r: p.r + (r0 - p.r) * g, s: p.s + (1 - p.s) * g, f: p.f + (f0 - p.f) * g, z: g > 0.5 ? i : p.z };
-          }), 1, stageCenter());
+          }), 1, stageCenter(), shown);
           if (now - t0 > 900) ok();
         };
       });
@@ -1140,6 +1402,9 @@ function cardSounds(ctx, out) {
     tick(at, { loud, pan }) { brush(at, { ms: 24, from: 3000, q: 1.2, loud: 0.62 * loud, rise: 0.001, pan }); },
     slide(at, { loud, pan }) { brush(at, { ms: 190, from: 1300, to: 3200, q: 0.7, loud: 0.3 * loud, rise: 0.07, pan }); },
     packet(at, { loud }) { brush(at, { ms: 60, from: 1700, to: 850, q: 0.7, loud: 0.85 * loud }); tap(at, 0.4 * loud); },
+    tap(at, { loud, pan }) { brush(at, { ms: 34, from: 1200, to: 700, q: 0.8, loud: 0.45 * loud, rise: 0.002, pan }); tap(at, 0.42 * loud); },
+    // A whole bunch of cards bursting apart.
+    boom(at, { loud, pan }) { tap(at, 0.4 * loud); brush(at, { ms: 300, from: 2400, to: 700, q: 0.5, loud: 0.5 * loud, rise: 0.006, pan }); },
     square(at, { loud }) { brush(at, { ms: 80, from: 2600, to: 1500, q: 0.7, loud: 0.4 * loud }); tap(at + 0.01, 0.28 * loud); },
     gather(at) {
       brush(at, { ms: 640, from: 900, to: 2800, q: 0.6, loud: 0.42, rise: 0.42 });
@@ -2582,6 +2847,7 @@ function renderShuffle() {
   show('shuffle');
   toldReady = ''; myClock = {};
   if (!shuffleShow.running || shuffleSeed !== seed) { shuffleSeed = seed; shuffleShow.start(seed, ms); }
+  $('deckcount').textContent = `Shuffling all ${fullDeck('light', !!state.settings.mercy).length} cards`;
   $('stop').classList.remove('pressed');
   $('stop').disabled = !host || left > 0;
   $('stopnote').textContent = !host ? `Only ${nameOf(state.host)} can stop the shuffle` : left > 0 ? 'Give everyone a moment to read the rules' : '';
