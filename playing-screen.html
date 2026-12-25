@@ -1685,38 +1685,8 @@ const shuffleShow = (() => {
   // Fixed random numbers for each card, so scattered cards don't jitter.
   const dice = Array.from({ length: 160 }, (_, i) => [1, 2, 3, 4].map((k) => { const v = Math.sin((i + 1) * 127.1 * k + k * 311.7) * 43758.5453; return v - Math.floor(v); }));
 
-  // A point in space, with z towards you, seen from the front.
-  const from3d = (x, y, z, s, more) => { const k = 5 / (5 - z); return { x: x * k, y: y * k, s: s * k, r: 0, f: 0, z: z * 100, ...more }; };
-  const bump = (t, at, w) => Math.exp(-(((t - at) / w) ** 2)); // a short pulse around one moment
-  const frac = (v) => v - Math.floor(v);
   const once = (make) => { let key = 0, value; return () => { if (key !== N) { key = N; value = make(); } return value; }; };
 
-  // The game's name, as points along the strokes of its letters.
-  const STROKES = {
-    D: [[0, 0, 0, 1.5, 0.55, 1.5, 1, 1.1, 1, 0.4, 0.55, 0, 0, 0]], U: [[0, 0, 0, 1.1, 0.3, 1.5, 0.7, 1.5, 1, 1.1, 1, 0]],
-    S: [[1, 0.25, 0.75, 0, 0.25, 0, 0, 0.3, 0.25, 0.7, 0.75, 0.8, 1, 1.15, 0.75, 1.5, 0.25, 1.5, 0, 1.25]],
-    K: [[0, 0, 0, 1.5], [1, 0, 0, 0.85], [0.35, 0.6, 1, 1.5]], T: [[0, 0, 1, 0], [0.5, 0, 0.5, 1.5]],
-    R: [[0, 1.5, 0, 0, 0.65, 0, 1, 0.3, 1, 0.5, 0.65, 0.8, 0, 0.8], [0.5, 0.8, 1, 1.5]], N: [[0, 1.5, 0, 0, 1, 1.5, 1, 0]],
-  };
-  const wordAt = once(() => {
-    const lines = BRAND[0].length > 1 ? BRAND : [BRAND.join('')], parts = [];
-    lines.forEach((text, row) => {
-      const n = text.length, w = 4.2 / (n + 0.28 * (n - 1)), top = (row - (lines.length - 1) / 2) * (1.5 * w + 0.7) - 0.75 * w;
-      [...text.toUpperCase()].forEach((letter, k) => (STROKES[letter] || []).forEach((p) => {
-        for (let j = 0; j + 3 < p.length; j += 2) {
-          const at = (x, y) => [x * w + k * 1.28 * w - 2.1, y * w + top], [a, b] = [at(p[j], p[j + 1]), at(p[j + 2], p[j + 3])];
-          parts.push([a, b, Math.hypot(b[0] - a[0], b[1] - a[1])]);
-        }
-      }));
-    });
-    const total = parts.reduce((sum, p) => sum + p[2], 0);
-    return Array.from({ length: N }, (_, i) => {
-      let d = ((i + 0.5) / N) * total, k = 0;
-      while (k < parts.length - 1 && d > parts[k][2]) { d -= parts[k][2]; k++; }
-      const [a, b, len] = parts[k], v = Math.min(1, d / len);
-      return { x: a[0] + (b[0] - a[0]) * v, y: a[1] + (b[1] - a[1]) * v, s: lines.length > 1 ? 0.3 : 0.42 };
-    });
-  });
   // A house of cards, from the ground up. Whatever is left over makes the floor.
   const houseAt = once(() => {
     let L = 1; while ((L + 1) * (L + 2) + (L * (L + 1)) / 2 <= N) L++;
@@ -1729,11 +1699,6 @@ const shuffleShow = (() => {
     }
     return slots.map((p) => ({ ...p, s: (h * 1.06) / 1.46 }));
   });
-  const dominoAt = (i) => {
-    const rows = 5, per = Math.ceil(N / rows), row = Math.floor(i / per), v = (i % per) / (per - 1), way = row % 2 ? -1 : 1;
-    return { x: (v - 0.5) * 3.9 * way, y: (row - (rows - 1) / 2) * 1.02, way };
-  };
-  const FIRES = [[-1.05, -2.1], [1.1, -1], [-1, 0.5], [0.95, 1.7]];
 
   // Tricks that spread the deck into a shape. x and y are in card widths from the
   // middle, r turns the card, f flips it over (half a turn shows its face).
@@ -1750,38 +1715,6 @@ const shuffleShow = (() => {
       const face = seg(t, 0.21 + late, 0.29 + late) * (1 - seg(t, 0.52 + late, 0.6 + late));
       return { x: (v - 0.5) * 3.7, y: (k - 1.5) * 1.22 - 0.22 * Math.sin(v * Math.PI) - arc(face) * 0.35, r: (v - 0.5) * 0.35, s: 0.74, f: face * Math.PI, z: k * 200 + i };
     },
-    spiral(i, u, t) {
-      const a = u * TAU * 2.2 + t * TAU * 1.3, R = 0.3 + u * 1.75;
-      return { x: Math.cos(a) * R, y: Math.sin(a) * R * 1.2, r: a + Math.PI / 2, s: 0.55 + u * 0.35, f: arc((t - 0.3) / 0.4) * Math.PI, z: i };
-    },
-    tornado(i, u, t) {
-      const a = u * TAU * 3 + t * TAU * 2.4, R = 0.4 + 1.3 * u, d = Math.sin(a);
-      return { x: Math.cos(a) * R, y: (0.5 - u) * 5.4, r: Math.cos(a) * 0.14, s: 0.8 + 0.24 * d, f: a + Math.PI / 2, z: d * 100 };
-    },
-    carousel(i, u, t) {
-      const a = u * TAU + t * TAU * 1.5, d = Math.sin(a), tilt = Math.sin(t * TAU) * 0.3, x = Math.cos(a) * 1.85;
-      return { x, y: d * 0.55 + x * tilt, r: tilt * 0.6, s: 0.82 + 0.34 * d, f: a + Math.PI / 2, z: d * 100 };
-    },
-    infinity(i, u, t) {
-      const a = u * TAU + t * TAU * 1.2;
-      return { x: 1.75 * Math.sin(a), y: 1.25 * Math.sin(2 * a), r: 0.6 * Math.cos(2 * a), s: 0.72, f: a, z: Math.cos(a) * 100 };
-    },
-    wave(i, u, t) {
-      const a = u * TAU * 1.4 + t * TAU * 2.4;
-      return { x: (u - 0.5) * 3.8, y: Math.sin(a) * 1.15, r: Math.cos(a) * 0.55, s: 0.86, f: seg(t, 0.45, 0.6) * Math.PI, z: i };
-    },
-    butterfly(i, u, t) {
-      const side = i % 2 ? 1 : -1, j = Math.floor(i / 2), layer = j % 3, v = Math.floor(j / 3) / (N / 6 - 1), flap = 0.3 + 0.7 * Math.abs(Math.cos(t * TAU * 2));
-      const a = (v - 0.5) * 2.5, R = 0.62 + layer * 0.52;
-      return { x: side * (0.12 + R * Math.cos(a * 0.8) * (1 + 0.12 * Math.sin(a * 2))) * flap, y: a * (0.62 + layer * 0.34) + 0.25 * Math.sin(t * TAU * 4), r: side * (0.5 + v * 1.5), s: 0.56, f: Math.PI, z: (3 - layer) * 200 + v * 50 };
-    },
-    sunmoon(i, u, t) {
-      const n = Math.round(N * 0.6), inner = i < n, v = inner ? i / n : (i - n) / (N - n), spin = t * TAU * 0.6;
-      const a = v * TAU + (inner ? spin : -spin), R = inner ? 0.95 : 1.62 + 0.12 * Math.sin(t * TAU * 4);
-      const m = seg(t, 0.42, 0.6), b = inner ? 0.85 + v * (TAU - 1.7) : 1.2 + v * (TAU - 2.4);
-      const mx = inner ? Math.cos(b) * 1.6 : 0.8 + Math.cos(b) * 1.3, my = Math.sin(b) * (inner ? 1.6 : 1.3);
-      return { x: Math.cos(a) * R * (1 - m) + (mx - 0.3) * m, y: Math.sin(a) * R * (1 - m) + my * m, r: (a + Math.PI / 2) * (1 - m) + (b + Math.PI / 2) * m, s: 0.52, f: Math.PI * seg(t, 0.4 + v * 0.1, 0.52 + v * 0.1), z: i };
-    },
     burst(i, u, t) {
       const [p, q, k, w] = dice[i], drift = Math.sin(t * TAU + p * TAU) * 0.18;
       return { x: (p - 0.5) * 4.1 + drift, y: (q - 0.5) * 6.6 + drift, r: (k - 0.5) * 5 + t * 2, s: 0.75 + w * 0.35, f: (w > 0.5 ? 1 : 0) * Math.PI + t * TAU * (k > 0.5 ? 1 : -1), z: w * 100 };
@@ -1792,47 +1725,10 @@ const shuffleShow = (() => {
       const face = seg(t, 0.23 + late, 0.33 + late) * (1 - seg(t, 0.55 + late, 0.63 + late)), lift = arc(face);
       return { x: (c - (cols - 1) / 2) * 0.375, y: (row - (rows - 1) / 2) * 0.555, r: lift * 0.12, s: 0.36 * (1 + lift * 0.35), f: face * Math.PI, z: i + lift * 500 };
     },
-    heart(i, u, t) {
-      const n = Math.round(N * 0.62), out = i < n, a = (out ? i / n : (i - n) / (N - n)) * TAU, beat = [0.3, 0.37, 0.5, 0.57, 0.7, 0.77].reduce((sum, at, k) => sum + bump(t, at, 0.018) * (k % 2 ? 0.1 : 0.17), 1);
-      const R = (out ? 2 : 1.15) * beat, y = -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 16;
-      return { x: Math.sin(a) ** 3 * R, y: (y - 0.12) * R * 1.05, r: Math.sin(a) * 0.7, s: 0.46 * beat, f: Math.PI, z: out ? i : 200 + i };
-    },
-    star(i, u, t) {
-      const v = u * 9.999, k = Math.floor(v), q = v - k, spin = t * TAU * 0.4, tip = (n) => { const a = (n * TAU) / 10 - Math.PI / 2 + spin, R = n % 2 ? 0.9 + 0.12 * Math.sin(t * TAU * 3) : 2.2; return [Math.cos(a) * R, Math.sin(a) * R]; };
-      const [a, b] = [tip(k), tip(k + 1)];
-      return { x: a[0] + (b[0] - a[0]) * q, y: a[1] + (b[1] - a[1]) * q, r: spin + (k * TAU) / 10, s: 0.5, f: (seg(t, 0.26 + u * 0.16, 0.34 + u * 0.16) + seg(t, 0.5 + u * 0.16, 0.58 + u * 0.16)) * Math.PI, z: i };
-    },
-    // A turning globe: faces on the near side, backs on the far side.
-    globe(i, u, t) {
-      const h = 1 - (2 * (i + 0.5)) / N, R = Math.sqrt(1 - h * h), a = i * 2.39996 + t * TAU * 1.2;
-      return from3d(Math.cos(a) * R * 1.75, h * 1.95, Math.sin(a) * R * 1.75, 0.44, { f: Math.acos(Math.max(-1, Math.min(1, -Math.sin(a) * Math.max(0.35, R)))), r: Math.cos(a) * h * 0.5 });
-    },
-    cube(i, u, t) {
-      const per = N / 12, e = Math.min(11, Math.floor(i / per)), v = ((i % per) + 0.5) / per * 2 - 1, axis = Math.floor(e / 4), p = [v, e % 2 ? 1 : -1, e % 4 > 1 ? 1 : -1];
-      const at = [0, 1, 2].map((k) => p[(k + 3 - axis) % 3] * 1.12), a = t * TAU * 0.75 + 0.4, b = 0.5 + 0.35 * Math.sin(t * TAU);
-      const x = at[0] * Math.cos(a) + at[2] * Math.sin(a), z = at[2] * Math.cos(a) - at[0] * Math.sin(a);
-      return from3d(x, at[1] * Math.cos(b) - z * Math.sin(b), at[1] * Math.sin(b) + z * Math.cos(b), 0.4, { f: Math.PI * (seg(t, 0.22 + u * 0.14, 0.32 + u * 0.14) + seg(t, 0.52 + u * 0.14, 0.62 + u * 0.14)) });
-    },
-    dna(i, u, t) {
-      const v = Math.floor(i / 2) / (N / 2 - 1), a = v * TAU * 1.5 + t * TAU * 1.5 + (i % 2) * Math.PI;
-      return from3d(Math.cos(a) * 1.25, (v - 0.5) * 5.6, Math.sin(a) * 1.25, 0.5, { f: a + Math.PI / 2, r: Math.cos(a) * 0.25 });
-    },
-    flower(i, u, t) {
-      const a = u * TAU, spin = t * TAU * 0.5, R = (0.45 + 1.7 * Math.abs(Math.cos(3 * a))) * (0.85 + 0.15 * Math.sin(t * TAU * 2));
-      return { x: Math.cos(a + spin) * R, y: Math.sin(a + spin) * R, r: a + spin + Math.PI / 2, s: 0.5, f: Math.PI * seg(t, 0.24 + u * 0.14, 0.34 + u * 0.14) * (1 - seg(t, 0.56 + u * 0.12, 0.66 + u * 0.12)), z: i };
-    },
-    galaxy(i, u, t) {
-      const arm = i % 3, v = Math.floor(i / 3) / (N / 3), a = (arm * TAU) / 3 + v * 3.8 + t * TAU * (1.5 - v * 0.5), R = 0.15 + v * 2.15;
-      return { x: Math.cos(a) * R, y: Math.sin(a) * R * 1.2, r: a + Math.PI / 2, s: 0.28 + v * 0.34, f: arm === 1 ? Math.PI : 0, z: -i };
-    },
     // Rows of feathers opening one behind the other.
     peacock(i, u, t) {
       const rows = 5, per = Math.ceil(N / rows), row = Math.floor(i / per), v = (i % per) / (per - 1), a = (v - 0.5) * 3.1 * (0.88 + 0.12 * Math.sin(t * TAU * 2 + row * 0.5)), R = 0.8 + row * 0.47, late = row * 0.045 + v * 0.07;
       return { x: Math.sin(a) * R * 0.86, y: 1.35 - Math.cos(a) * R * 1.2, r: a * 0.95, s: 0.52, f: Math.PI * seg(t, 0.2 + late, 0.3 + late) * (1 - seg(t, 0.52 + late, 0.6 + late)), z: -row * 200 + i };
-    },
-    snake(i, u, t) {
-      const a = t * TAU * 1.5 - u * 4.6;
-      return { x: 1.8 * Math.sin(2 * a), y: 2.6 * Math.sin(a), r: 0.8 * Math.cos(2 * a), s: 0.5, f: Math.floor(u * 9.99) % 2 ? Math.PI : 0, z: -i };
     },
     juggle(i, u, t) {
       const k = Math.min(2, Math.floor(u * 3)), v = u * 3 - k, c = t * 6 + k / 3, n = Math.floor(c), q = c - n, from = (n + k) % 2 ? 1 : -1, lean = (v - 0.5) * 1.5;
@@ -1841,45 +1737,6 @@ const shuffleShow = (() => {
     accordion(i, u, t) {
       const open = 0.16 + 0.84 * Math.abs(Math.sin(t * TAU * 1.5));
       return { x: 0.55 * Math.sin(u * TAU * 2 + t * TAU) * open, y: (u - 0.5) * 5.4 * open, r: (i % 2 ? 0.5 : -0.5) * open, s: 0.78, f: i % 2 ? Math.PI : 0, z: i };
-    },
-    // Packets on the twelve hours, and the rest of the deck as two hands.
-    clock(i, u, t) {
-      const n = Math.floor((N * 0.75) / 12) * 12, step = cl((t - 0.2) / 0.6) * 12, k = Math.min(12, Math.floor(step) + sm(cl((step - Math.floor(step)) * 4)));
-      if (i < n) { const a = ((i % 12) * TAU) / 12, j = Math.floor(i / 12); return { x: Math.sin(a) * (1.62 + j * 0.055), y: -Math.cos(a) * (1.62 + j * 0.055) * 1.05, r: a, s: 0.52, f: Math.PI, z: -j * 20 + i }; }
-      const left = N - n, hour = i - n < left * 0.4, v = hour ? (i - n) / (left * 0.4) : (i - n - left * 0.4) / (left * 0.6), a = hour ? (k * TAU) / 144 + 0.8 : (k * TAU) / 12;
-      return { x: Math.sin(a) * v * (hour ? 0.85 : 1.35), y: -Math.cos(a) * v * (hour ? 0.85 : 1.35), r: a, s: hour ? 0.42 : 0.32, f: 0, z: 300 + i };
-    },
-    word(i, u, t) {
-      const p = wordAt()[i], late = (p.x + 2.1) * 0.05;
-      return { x: p.x, y: p.y + 0.07 * Math.sin(t * TAU * 2 + p.x * 2), r: 0, s: p.s, f: Math.PI * seg(t, 0.24 + late, 0.32 + late) * (1 - seg(t, 0.58 + late, 0.66 + late)), z: i };
-    },
-    smiley(i, u, t) {
-      const ring = Math.round(N * 0.5), eye = Math.round(N * 0.1), sway = Math.sin(t * TAU * 1.5) * 0.22, wink = seg(t, 0.46, 0.5) * (1 - seg(t, 0.58, 0.62));
-      let x, y, k = i, s = 0.44;
-      if (k < ring) { const a = (k / ring) * TAU; x = Math.cos(a) * 2; y = Math.sin(a) * 2; } else if ((k -= ring) < eye * 2) {
-        const right = k >= eye, a = ((k % eye) / eye) * TAU; x = (right ? 0.72 : -0.72) + Math.cos(a) * 0.2; y = -0.6 + Math.sin(a) * 0.32 * (right ? 1 - 0.95 * wink : 1); s = 0.3;
-      } else { const v = (k - eye * 2) / (N - ring - eye * 2 - 1), a = 0.35 + v * (Math.PI - 0.7); x = Math.cos(a) * 1.2; y = 0.05 + Math.sin(a) * 1.1; s = 0.38; }
-      return { x: x * Math.cos(sway) - y * Math.sin(sway), y: x * Math.sin(sway) + y * Math.cos(sway), r: sway, s, f: i < ring ? 0 : Math.PI, z: i };
-    },
-    atom(i, u, t) {
-      const core = Math.round(N * 0.16);
-      if (i < core) { const a = i * 2.39996 + t * TAU, R = 0.42 * Math.sqrt(i / core); return { x: Math.cos(a) * R, y: Math.sin(a) * R, r: a, s: 0.42, f: Math.PI, z: i / 10 }; }
-      const k = (i - core) % 3, v = Math.floor((i - core) / 3) / ((N - core) / 3), a = v * TAU + t * TAU * (k === 1 ? -1.3 : 1.3), tilt = (k * Math.PI) / 3 + 0.3, ex = Math.cos(a) * 2.15, ey = Math.sin(a) * 0.62;
-      return { x: ex * Math.cos(tilt) - ey * Math.sin(tilt), y: ex * Math.sin(tilt) + ey * Math.cos(tilt), r: tilt, s: 0.4 + 0.12 * Math.sin(a), f: a, z: Math.sin(a) * 100 };
-    },
-    // Rings of cards rushing past you.
-    tunnel(i, u, t) {
-      const rings = N / 12, ring = Math.floor(i / 12), d = frac(ring / rings + t * 1.5), a = ((i % 12) * TAU) / 12 + ring * 0.26 + t * TAU * 0.25, R = 0.16 * Math.exp(d * 3.6);
-      return { x: Math.cos(a) * R, y: Math.sin(a) * R * 1.15, r: a + Math.PI / 2, s: 0.08 * Math.exp(d * 2.7), f: ring % 2 ? Math.PI : 0, z: d * 100 };
-    },
-    windmill(i, u, t) {
-      const k = i % 6, v = Math.floor(i / 6) / (N / 6 - 1), a = (k * TAU) / 6 + t * TAU * 1.5 - v * 0.7, R = 0.35 + v * 1.75;
-      return { x: Math.cos(a) * R, y: Math.sin(a) * R, r: a + Math.PI / 2 + 0.3, s: 0.6, f: k % 2 ? Math.PI : 0, z: i };
-    },
-    // Everything is pulled into the middle, then thrown out again.
-    vortex(i, u, t) {
-      const pull = seg(t, 0.32, 0.5) * (1 - seg(t, 0.52, 0.64)), v = u ** 0.7, a = u * TAU * 3 + t * TAU * 1.6 + pull * 5, R = 2.25 * v * (1 - 0.93 * pull);
-      return { x: Math.cos(a) * R, y: Math.sin(a) * R * 1.25, r: a, s: (0.3 + 0.34 * v) * (1 - 0.35 * pull), f: i % 2 ? Math.PI : 0, z: v * 100 };
     },
   };
   // Tricks with their own path from the deck and back again.
@@ -1891,31 +1748,10 @@ const shuffleShow = (() => {
       x += ((b - 0.5) * 4.2 - x) * fall; y += (2.5 + c * 0.5 - y) * fall; turn += (c - 0.5) * 7 * fall; f += ((b > 0.5 ? Math.PI : 0) - f) * fall;
       return { x: x + (home.x - x) * back, y: y + (home.y - y) * back, r: turn * (1 - back), s: k + (1 - k) * back, f: f * (1 - back), z: q > 0 && q < 1 ? 900 + i : back > 0.5 ? i : fall > 0 ? 300 + c * 100 : q > 0 ? i : 500 + i };
     },
-    dominoes(i, u, t) {
-      const slot = dominoAt(i), home = deckAt(i), up = seg(t, 0, 0.05) * (1 - seg(t, 0.32, 0.36)), q = seg(t, 0.05 + u * 0.23, 0.1 + u * 0.23), tip = cl((t - 0.4 - u * 0.38) / 0.055) ** 1.6, back = seg(t, 0.87, 0.99);
-      const deckY = home.y - 3.4 * up, r = slot.way * tip * 1.22, h = 0.365, X = slot.x + Math.sin(r) * h, Y = slot.y + (1 - Math.cos(r)) * h;
-      const x = home.x + (X - home.x) * q, y = deckY + (Y - deckY) * q;
-      return { x: x + (home.x - x) * back, y: y + (home.y - y) * back, r: r * (1 - back), s: 1 + (0.5 - 1) * q * (1 - back), f: 1.12 * q * (1 - back), z: q > 0 ? i : 400 + i };
-    },
     // The deck springs in an arc from one hand to the other, and back.
     spring(i, u, t) {
       const home = deckAt(i), out = seg(t, 0, 0.1), a = cl((t - 0.12 - u * 0.24) / 0.15), b = cl((t - 0.52 - (1 - u) * 0.22) / 0.15), back = seg(t, 0.9, 0.99), side = -1 + 2 * a - 2 * b, up = arc(a) + arc(b);
       return { x: home.x + side * 1.5 * out * (1 - back), y: home.y - up * (1.7 + dice[i][0] * 0.5), r: (a - b) * 0.9 * Math.min(1, up * 2) + side * 0.12 * out * (1 - back), s: 1 - up * 0.12, f: (a + b) * Math.PI * 1, z: up > 0 ? 200 + i : a >= 1 && b <= 0 ? N - i : i };
-    },
-    fireworks(i, u, t) {
-      const g = i % 4, [cx, cy] = FIRES[g], q = cl((t - 0.02 - g * 0.16) / 0.48), home = deckAt(i), go = sm(cl(q / 0.28)), out = 1 - (1 - cl((q - 0.28) / 0.34)) ** 3, back = seg(q, 0.7, 1), [a, b] = dice[i], ang = a * TAU, R = 0.55 + b * 1.25;
-      const x = cx * go + Math.cos(ang) * R * out, y = cy * go + Math.sin(ang) * R * out + 0.5 * cl((q - 0.35) / 0.4) ** 2 * (1 - back);
-      return { x: home.x + (x - home.x) * go * (1 - back), y: home.y + (y - home.y) * go * (1 - back), r: (ang * out * 2 + go * 3) * (1 - back), s: 1 - 0.5 * go * (1 - back), f: TAU * 2 * sm(q), z: q > 0 && q < 1 ? 200 + g * 200 + i : i };
-    },
-    // Up out of sight, then the whole deck rains down.
-    rain(i, u, t) {
-      const home = deckAt(i), up = seg(t, u * 0.1, 0.12 + u * 0.1), [a, b, c] = dice[i], q = cl((t - 0.25 - b * 0.32) / 0.3), back = seg(t, 0.88, 0.99), lane = (a - 0.5) * 4.3;
-      const x = home.x + (lane - home.x) * up, y = q > 0 ? -5.6 + 11.2 * q ** 1.25 : home.y - (5.6 + home.y) * up;
-      return { x: x + (home.x - x) * back, y: y + (home.y - y) * back, r: ((c - 0.5) * 3 * q + up * 0.5) * (1 - back), s: 1 - 0.35 * up * (1 - back), f: TAU * Math.round(1 + c * 2) * q, z: i };
-    },
-    boomerang(i, u, t) {
-      const home = deckAt(i), q = cl((t - 0.03 - u * 0.5) / 0.42), a = u * TAU * 2.5 + q * 1.8, R = 2.2 * Math.sin(Math.PI * sm(q));
-      return { x: home.x + Math.cos(a) * R, y: home.y + Math.sin(a) * R * 1.35, r: sm(q) * TAU * 2, s: 1 - 0.4 * arc(q), f: sm(q) * TAU, z: q > 0 && q < 1 ? 200 + i : i };
     },
     riffle(i, u, t) {
       const side = i % 2 ? 1 : -1, j = Math.floor(i / 2) / (N / 2), home = deckAt(i);
@@ -1935,17 +1771,16 @@ const shuffleShow = (() => {
       return { x: home.x + side * Math.sin(p * TAU) * 1.3 * size, y: home.y - (1 - Math.cos(p * TAU)) * 1.35 * size, r: side * sm(p) * TAU, s: 1 - 0.15 * arc(p), f: sm(p) * TAU, z: p > 0 && p < 1 ? 100 + i : i };
     },
   };
-  const TIME = { house: 6400, dominoes: 5200, spring: 3800, fireworks: 4600, rain: 4200, boomerang: 3600, wall: 4600, clock: 4600, word: 4600, smiley: 4200, heart: 4000, globe: 4200, cube: 4200, peacock: 4200, juggle: 4200, overhand: 3000, riffle: 3000, cascade: 3300, fountain: 3300, burst: 3000 };
+  const TIME = { house: 6400, spring: 3800, wall: 4600, peacock: 4200, juggle: 4200, overhand: 3000, riffle: 3000, cascade: 3300, fountain: 3300, burst: 3000 };
 
   function pose(name, i, t, mirror) {
     const u = i / (N - 1);
     let p;
     if (PATHS[name]) p = PATHS[name](i, u, t); else {
-      const shape = SHAPES[name], d = deckAt(i), open = shape.open ? shape.open(i, t) : seg(t, 0, 0.2) * (1 - seg(t, 0.8, 1)), q = shape(i, u, t);
+      const shape = SHAPES[name], d = deckAt(i), open = seg(t, 0, 0.2) * (1 - seg(t, 0.8, 1)), q = shape(i, u, t);
       // Turn by the shortest way, both when opening and when closing.
       const near = shape(i, u, t < 0.5 ? 0 : 1), r0 = Math.round(near.r / TAU) * TAU, f0 = Math.round(near.f / TAU) * TAU;
       p = { x: d.x + (q.x - d.x) * open, y: d.y + (q.y - d.y) * open, r: r0 + (q.r - r0) * open, s: 1 + (q.s - 1) * open, f: f0 + (q.f - f0) * open, z: open > 0.35 ? q.z : i };
-      if (shape.swirl && open < 1) { const a = shape.swirl * (1 - open), c = Math.cos(a), e = Math.sin(a), { x, y } = p; p.x = d.x + (x - d.x) * c - (y - d.y) * e; p.y = d.y + (x - d.x) * e + (y - d.y) * c; }
     }
     if (mirror) { p.x = -p.x; p.r = -p.r; }
     return p;
@@ -1971,44 +1806,21 @@ const shuffleShow = (() => {
       for (let i = 0; i < N; i += 2) add(0.835 + dice[i][0] * 0.05, 'tick', 0.9, dice[i][1] * 2 - 1);
       add(0.985, 'square');
     },
-    dominoes(add) {
-      for (let i = 0; i < N; i++) { const u = i / (N - 1), { x } = dominoAt(i); if (i % 2) add(0.095 + u * 0.23, 'tick', 0.4, x / 2.4); add(0.452 + u * 0.38, 'tick', 1, x / 2.4); }
-      add(0.835, 'packet', 0.8); add(0.985, 'square');
-    },
     spring(add) { for (let i = 0; i < N; i++) { const u = i / (N - 1); add(0.268 + u * 0.24, 'tick', 0.85, 0.6); add(0.668 + (1 - u) * 0.22, 'tick', 0.85, -0.6); } add(0.985, 'square'); },
-    fireworks(add) {
-      FIRES.forEach(([x], g) => {
-        const at = (q) => 0.02 + g * 0.16 + q * 0.48;
-        add(at(0.04), 'slide', 1, x / 2.4); add(at(0.29), 'boom', 0.9, x / 2.4);
-        for (let k = 0; k < 9; k++) add(at(0.33 + dice[k + g * 9][2] * 0.3), 'tick', 0.6, x / 2.4 + dice[k][3] - 0.5);
-        add(at(0.97), 'packet', 0.6);
-      });
-    },
-    rain(add, listen) { add(0.06, 'slide', 1); listen(0.5); add(0.985, 'square'); },
-    boomerang(add) { for (let i = 0; i < N; i++) { const u = i / (N - 1); if (i % 2) add(0.045 + u * 0.5, 'tick', 0.5, Math.cos(u * TAU * 2.5)); add(0.445 + u * 0.5, 'tick', 0.85); } },
-    heart(add) { [0.3, 0.37, 0.5, 0.57, 0.7, 0.77].forEach((t, k) => add(t - 0.004, 'tap', k % 2 ? 0.7 : 1)); add(0.975, 'square'); },
     juggle(add) { for (let m = 1; m < 6; m++) for (let k = 0; k < 3; k++) { const t = (m - k / 3) / 6; if (t > 0.16 && t < 0.86) add(t, 'packet', 0.75, (m + k) % 2 ? 0.55 : -0.55); } add(0.975, 'square'); },
     accordion(add) { for (const t of [1 / 3, 2 / 3]) { add(t - 0.09, 'slide', 0.9); add(t, 'packet', 0.8); add(t + 0.03, 'slide', 0.8); } add(0.975, 'square'); },
-    clock(add) { for (let k = 0; k < 12; k++) add(0.2 + (k * 0.6) / 12 + 0.01, 'tap', 0.8, Math.sin(((k + 1) * TAU) / 12) * 0.5); add(0.975, 'square'); },
-    smiley(add) { add(0.48, 'tap', 1, 0.3); add(0.6, 'tap', 0.7, 0.3); add(0.975, 'square'); },
-    tunnel(add) { const rings = N / 12; for (let m = 0; m < 20; m++) { const t = (m / rings) / 1.5 + 0.02; if (t > 0.15 && t < 0.85) add(t, 'slide', 0.55, m % 2 ? 0.6 : -0.6); } add(0.975, 'square'); },
-    vortex(add) { add(0.4, 'slide', 1); add(0.5, 'packet', 1); add(0.56, 'boom', 0.8); add(0.975, 'square'); },
-    butterfly(add, listen) { listen(); for (const t of [0.125, 0.375, 0.625, 0.875]) add(t - 0.02, 'slide', 1); add(0.975, 'square'); }, // each beat of the wings
   };
-  const SPINS = ['spiral', 'sunmoon', 'infinity', 'wave', 'windmill', 'galaxy', 'snake', 'star', 'flower'];
   function cuesFor({ name, mirror, ms }) {
     const out = [], flip = mirror ? -1 : 1;
     const add = (t, kind, loud = 1, pan = 0) => out.push({ t, kind, loud, pan: Math.max(-1, Math.min(1, pan * flip)) });
-    // Listen for cards turning over, and in the spinning tricks for cards passing
-    // the top, like a wheel clicking round. A few of the cards are plenty.
-    const listen = (loud = 0.75, ears = 16) => {
-      for (let i = 0; i < N; i += Math.round(N / ears)) {
-        let a = pose(name, i, 0, mirror), b = pose(name, i, 1 / 180, mirror);
-        for (let k = 2; k <= 180; k++) {
-          const c = pose(name, i, k / 180, mirror), t = (k - 1) / 180, pan = Math.max(-1, Math.min(1, b.x / 2.4));
+    // Listen for cards turning over. A few of the cards are plenty.
+    const listen = (loud = 0.75) => {
+      for (let i = 0; i < N; i += Math.round(N / 16)) {
+        let a = pose(name, i, 0, mirror);
+        for (let k = 1; k <= 180; k++) {
+          const b = pose(name, i, k / 180, mirror), t = k / 180, pan = Math.max(-1, Math.min(1, b.x / 2.4));
           if ((Math.cos(a.f) >= 0) !== (Math.cos(b.f) >= 0)) out.push({ t, kind: 'tick', loud, pan });
-          else if (SPINS.includes(name) && t > 0.15 && t < 0.85 && b.y < a.y && b.y <= c.y && b.y < -0.3) out.push({ t, kind: 'tick', loud: loud * 0.7, pan });
-          a = b; b = c;
+          a = b;
         }
       }
     };
@@ -2018,303 +1830,6 @@ const shuffleShow = (() => {
     let heard = -1;
     return out.filter((c) => { if (c.kind !== 'tick') return true; if ((c.t - heard) * ms < 15) return false; heard = c.t; return true; });
   }
-  // ---------- hundreds more tricks ----------
-  // Each one is a recipe: one to three shapes that turn into each other, a way of
-  // moving, a way of turning the cards over and a way of leaving the deck. The recipes
-  // are drawn once from a fixed list of numbers, so they are the same on every phone.
-  const LIB = {}, wrap = (a) => a - Math.round(a / TAU) * TAU, by = (n, make) => Array.from({ length: n }, (_, k) => make(k));
-  // Cards at even steps along lines: a list of strokes, each a list of [x, y] points.
-  // "layers" repeats a drawing at smaller sizes inside itself.
-  const HW = 1.7, HH = 2.4;
-  function trace(name, make, { layers = [1], closed = true, twist = 0, s = 0.4, hw = HW, hh = HH, upright = false } = {}) {
-    LIB[name] = { flat: true, closed, layers: layers.length, s, at: once(() => {
-      const strokes = make(), all = [].concat(...strokes), xs = all.map((p) => p[0]), ys = all.map((p) => p[1]);
-      const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)], k = Math.min((hw * 2) / (x1 - x0 || 1), (hh * 2) / (y1 - y0 || 1));
-      const parts = []; let total = 0;
-      for (const line of strokes) for (let j = 1; j < line.length; j++) {
-        const [a, b] = [line[j - 1], line[j]].map(([x, y]) => [(x - (x0 + x1) / 2) * k, (y - (y0 + y1) / 2) * k]), len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-        if (len) { parts.push([a, b, len, total]); total += len; }
-      }
-      const weight = layers.reduce((sum, q) => sum + q, 0), out = [];
-      layers.forEach((q, layer) => {
-        const n = layer === layers.length - 1 ? N - out.length : Math.round((N * q) / weight), from = out.length, turn = twist * layer, c = Math.cos(turn) * q, e = Math.sin(turn) * q;
-        let g = 0;
-        for (let j = 0; j < n; j++) {
-          const d = ((j + 0.5) / n) * total;
-          while (g < parts.length - 1 && d > parts[g][3] + parts[g][2]) g++;
-          const [a, b, len, start] = parts[g], v = (d - start) / len, x = a[0] + (b[0] - a[0]) * v, y = a[1] + (b[1] - a[1]) * v;
-          out.push({ x: x * c - y * e, y: x * e + y * c, z: 0, r: upright ? 0 : wrap(Math.atan2(b[1] - a[1], b[0] - a[0]) + turn), az: 0, layer, from, n });
-        }
-        // Let the angle run on from card to card, so it never jumps when cards move along the line.
-        const last = out.length - 1, first = out[from].r;
-        for (let j = from + 1; j <= last; j++) out[j].r = out[j - 1].r + wrap(out[j].r - out[j - 1].r);
-        const lap = out[last].r + wrap(first - out[last].r) - first;
-        for (let j = from; j <= last; j++) { out[j].lap = lap; out[j].run = Math.min(0.6, 8 / (total * q)); } // how far to travel along the line
-      });
-      return out;
-    }) };
-  }
-  const round = (n, fn) => [by(n + 1, (k) => fn((k / n) * TAU))]; // a curve that goes all the way round
-  const polar = (n, fn, span = 1) => [by(n + 1, (k) => { const a = (k / n) * TAU * span, d = fn(a); return [Math.sin(a) * d, -Math.cos(a) * d]; })];
-  const corners = (n, inner = 0, at = 0) => [by((inner ? 2 : 1) * n + 1, (k) => { const m = inner ? 2 * n : n, a = (k / m) * TAU + at, d = inner && k % 2 ? inner : 1; return [Math.sin(a) * d, -Math.cos(a) * d]; })];
-  const loop = (...p) => [...p, p[0]];
-  const oval = (cx, cy, a, b, from = 0, to = 1) => by(41, (k) => { const q = (from + ((to - from) * k) / 40) * TAU; return [cx + Math.sin(q) * a, cy - Math.cos(q) * b]; });
-  // Flowers, wheels and loops.
-  [[2, 1], [3, 1], [5, 1], [7, 1], [4, 1], [5, 2], [7, 2], [5, 3], [4, 3], [8, 3]].forEach(([n, d]) => trace(`rose${n}${d}`, () => polar(720, (a) => Math.cos((n / d) * a), n % 2 && d % 2 ? d / 2 : d), { layers: n > 4 || d > 1 ? [1] : [1, 0.6], hw: 1.85, hh: 1.95 }));
-  [1, 2, 3, 5].forEach((k) => trace(`petals${k}`, () => round(360, (a) => [(k + 1) * Math.cos(a) - Math.cos((k + 1) * a), (k + 1) * Math.sin(a) - Math.sin((k + 1) * a)]), { layers: [1, 0.68, 0.38], hw: 1.85, hh: 1.95 }));
-  [3, 4, 5, 7].forEach((k) => trace(`cusps${k}`, () => round(360, (a) => [(k - 1) * Math.sin(a) - Math.sin((k - 1) * a), (k - 1) * Math.cos(a) + Math.cos((k - 1) * a)]), { layers: [1, 0.68, 0.38], hw: 1.9, hh: 2 }));
-  [[5, 3, 4], [7, 3, 2.4], [8, 5, 3], [9, 4, 6], [11, 4, 5.5]].forEach(([R, q, d]) => trace(`spiro${R}`, () => { const turns = q; return [by(901, (k) => { const a = (k / 900) * TAU * turns, w = ((R - q) / q) * a; return [(R - q) * Math.cos(a) + d * Math.cos(w), (R - q) * Math.sin(a) - d * Math.sin(w)]; })]; }, { hw: 1.9, hh: 2, s: 0.38 }));
-  [[3, 2], [3, 4], [5, 4], [5, 3], [1, 2]].forEach(([a, b]) => trace(`weave${a}${b}`, () => round(720, (q) => [Math.sin(a * q + Math.PI / 2), Math.sin(b * q)]), { hw: 1.75, hh: 2.35 }));
-  trace('butterflycurve', () => polar(900, (a) => Math.exp(Math.sin(a)) - 2 * Math.cos(4 * a) + Math.sin((2 * a - Math.PI) / 24) ** 5, 1), { layers: [1, 0.55], hw: 1.9, closed: false });
-  trace('gear', () => polar(720, (a) => 1 + 0.12 * Math.tanh(5 * Math.sin(12 * a))), { layers: [1, 0.62, 0.3], hw: 1.85 });
-  trace('sunray', () => [oval(0, 0, 0.5, 0.5), ...by(16, (k) => { const a = (k / 16) * TAU, far = k % 2 ? 1 : 0.8; return [[Math.sin(a) * 0.62, -Math.cos(a) * 0.62], [Math.sin(a) * far, -Math.cos(a) * far]]; })], { closed: false, hw: 1.9 });
-  trace('squircle', () => round(240, (a) => [Math.sign(Math.cos(a)) * Math.sqrt(Math.abs(Math.cos(a))), Math.sign(Math.sin(a)) * Math.sqrt(Math.abs(Math.sin(a)))]), { layers: [1, 0.75, 0.5, 0.27], hw: 1.75 });
-  trace('ripples', () => [oval(0, 0, 1, 1)], { layers: [1, 0.8, 0.6, 0.4, 0.2], hw: 1.85 });
-  trace('eye', () => [[...oval(0, 0.6, 1, 1, -0.17, 0.17), ...oval(0, -0.6, 1, 1, 0.33, 0.67)], oval(0, 0, 0.32, 0.32), oval(0, 0, 0.14, 0.14)], { closed: false, hw: 1.95 });
-  // Polygons and stars, one inside another.
-  [3, 4, 5, 6].forEach((n) => trace(`nest${n}`, () => corners(n), { layers: [1, 0.72, 0.46, 0.22], hw: 1.85, hh: 1.95 }));
-  [3, 4, 6].forEach((n) => trace(`turning${n}`, () => corners(n), { layers: [1, 0.84, 0.68, 0.52, 0.36, 0.2], twist: 0.22, hw: 1.8, hh: 1.9 }));
-  [[4, 0.36], [6, 0.56], [8, 0.62], [12, 0.7]].forEach(([n, inner]) => trace(`stars${n}`, () => corners(n, inner), { layers: [1, 0.66, 0.36], hw: 1.95, hh: 2 }));
-  // Spirals.
-  trace('coil', () => [by(600, (k) => { const v = k / 599, a = v * TAU * 5; return [Math.sin(a) * v, -Math.cos(a) * v]; })], { closed: false, hw: 1.85 });
-  trace('twincoil', () => [0, 1].map((m) => by(300, (k) => { const v = k / 299, a = v * TAU * 2.2 + m * Math.PI; return [Math.sin(a) * v, -Math.cos(a) * v]; })), { closed: false, hw: 1.85 });
-  trace('sixarms', () => by(6, (m) => by(60, (k) => { const v = 0.08 + (k / 59) * 0.92, a = v * 2.6 + (m * TAU) / 6; return [Math.sin(a) * v, -Math.cos(a) * v]; })), { closed: false, hw: 1.9 });
-  [3, 4, 6].forEach((n) => trace(`maze${n}`, () => [by(n * 5 + 1, (k) => { const a = (k / n) * TAU, d = (k + 0.6) / (n * 5); return [Math.sin(a) * d, -Math.cos(a) * d]; })], { closed: false, hw: 1.85 }));
-  // Pictures.
-  const mirrored = (half) => [...half, ...half.slice(0, -1).reverse().map(([x, y]) => [-x, y])];
-  const PICS = {
-    tree: () => [mirrored([[0, -5], [1.4, -3.2], [0.8, -3.2], [2.2, -1.2], [1.2, -1.2], [3, 1.2], [0.5, 1.2], [0.5, 2.4], [0, 2.4]])],
-    crown: () => [loop([-3, 2], [-3.4, -1.6], [-1.6, 0.4], [0, -2.6], [1.6, 0.4], [3.4, -1.6], [3, 2]), [[-2.9, 1.2], [2.9, 1.2]]],
-    gem: () => [loop([-1.8, -2], [1.8, -2], [3, -0.6], [0, 3], [-3, -0.6]), [[-3, -0.6], [3, -0.6]], [[-1.8, -2], [-1, -0.6], [0, 3], [1, -0.6], [1.8, -2]], [[-1, -0.6], [0, -2], [1, -0.6]]],
-    bolt: () => [loop([0.8, -4], [-2, 0.5], [-0.2, 0.5], [-1, 4], [2, -0.8], [0.2, -0.8])],
-    arrow: () => [loop([0, -4], [2.6, -1], [1.1, -1], [1.1, 4], [-1.1, 4], [-1.1, -1], [-2.6, -1])],
-    fish: () => [[...oval(0.6, 0, 2.6, 1.6, -0.2, 0.7), [-3.4, -1.6], [-2.8, 0], [-3.4, 1.6], [-1.9, 0.5]], oval(1.9, -0.5, 0.2, 0.2), [[0.6, -0.8], [0.2, 0], [0.6, 0.8]]],
-    bowtie: () => [loop([-3, -1.8], [-0.5, -0.5], [0.5, -0.5], [3, -1.8], [3, 1.8], [0.5, 0.5], [-0.5, 0.5], [-3, 1.8]), loop([-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5])],
-    kite: () => [loop([0, -4], [2, -1.4], [0, 1.6], [-2, -1.4]), [[0, -4], [0, 1.6]], [[-2, -1.4], [2, -1.4]], by(30, (k) => [Math.sin(k / 4) * 0.4, 1.6 + k / 10])],
-    key: () => [oval(0, -2.4, 1.4, 1.4), oval(0, -2.4, 0.7, 0.7), [[0, -1], [0, 4]], [[0, 4], [1.3, 4]], [[0, 2.9], [1, 2.9]]],
-    spade: () => [[...mirrored([[0, -3.4], [0.7, -2.2], [1.8, -1.1], [2.5, 0], [2.4, 1], [1.6, 1.6], [0.7, 1.3], [0.3, 0.8]]).slice(0, 8), [1.1, 2.9], [-1.1, 2.9], [-0.3, 0.8], [-0.7, 1.3], [-1.6, 1.6], [-2.4, 1], [-2.5, 0], [-1.8, -1.1], [-0.7, -2.2], [0, -3.4]]],
-    club: () => [oval(0, -1.6, 1.15, 1.15), oval(-1.45, 0.5, 1.15, 1.15), oval(1.45, 0.5, 1.15, 1.15), loop([-0.2, 0], [-1, 3], [1, 3], [0.2, 0])],
-    diamond: () => [loop([0, -3.4], [2.2, 0], [0, 3.4], [-2.2, 0]), loop([0, -1.7], [1.1, 0], [0, 1.7], [-1.1, 0])],
-    moon: () => [[...oval(0, 0, 2.6, 2.6, 0.08, 0.92).reverse(), ...oval(1.1, 0, 2.1, 2.1, 0.13, 0.87).map(([x, y]) => [x, y]).slice(1).reverse().reverse()], corners(5, 0.45)[0].map(([x, y]) => [x * 0.6 + 1.7, y * 0.6])],
-    cloud: () => [[...oval(-1.7, 0.4, 1, 1, 0.5, 0.95), ...oval(-0.5, -0.6, 1.3, 1.3, 0.72, 1.12), ...oval(1.1, -0.2, 1.1, 1.1, 0.9, 1.25), ...oval(2, 0.6, 0.8, 0.8, 0.05, 0.5), [-1.7, 1.4]], ...by(5, (k) => [[-1.8 + k * 0.9, 2], [-2.1 + k * 0.9, 3.1]])],
-    bell: () => [mirrored([[0, -3], [0.9, -2.6], [1.5, -1.6], [1.7, 0.4], [2.5, 1.8], [0, 1.8]]), oval(0, 2.3, 0.5, 0.5), oval(0, -3.4, 0.35, 0.35)],
-    anchor: () => [oval(0, -3, 0.6, 0.6), [[0, -2.4], [0, 3]], [[-1.3, -1.5], [1.3, -1.5]], oval(0, 0.6, 2.4, 2.4, 0.27, 0.73), [[2.4, 0], [2.95, 1.1]], [[2.4, 0], [1.6, 0.9]], [[-2.4, 0], [-2.95, 1.1]], [[-2.4, 0], [-1.6, 0.9]]],
-    umbrella: () => [[...oval(0, 0, 3, 3, -0.25, 0.25), ...oval(2.25, 0, 0.75, 0.6, 0.25, -0.25), ...oval(0.75, 0, 0.75, 0.6, 0.25, -0.25), ...oval(-0.75, 0, 0.75, 0.6, 0.25, -0.25), ...oval(-2.25, 0, 0.75, 0.6, 0.25, -0.25)], [[0, -0.5], [0, 3.2]], oval(-0.55, 3.2, 0.55, 0.6, 0.25, 0.75)],
-    mushroom: () => [[...oval(0, 0, 2.8, 2.6, -0.25, 0.25), [-2.8, 0]], [[-0.9, 0], [-1.1, 2.6], [1.1, 2.6], [0.9, 0]], oval(-1.1, -1, 0.4, 0.4), oval(0.9, -1.3, 0.5, 0.5)],
-    trophy: () => [[[-1.7, -3], [1.7, -3], [1.5, -0.8], [0.4, 0.5], [0.4, 1.8], [1.4, 2.6], [-1.4, 2.6], [-0.4, 1.8], [-0.4, 0.5], [-1.5, -0.8], [-1.7, -3]], oval(1.7, -1.8, 1, 0.9, 0, 0.5), oval(-1.7, -1.8, 1, 0.9, 0.5, 1)],
-    rocket: () => [mirrored([[0, -4], [0.9, -2.6], [1.1, -0.6], [1.1, 1], [2.2, 2.4], [0.9, 2.1], [0, 2.1]]), oval(0, -1.3, 0.5, 0.5), [[-0.6, 2.5], [-0.3, 3.6]], [[0, 2.5], [0, 4.2]], [[0.6, 2.5], [0.3, 3.6]]],
-    boat: () => [loop([-3, 1], [3, 1], [1.9, 2.6], [-1.9, 2.6]), [[0, 1], [0, -3.4]], loop([0.3, -3.2], [0.3, 0.5], [2.5, 0.5]), loop([-0.3, -2.3], [-0.3, 0.5], [-1.9, 0.5]), by(40, (k) => [-3.2 + k * 0.164, 3.2 + Math.sin(k * 0.7) * 0.2])],
-    note: () => [oval(-1.5, 2.2, 0.8, 0.6), oval(1.5, 1.6, 0.8, 0.6), [[-0.7, 2.2], [-0.7, -2.4], [2.3, -3], [2.3, 1.6]], [[-0.7, -1.4], [2.3, -2]]],
-    snowflake: () => by(6, (m) => { const a = (m * TAU) / 6, at = (d, q = 0) => [Math.sin(a) * d + Math.cos(a) * q, -Math.cos(a) * d + Math.sin(a) * q]; return [[at(0), at(3)], [at(1.9, 0.8), at(1.3), at(1.9, -0.8)], [at(2.8, 0.55), at(2.3), at(2.8, -0.55)]]; }).reduce((x, y) => x.concat(y), []),
-    leaf: () => [mirrored([[0, -3.4], [1.2, -2], [1.9, -0.3], [1.5, 1.2], [0, 2.4]]), [[0, -2.8], [0, 3.8]], ...[-1.4, -0.3, 0.8].reduce((a, y) => a.concat([[[0, y + 0.8], [1.2, y]], [[0, y + 0.8], [-1.2, y]]]), [])],
-    balloon: () => [oval(0, -1.4, 1.9, 2.3), loop([0, 0.9], [0.35, 1.4], [-0.35, 1.4]), by(30, (k) => [Math.sin(k / 4) * 0.3, 1.4 + k / 11]), oval(-0.6, -2, 0.5, 0.8, 0.6, 0.95)],
-    candle: () => [loop([-0.9, -0.6], [0.9, -0.6], [0.9, 3.4], [-0.9, 3.4]), mirrored([[0, -3.8], [0.5, -2.8], [0.7, -2], [0.4, -1.3], [0, -1.1]]), [[-0.9, 0.6], [0.9, 0]], [[-0.9, 1.8], [0.9, 1.2]], [[-0.9, 3], [0.9, 2.4]]],
-    gift: () => [loop([-2.4, -0.8], [2.4, -0.8], [2.4, 2.8], [-2.4, 2.8]), [[0, -0.8], [0, 2.8]], [[-2.4, 0.8], [2.4, 0.8]], oval(-0.9, -1.6, 0.9, 0.75), oval(0.9, -1.6, 0.9, 0.75)],
-    balance: () => [[[0, -3], [0, 2.8]], [[-1.4, 2.8], [1.4, 2.8]], [[-2.5, -2.2], [2.5, -2.2]], loop([-2.5, -2.2], [-3.3, 0.4], [-1.7, 0.4]), loop([2.5, -2.2], [3.3, 0.4], [1.7, 0.4])],
-    cat: () => [[...oval(0, 0.4, 2.4, 2.1, 0.1, 0.9), [-2, -2.8], [-0.9, -1.5], [0.9, -1.5], [2, -2.8], [1.41, -1.3]], oval(-0.9, 0, 0.25, 0.4), oval(0.9, 0, 0.25, 0.4), [[-0.3, 0.9], [0.3, 0.9], [0, 1.2], [-0.3, 0.9]], [[1, 1.1], [2.9, 0.8]], [[1, 1.4], [2.9, 1.6]], [[-1, 1.1], [-2.9, 0.8]], [[-1, 1.4], [-2.9, 1.6]]],
-  };
-  Object.keys(PICS).forEach((name) => { trace(name, PICS[name], { closed: false, s: 0.36, hw: 1.85, hh: 2.6 }); LIB[name].picture = true; });
-  // Rows and patterns.
-  const rows = (name, make, s = 0.44, layers = 1) => { LIB[name] = { flat: true, closed: false, layers, s, at: once(() => by(N, (i) => ({ x: 0, y: 0, z: 0, r: 0, az: 0, layer: 0, from: 0, n: N, ...make(i, i / (N - 1)) }))) }; };
-  const cell = (i, per) => { const n = Math.ceil(N / per), row = Math.floor(i / per); return [i % per, row, n]; };
-  rows('grid', (i) => { const [c, q, n] = cell(i, 10); return { x: (c - 4.5) * 0.4, y: (q - (n - 1) / 2) * 0.42, layer: q % 2 }; }, 0.25, 2);
-  rows('bricks', (i) => { const [c, q, n] = cell(i, 8); return { x: (c - 3.5 + (q % 2 ? 0.25 : -0.25)) * 0.46, y: (q - (n - 1) / 2) * 0.33, r: Math.PI / 2, layer: q % 2 }; }, 0.28, 2);
-  rows('zigzag', (i) => { const [c, q, n] = cell(i, 24); return { x: (c - 11.5) * 0.155, y: (q - (n - 1) / 2) * 1 + (Math.abs((c % 8) - 4) - 2) * 0.17, r: c % 8 < 4 ? 0.5 : -0.5 }; });
-  rows('ripplerows', (i) => { const [c, q, n] = cell(i, 24), a = (c / 23) * TAU * 1.5 + q; return { x: (c - 11.5) * 0.155, y: (q - (n - 1) / 2) * 1 + Math.sin(a) * 0.3, r: Math.cos(a) * 0.5 }; });
-  rows('arches', (i) => { const q = Math.floor((i / N) * 5), n = N / 5, v = ((i % n) / n - 0.5) * 2.7, d = 0.7 + q * 0.42; return { x: Math.sin(v) * d * 0.85, y: 1 - Math.cos(v) * d * 1.05, r: v, layer: q }; }, 0.4, 5);
-  rows('stairs', (i, u) => { const step = Math.floor(u * 7.99), v = u * 8 - step; return { x: -1.7 + step * 0.43 + Math.min(1, v * 2) * 0.43, y: 2.2 - step * 0.56 - Math.max(0, v * 2 - 1) * 0.56, r: v < 0.5 ? 0 : Math.PI / 2 }; }, 0.42);
-  rows('chevrons', (i) => { const [c, q, n] = cell(i, 20), h = Math.abs(c - 9.5) / 9.5; return { x: (c - 9.5) * 0.18, y: (q - (n - 1) / 2) * 0.72 + h * 0.75 - 0.35, r: c < 9.5 ? -0.7 : 0.7 }; });
-  rows('cross', (i, u) => { const m = i % 4, v = (Math.floor(i / 4) / (N / 4)) * 2.35 + 0.12, a = (m * TAU) / 4 + TAU / 8; return { x: Math.sin(a) * v, y: -Math.cos(a) * v, r: a, layer: m % 2 }; }, 0.46, 2);
-  rows('plussign', (i) => { const m = i % 4, v = (Math.floor(i / 4) / (N / 4)) * (m % 2 ? 1.7 : 2.4) + 0.12, a = (m * TAU) / 4; return { x: Math.sin(a) * v, y: -Math.cos(a) * v, r: a + Math.PI / 2, layer: m % 2 }; }, 0.46, 2);
-  rows('basket', (i) => { const [c, q, n] = cell(i, 15), up = c < 7, k = up ? c : c - 7; return { x: up ? (k - 3) * 0.54 : (k - 3.5) * 0.46, y: up ? (q - (n - 1) / 2) * 0.56 : ((q + 0.5) - n / 2) * 0.56 + 0.28, r: up ? 0 : Math.PI / 2, z: (i % 2) * 0.05, layer: up ? 0 : 1 }; }, 0.3, 2);
-  rows('checkers', (i) => { const [c, q, n] = cell(i, 5), a = q % 4; return { x: (c - 2 + (q % 2 ? 0.25 : -0.25)) * 0.72, y: (q - (n - 1) / 2) * 0.19, r: a * 0.06, layer: q % 2 }; }, 0.42, 2);
-  rows('pyramid', (i) => { let q = 0, k = i; while (k > q) { k -= q + 1; q++; } return { x: (k - q / 2) * 0.24, y: (q - 7.5) * 0.3, layer: q % 3 }; }, 0.3, 3);
-  rows('lattice', (i) => { const m = i % 2, [c, q] = cell(Math.floor(i / 2), 10), v = (c / 9 - 0.5) * 4.6, w = (q - 2.5) * 0.62; return m ? { x: (v + w) * 0.42, y: (v - w) * 0.62, r: 0.62, layer: 0 } : { x: (-v + w) * 0.42, y: (v + w) * 0.62, r: -0.62, layer: 1 }; }, 0.38, 2);
-  rows('sunflower', (i, u) => { const a = i * 2.39996, d = Math.sqrt(u + 0.004) * 1.95; return { x: Math.sin(a) * d, y: -Math.cos(a) * d, r: wrap(a), layer: i % 3 }; }, 0.36, 3);
-  rows('fourrings', (i) => { const m = i % 4, a = (Math.floor(i / 4) / (N / 4)) * TAU; return { x: (m % 2 ? 0.88 : -0.88) + Math.sin(a) * 0.72, y: (m < 2 ? -1.15 : 1.15) - Math.cos(a) * 0.98, r: wrap(a), layer: m }; }, 0.42, 4);
-  rows('chainlinks', (i) => { const m = i % 3, a = (Math.floor(i / 3) / (N / 3)) * TAU; return { x: (m === 1 ? 0.42 : -0.42) + Math.sin(a) * 1.05, y: (m - 1) * 1.35 - Math.cos(a) * 1.05, r: wrap(a), layer: m }; }, 0.44, 3);
-
-  // Things with depth. az is the way a card faces, seen from above.
-  const solid = (name, make, s = 0.46) => { LIB[name] = { flat: false, closed: false, layers: 1, s, at: once(() => by(N, (i) => ({ x: 0, y: 0, z: 0, r: 0, az: 0, layer: 0, from: 0, n: N, ...make(i, i / (N - 1)) }))) }; };
-  // Turned on a lathe: v runs from top to bottom, the answer is how wide it is there.
-  const lathe = (name, width, turns = 8, tall = 2.3, s) => solid(name, (i, u) => { const a = u * TAU * turns, d = width(u) * 1.45; return { x: Math.sin(a) * d, y: (u - 0.5) * 2 * tall, z: Math.cos(a) * d, az: a }; }, s);
-  lathe('planet', (v) => Math.sin(Math.PI * (0.04 + v * 0.92)), 9, 1.6);
-  lathe('cone', (v) => 0.05 + v, 8, 2.1);
-  lathe('sandglass', (v) => 0.1 + Math.abs(v - 0.5) * 2, 8);
-  lathe('lantern', (v) => 0.45 + 0.5 * Math.abs(Math.sin(v * Math.PI * 3)), 9);
-  lathe('vase', (v) => 0.62 + 0.38 * Math.sin(v * 5.4 - 0.7), 8);
-  lathe('goblet', (v) => (v < 0.45 ? Math.cos(v * 3.1) : v < 0.8 ? 0.17 : 0.17 + (v - 0.8) * 4), 8);
-  lathe('bellshape', (v) => 0.12 + 0.35 * Math.sqrt(v) + 0.55 * v ** 6, 8, 1.9);
-  lathe('spintop', (v) => (v < 0.35 ? 0.1 + v * 2.6 : Math.max(0.03, 1 - (v - 0.35) * 1.5)), 8, 2);
-  lathe('barrel', (v) => 0.72 + 0.28 * Math.sin(v * Math.PI), 6, 1.9);
-  lathe('beads', (v) => 0.12 + 0.72 * Math.abs(Math.sin(v * Math.PI * 4)), 10);
-  lathe('ziggurat', (v) => 0.25 + Math.floor(v * 4.99) * 0.19, 10, 2);
-  lathe('pagoda', (v) => 0.18 + (0.25 + v * 0.75) * ((v * 4) % 1), 12, 2.3);
-  lathe('straightspring', () => 0.85, 4, 2.5, 0.5);
-  lathe('springcone', (v) => 0.15 + v * 0.95, 4, 2.4, 0.5);
-  lathe('spindle', (v) => 1 - Math.abs(v - 0.5) * 1.85, 5, 2.4, 0.5);
-  [3, 4, 5].forEach((n) => solid(`strands${n}`, (i) => { const m = i % n, v = Math.floor(i / n) / (N / n - 1), a = v * TAU * 1.25 + (m * TAU) / n; return { x: Math.sin(a) * 1.25, y: (v - 0.5) * 4.9, z: Math.cos(a) * 1.25, az: a, layer: m }; }));
-  const ringed = (name, k, big, small, strands = 1) => solid(name, (i, u) => { const a = u * TAU * strands, b = u * TAU * k, d = big + small * Math.cos(b); return { x: Math.sin(a) * d, y: Math.sin(b) * small * 1.3, z: Math.cos(a) * d, az: a, tip: 0.62 }; }, 0.42);
-  ringed('donut', 12, 1.25, 0.6); ringed('slinkyring', 24, 1.35, 0.42); ringed('halo', 0, 1.8, 0.0001); ringed('twinhalo', 7, 1.25, 0.6, 2);
-  [[2, 3], [3, 2], [2, 5], [3, 4], [3, 5], [4, 3]].forEach(([p, q]) => solid(`knot${p}${q}`, (i, u) => { const a = u * TAU, d = 1.15 + 0.6 * Math.cos(q * a); return { x: Math.sin(p * a) * d, y: Math.cos(p * a) * d * 1.15, z: Math.sin(q * a) * 0.7, r: wrap(p * a), az: 0 }; }, 0.44));
-  solid('figureknot', (i, u) => { const a = u * TAU, d = 2 + Math.cos(2 * a); return { x: d * Math.cos(3 * a) * 0.6, y: d * Math.sin(3 * a) * 0.72, z: Math.sin(4 * a) * 0.8, r: wrap(3 * a) }; }, 0.42);
-  solid('tennisball', (i, u) => { const a = u * TAU, [x, y, z] = [0.75 * Math.cos(a) + 0.25 * Math.cos(3 * a), 0.75 * Math.sin(a) - 0.25 * Math.sin(3 * a), 2 * Math.sqrt(0.75 * 0.25) * Math.sin(2 * a)]; return { x: x * 1.75, y: y * 1.75, z: z * 1.75, az: Math.atan2(x, z) }; }, 0.46);
-  solid('yarn', (i, u) => { const b = u * TAU * 3, a = b * 2.33, c = Math.cos(b); return { x: c * Math.sin(a) * 1.75, y: Math.sin(b) * 1.85, z: c * Math.cos(a) * 1.75, az: a }; }, 0.42);
-  solid('dandelion', (i, u) => { const y = 1 - 2 * u, a = i * 2.39996, d = Math.sqrt(1 - y * y), far = i % 3 === 0 ? 1.9 : 1.25; return { x: Math.sin(a) * d * far, y: y * far * 1.05, z: Math.cos(a) * d * far, az: a, layer: i % 3 }; }, 0.42);
-  solid('mobius', (i) => { const m = i % 3, a = (Math.floor(i / 3) / (N / 3)) * TAU, w = (m - 1) * 0.62, d = 1.35 + w * Math.cos(a / 2); return { x: Math.sin(a) * d, y: w * Math.sin(a / 2) * 1.6, z: Math.cos(a) * d, az: a, tip: 0.5 }; }, 0.4);
-  // Sheets that bend.
-  const cloth = (name, lift, s = 0.36) => solid(name, (i) => { const [c, q, n] = cell(i, 11), x = (c - 5) / 5, y = (q - (n - 1) / 2) / ((n - 1) / 2); return { x: x * 1.6, y: y * 1.75, z: lift(x, y), az: 0, tip: 0.5 }; }, s);
-  cloth('saddle', (x, y) => (x * x - y * y) * 1.1); cloth('bowl', (x, y) => (x * x + y * y) * 1.1 - 1); cloth('eggbox', (x, y) => Math.sin(x * 5) * Math.sin(y * 5) * 0.6); cloth('splash', (x, y) => Math.cos(Math.hypot(x, y) * 8) * 0.7 * Math.exp(-Math.hypot(x, y))); cloth('curtain', (x) => Math.sin(x * 7) * 0.7); cloth('tent', (x, y) => 0.9 - 1.6 * Math.max(Math.abs(x), Math.abs(y)));
-  // Solids made of edges: join every pair of corners that are as close as can be.
-  const frame3 = (name, points, size = 1.7, keep = 1.01) => solid(name, (() => {
-    const all = points(), big = Math.max(...all.map((p) => Math.hypot(...p))), v = all.map((p) => p.map((q) => (q / big) * size)), edges = []; let best = 1e9;
-    for (let a = 0; a < v.length; a++) for (let b = a + 1; b < v.length; b++) best = Math.min(best, Math.hypot(v[a][0] - v[b][0], v[a][1] - v[b][1], v[a][2] - v[b][2]));
-    for (let a = 0; a < v.length; a++) for (let b = a + 1; b < v.length; b++) if (Math.hypot(v[a][0] - v[b][0], v[a][1] - v[b][1], v[a][2] - v[b][2]) < best * keep) edges.push([v[a], v[b]]);
-    return (i, u) => { const at = Math.min(edges.length - 1e-6, (i / N) * edges.length), k = Math.floor(at), w = 0.06 + (at - k) * 0.94, [a, b] = edges[k], p = [0, 1, 2].map((q) => a[q] + (b[q] - a[q]) * w); return { x: p[0], y: p[1], z: p[2], az: 0, tip: 0.35, layer: k % 2 }; };
-  })(), 0.38);
-  const PHI = (1 + Math.sqrt(5)) / 2, signs = (list) => list.reduce((out, [x, y, z]) => { for (const a of x ? [1, -1] : [1]) for (const b of y ? [1, -1] : [1]) for (const c of z ? [1, -1] : [1]) out.push([x * a, y * b, z * c]); return out; }, []);
-  frame3('triangleframe', () => [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]], 1.95); frame3('octaframe', () => signs([[1, 0, 0], [0, 1.25, 0], [0, 0, 1]]), 1.95, 1.2); frame3('boxframe', () => signs([[1, 1, 1]]), 2);
-  frame3('ballframe', () => signs([[0, 1, PHI], [1, PHI, 0], [PHI, 0, 1]]), 1.8); frame3('dodecaframe', () => signs([[1, 1, 1], [0, 1 / PHI, PHI], [1 / PHI, PHI, 0], [PHI, 0, 1 / PHI]]), 1.85); frame3('cubocta', () => signs([[1, 1, 0], [1, 0, 1], [0, 1, 1]]), 1.8);
-  solid('cloudcube', (i) => { const a = i % 5, b = Math.floor(i / 5) % 5, c = Math.floor(i / 25) % 5; return { x: (a - 2) * 0.55, y: (b - 2) * 0.62, z: (c - 2) * 0.55, tip: 0.45, layer: c % 2 }; }, 0.3);
-  solid('spikes', (i) => { const n = 12, m = i % n, y = 1 - (2 * (m + 0.5)) / n, a = m * 2.39996, d = Math.sqrt(1 - y * y), far = 0.4 + (Math.floor(i / n) / (N / n)) * 1.6; return { x: Math.sin(a) * d * far, y: y * far, z: Math.cos(a) * d * far, az: a, layer: m % 2 }; }, 0.42);
-
-  // Which cards go first when something travels across a shape: 0 is first, 1 is last.
-  const ORDERS = {
-    line: (p, i, u) => u, back: (p, i, u) => 1 - u, across: (p) => cl(p.x / 3.8 + 0.5), down: (p) => cl(p.y / 5 + 0.5), out: (p) => cl(Math.hypot(p.x, p.y, p.z) / 2.4), in: (p) => 1 - cl(Math.hypot(p.x, p.y, p.z) / 2.4),
-    round: (p) => frac(Math.atan2(p.x, -p.y) / TAU), any: (p, i) => dice[i][2],
-  };
-  // How a card turns over. k is its place in the order.
-  const TURNS = {
-    sweep: (t, k) => seg(t, 0.16 + k * 0.16, 0.26 + k * 0.16) * (1 - seg(t, 0.62 + k * 0.14, 0.72 + k * 0.14)),
-    pairs: (t, k, i) => (i % 2 ? seg(t, 0.12, 0.24) * (1 - seg(t, 0.5, 0.62)) : seg(t, 0.32, 0.44) * (1 - seg(t, 0.72, 0.84))),
-    shimmer: (t, k) => { const q = cl((t - 0.2) / 0.6); return 0.5 - 0.5 * Math.cos(TAU * 3 * cl(q * 1.35 - k * 0.35)); },
-    bands: (t, k) => (Math.floor(k * 5.99) % 2 ? seg(t, 0.14, 0.24) * (1 - seg(t, 0.52, 0.62)) : seg(t, 0.3, 0.4) * (1 - seg(t, 0.72, 0.82))),
-    spins: (t, k) => 4 * seg(t, 0.2 + k * 0.1, 0.72 + k * 0.1),
-    open: (t) => seg(t, 0.06, 0.22) * (1 - seg(t, 0.78, 0.94)),
-    snap: (t, k) => seg(t, 0.2 + k * 0.3, 0.24 + k * 0.3) * (1 - seg(t, 0.76, 0.84)),
-    ripple: (t, k) => TURNS.open(t) + bump(t, 0.32 + k * 0.12, 0.045) + bump(t, 0.54 + k * 0.12, 0.045),
-  };
-  // How the whole shape moves. p can be changed freely; w is 0 to 1 through the show.
-  const turnFlat = (p, a) => { const c = Math.cos(a), e = Math.sin(a), { x, y } = p; p.x = x * c - y * e; p.y = x * e + y * c; p.r += a; };
-  const turnSide = (p, a) => { const c = Math.cos(a), e = Math.sin(a), { x, z } = p; p.x = x * c + z * e; p.z = z * c - x * e; p.az += a; };
-  const tilt = (p, a) => { const c = Math.cos(a), e = Math.sin(a), { y, z } = p; p.y = y * c - z * e; p.z = y * e + z * c; };
-  const grow = (p, k) => { p.x *= k; p.y *= k; p.z *= k; };
-  const BEATS = [0.32, 0.44, 0.56, 0.68];
-  const MOVES = {
-    spin: (p, w, t, i, o) => turnFlat(p, o.way * TAU * o.turns * sm(w)),
-    sway: (p, w, t, i, o) => turnFlat(p, o.way * 0.55 * Math.sin(w * TAU * 2) * arc(w)),
-    coin: (p, w, t, i, o) => turnSide(p, o.way * TAU * sm(seg(t, 0.14, 0.86))),
-    tumble: (p, w, t, i, o) => { tilt(p, 0.75 * Math.sin(w * TAU)); turnSide(p, o.way * 0.9 * Math.sin(w * TAU * 1.5)); },
-    twist: (p, w, t, i, o) => { const a = o.way * 1.7 * Math.sin(w * TAU) * (Math.hypot(p.x, p.y) - 1); if (o.flat) turnFlat(p, a); else turnSide(p, o.way * Math.sin(w * TAU) * p.y); },
-    ripple: (p, w, t) => grow(p, 1 + 0.17 * Math.sin(Math.hypot(p.x, p.y) * 4 - w * TAU * 4)),
-    wind: (p, w) => { p.x += 0.24 * Math.sin(p.y * 2 + w * TAU * 3); p.r += 0.3 * Math.cos(p.y * 2 + w * TAU * 3); },
-    beat: (p, w, t) => { let k = 1; for (const at of BEATS) k += 0.24 * bump(t, at, 0.022); grow(p, k * 0.95); p.s *= k; },
-    implode: (p, w, t, i, o) => { const q = bump(t, 0.5, 0.055); grow(p, 1 - 0.93 * q + 0.14 * bump(t, 0.62, 0.05)); turnFlat(p, o.way * TAU * seg(t, 0.36, 0.64)); },
-    layers: (p, w, t, i, o) => turnFlat(p, p.way * o.way * TAU * (o.turns > 0.6 ? 0.5 : 0.25) * sm(w)),
-    peel: (p, w, t, i, o, k) => { const q = bump(t, 0.28 + k * 0.42, 0.05), d = Math.hypot(p.x, p.y) + 0.4; p.x += (p.x / d) * q * 0.8; p.y += (p.y / d) * q * 0.8; p.z += q * 0.7; p.r += o.way * Math.PI * 2 * seg(t, 0.24 + k * 0.42, 0.34 + k * 0.42); },
-    pinwheel: (p, w, t, i, o, k) => { p.r += o.way * TAU * 2 * seg(t, 0.2 + k * 0.2, 0.6 + k * 0.2); },
-    swell: (p, w, t, i, o, k) => { const q = bump(t, 0.27 + k * 0.46, 0.06); p.s *= 1 + 0.75 * q; p.z += q * 0.5; },
-    scatter: (p, w, t, i) => { const q = bump(t, 0.5, 0.075); p.x += (dice[i][0] - 0.5) * 2.6 * q; p.y += (dice[i][1] - 0.5) * 3.4 * q; p.r += (dice[i][2] - 0.5) * 3 * q; },
-    flow: () => {}, // cards run along the line itself; see place()
-  };
-  // Leaving the deck: all at once, one after another, or in a swirl.
-  const LEAVE = { together: 0, dealt: 1, swirl: 0, dealtswirl: 1, burst: 0 };
-
-  const between = (a, b, v, turn = 0) => ({ x: a.x + (b.x - a.x) * v, y: a.y + (b.y - a.y) * v, z: a.z + (b.z - a.z) * v, r: a.r + (b.r - a.r - turn) * v, az: a.az + wrap(b.az - a.az) * v, tip: (a.tip || 0) + ((b.tip || 0) - (a.tip || 0)) * v, way: wayOf(a) + (wayOf(b) - wayOf(a)) * v });
-  const wayOf = (p) => (p.way === undefined ? (p.layer % 2 ? -1 : 1) : p.way); // every other ring turns the other way
-  const RECIPES = {};
-  const CHANGES = { 1: [], 2: [0.44], 3: [0.32, 0.56] }; // when a shape starts turning into the next one
-  // Where a card sits in one shape, before the shape itself moves.
-  function place(lib, i, t, o) {
-    const all = lib.at();
-    if (!o.flowing || !lib.closed) return all[i];
-    const { from, n, lap, run } = all[i], at = i - from + o.way * n * run * sm(cl((t - 0.12) / 0.76)) * (all[i].layer % 2 ? -1 : 1), k = Math.floor(at), g = (q) => { const m = Math.floor(q / n), c = all[from + q - m * n]; return m ? { ...c, r: c.r + lap * m } : c; };
-    return between(g(k), g(k + 1), at - k);
-  }
-  function cook(o) {
-    const libs = o.shapes.map((name) => LIB[name]), flat = libs.every((x) => x.flat), changes = CHANGES[libs.length], order = ORDERS[o.order], turn = TURNS[o.turn];
-    const bare = (i, u, t) => {
-      const w = cl((t - 0.1) / 0.8), home = libs[0].at()[i], k = order(home, i, u);
-      let p = place(libs[0], i, t, o), size = libs[0].s, was = home;
-      changes.forEach((at, m) => {
-        const v = seg(t, at + k * 0.06, at + 0.1 + k * 0.06); if (!v) return;
-        const lift = arc(v); const next = libs[m + 1].at()[i], full = Math.round((next.r - was.r) / TAU) * TAU, far = place(libs[m + 1], i, t, o);
-        p = between(p, full ? { ...far, r: far.r - full } : far, v); was = full ? { ...next, r: next.r - full } : next;
-        if (lift) { turnFlat(p, o.way * lift * 0.55); p.z += lift * 0.5; }
-        size += (libs[m + 1].s - size) * v;
-      });
-      p = { x: p.x, y: p.y, z: p.z, r: p.r, az: p.az, tip: p.tip || 0, s: size, way: wayOf(p) };
-      if (!flat) turnSide(p, o.way * TAU * (o.turns > 0.6 ? 1.25 : 0.75) * sm(w)); // things with depth always turn, so you can see round them
-      for (const name of o.moves) MOVES[name](p, w, t, i, o, k);
-      if (p.tip) tilt(p, p.tip);
-      // Nearer cards look bigger, up to a point.
-      const near = 5.5 / (5.5 - (p.z > 0 ? 1.5 * Math.tanh(p.z / 1.5) : p.z));
-      return { x: p.x * near, y: p.y * near, r: p.r, s: p.s * near, f: turn(t, k, i) * Math.PI + p.az, z: p.z * 100 + i * 0.001 };
-    };
-    // Measure the trick once, the first time it is used, and size it to fill the screen.
-    const room = once(() => {
-      let x = 0, y = 0;
-      for (let k = 8; k < 41; k++) for (let i = k % 7; i < N; i += 7) { const q = bare(i, i / (N - 1), k / 48); x = Math.max(x, Math.abs(q.x)); y = Math.max(y, Math.abs(q.y)); }
-      return Math.min(1.3, 2.1 / x, 3.1 / y);
-    });
-    const shape = (i, u, t) => { const q = bare(i, u, t), k = room(); q.x *= k; q.y *= k; q.s *= Math.min(1, k); return q; };
-    shape.open = (i, t) => {
-      if (!LEAVE[o.leave]) return seg(t, 0, o.leave === 'burst' ? 0.13 : 0.2) * (1 - seg(t, 0.8, 1));
-      const u = i / (N - 1); return seg(t, u * 0.11, 0.1 + u * 0.11) * (1 - seg(t, 0.79 + (1 - u) * 0.1, 0.89 + (1 - u) * 0.1));
-    };
-    shape.swirl = /swirl/.test(o.leave) ? o.way * 2.6 : 0;
-    return shape;
-  }
-  function noise(o) {
-    const name = o.name, dealt = LEAVE[o.leave], changes = CHANGES[o.shapes.length];
-    return (add, listen) => {
-      const first = LIB[o.shapes[0]].at(), order = ORDERS[o.order], side = (p) => p.x / 2.4;
-      if (dealt) { for (let i = 0; i < N; i += 2) { const u = i / (N - 1); add(u * 0.11 + 0.055, 'tick', 0.7, side(first[i])); add(0.89 + (1 - u) * 0.1 - 0.012, 'tick', 0.7); } } else { add(0.035, 'slide', 0.8); add(o.leave === 'burst' ? 0.115 : 0.175, 'packet', 0.45); }
-      changes.forEach((at, m) => {
-        const next = LIB[o.shapes[m + 1]].at();
-        add(at + 0.02, 'slide', 0.8, o.way * 0.4);
-        if (o.order === 'any' || m % 2) add(at + 0.13, 'packet', 0.7);
-        else for (let i = 0; i < N; i += 3) add(at + 0.1 + order(first[i], i, i / (N - 1)) * 0.06 - 0.012, 'tick', 0.6, side(next[i]));
-      });
-      for (const move of o.moves) {
-        if (move === 'beat') BEATS.forEach((at, m) => add(at - 0.003, 'tap', m % 2 ? 0.75 : 1));
-        if (move === 'implode') { add(0.41, 'slide', 1); add(0.5, 'packet', 1); add(0.545, 'boom', 0.8); }
-        if (move === 'scatter') { add(0.43, 'slide', 1); add(0.5, 'tap', 0.7); add(0.6, 'packet', 0.7); }
-        if (move === 'peel' || move === 'swell') for (let i = 0; i < N; i += 2) { const k = order(first[i], i, i / (N - 1)); add((move === 'peel' ? 0.28 + k * 0.42 : 0.27 + k * 0.46), 'tick', 0.75, side(first[i])); }
-        if (move === 'sway' || move === 'tumble') [0.2, 0.4, 0.6].forEach((at, m) => add(at, 'slide', 0.45, m % 2 ? 0.5 : -0.5));
-        if (move === 'coin') { add(0.33, 'slide', 0.6, 0.4); add(0.6, 'slide', 0.6, -0.4); }
-      }
-      listen(0.7, 30);
-      add(0.985, 'square');
-    };
-  }
-  // Cook 500 in all, counting the hand-made ones. No two recipes share the same shapes
-  // in the same order, or the same shape with the same moves and turns.
-  const TOTAL = 500;
-  const SKIP = [70, 117, 127, 155, 159, 174, 198, 213, 222, 228, 229, 251, 263, 269, 277, 280, 294, 300, 338, 354, 377, 380, 384, 387, 401, 416, 436, 445, 465, 474, 481]; // recipes that came out too much like another one
-  (() => {
-    let n = 20251225; const random = () => { n = (n + 0x6d2b79f5) | 0; let x = Math.imul(n ^ (n >>> 15), 1 | n); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
-    // Takes from a list in a random order and starts over when it runs out, so everything gets its turn.
-    const bag = (list) => { let left = []; return (ok = () => true) => { for (let tries = 0; tries < 2; tries++) { if (!left.length || tries) left = left.concat(list.map((x) => [random(), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1])); const at = left.findIndex(ok); if (at >= 0) return left.splice(at, 1)[0]; } return list[0]; }; };
-    const names = Object.keys(LIB), shape = bag(names), move = bag(Object.keys(MOVES)), second = bag(['sway', 'ripple', 'beat', 'swell', 'peel', 'pinwheel', 'wind', 'twist', 'tumble', 'coin']), turn = bag([...Object.keys(TURNS), 'open', 'sweep']), order = bag(Object.keys(ORDERS)), leave = bag(Object.keys(LEAVE));
-    const used = new Set(), want = TOTAL - Object.keys(SHAPES).length - Object.keys(PATHS).length;
-    // Pictures stay the right way up, so they can be recognized.
-    const suits = (list, flat) => (m) => !(['spin', 'layers', 'implode'].includes(m) && list.some((x) => LIB[x].picture)) && (m === 'flow' ? list.every((x) => LIB[x].closed) : m === 'layers' ? list.some((x) => LIB[x].layers > 1) && flat : flat || !['spin', 'coin', 'sway', 'wind'].includes(m));
-    for (let made = 0, round = 0; made < want; round++) {
-      const count = [1, 2, 3, 2, 1, 2, 3, 1, 2, 3][round % 10], shapes = [shape()];
-      // Shapes of one kind change into each other best, but now and then a drawing becomes a solid.
-      while (shapes.length < count) shapes.push(shape((x) => !shapes.includes(x) && (random() < 0.25 || LIB[x].flat === LIB[shapes[0]].flat)));
-      const flat = shapes.every((x) => LIB[x].flat), moves = [move(suits(shapes, flat))];
-      if (count === 1 || random() < 0.35) { const extra = second((m) => !moves.includes(m) && suits(shapes, flat)(m)); if (extra !== moves[0]) moves.push(extra); }
-      const o = { shapes, moves, turn: turn(), order: order(), leave: leave(), way: random() < 0.5 ? 1 : -1, turns: random() < 0.5 ? 0.5 : 1, flat, flowing: moves.includes('flow') }, key = count === 1 ? `${shapes[0]}:${moves[0]}` : shapes.join('>');
-      if (used.has(key) || SKIP.includes(round)) continue;
-      used.add(key); made++;
-      o.name = `m${made}`; o.round = round; RECIPES[o.name] = o;
-      SHAPES[o.name] = cook(o); CUES[o.name] = noise(o); TIME[o.name] = [0, 4300, 5000, 6200][count];
-      if (moves.some((m) => ['spin', 'layers', 'flow'].includes(m)) || !flat) SPINS.push(o.name);
-    }
-  })();
-
   let cues = [], cueAt = 0, cueKey = -1, lastTime = 0, steady = 0, shownKey = -1;
   function makeNoise(now, key, trick, t) {
     if (key !== cueKey) { cueKey = key; cues = cuesFor(trick); cueAt = 0; }
@@ -2391,14 +1906,11 @@ const shuffleShow = (() => {
   }
   const faceOfCard = (key) => sprites.get(key) || null;
   // The deck starts in order, and every trick really shuffles it once: cut in two,
-  // then dropped together. After a few tricks the riffle brings in a fresh deck, so
-  // the shapes keep their neat rainbows however long the show goes on. (The cards for
-  // the game itself are shuffled by the server, not here.)
-  const RIFFLE_EVERY = 8;
+  // then dropped together. So the first spreads are neat rainbows, the later ones a mess.
   function makeDecks(random) {
     decks = ['light', 'dark'].map((side) => fullDeck(side, !!(state && state.settings.mercy)).sort((a, b) => sortKey(a) - sortKey(b)).map((c) => [side, c.kind, c.color || '', c.value || ''].join('|')));
     N = decks[0].length; mixes = [decks[0].map((_, i) => i)];
-    for (let n = 1; n < 6; n++) {
+    for (let n = 1; n < 12; n++) {
       const old = mixes[n - 1], cut = Math.round(N * (0.42 + random() * 0.16)), left = old.slice(0, cut), right = old.slice(cut), next = [];
       while (left.length + right.length) next.push(random() * (left.length + right.length) < left.length ? left.shift() : right.shift());
       mixes.push(next);
@@ -2441,7 +1953,7 @@ const shuffleShow = (() => {
     const want = k % 2; sky += (want - sky) * 0.05; // day and night take turns
     const before = last;
     last = Array.from({ length: N }, (_, i) => pose(plan[k].name, i, t / plan[k].ms, plan[k].mirror));
-    if (lap * plan.length + k !== shownKey) { shownKey = lap * plan.length + k; const mix = mixes[Math.min((k % (RIFFLE_EVERY + 1)) >> 1, mixes.length - 1)]; shown = mix.map((c) => decks[want][c]); }
+    if (lap * plan.length + k !== shownKey) { shownKey = lap * plan.length + k; const mix = mixes[Math.min(shownKey, mixes.length - 1)]; shown = mix.map((c) => decks[want][c]); }
     paint(last, 1, stageCenter(), shown);
     makeNoise(now, lap * plan.length + k, plan[k], t);
     // A rush of air when cards speed up; steady spinning settles to a whisper.
@@ -2456,14 +1968,14 @@ const shuffleShow = (() => {
       let n = seed >>> 0;
       const random = () => { n = (n + 0x6d2b79f5) | 0; let x = Math.imul(n ^ (n >>> 15), 1 | n); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
       const names = [...Object.keys(SHAPES), ...Object.keys(PATHS)].filter((name) => name !== 'riffle');
-      for (let i = names.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [names[i], names[j]] = [names[j], names[i]]; }
-      // Don't show the same shape or the same move twice in a row.
-      const parts = (name) => (RECIPES[name] ? [...RECIPES[name].shapes, ...RECIPES[name].moves] : [name]), alike = (a, b) => parts(a).some((x) => parts(b).includes(x));
-      for (let i = 1; i < names.length; i++) for (let j = i; j < Math.min(names.length, i + 25); j++) if (!alike(names[i - 1], names[j])) { [names[i], names[j]] = [names[j], names[i]]; break; }
-      // Open with the classic riffle, and come back to it after every 8 tricks.
-      const order = []; names.forEach((name, i) => { if (i % RIFFLE_EVERY === 0) order.push('riffle'); order.push(name); });
       makeDecks(random);
-      plan = order.map((name) => ({ name, ms: TIME[name] || 3700, mirror: random() < 0.5 && !['word', 'clock', 'smiley'].includes(name) }));
+      // Many rounds in different orders, since the show has no time limit. Each round
+      // opens with the classic riffle.
+      plan = [];
+      for (let round = 0; round < 12; round++) {
+        for (let i = names.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [names[i], names[j]] = [names[j], names[i]]; }
+        for (const name of ['riffle', ...names]) plan.push({ name, ms: TIME[name] || 3700, mirror: random() < 0.5 });
+      }
       sky = 0; ending = null; last = []; cueKey = shownKey = -1; steady = 0; lastTime = 0; pace = 16; resize(); began = performance.now() - ms;
       frame = requestAnimationFrame(tick);
       if (document.fonts && document.fonts.load) document.fonts.load('20px Dela').then(() => { if (frame) makeSprites(); }).catch(() => {});

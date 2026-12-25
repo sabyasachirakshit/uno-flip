@@ -68,7 +68,7 @@ Optional environment variables: `PORT` (set by the host), `MAX_ROOMS` (default 5
 - S skip cards skip the next S turns one by one, going right around the table. The turn then goes to seat (current + direction x (S + 1)), among the players still in the round.
 - Hard mode (off by default): with no matching card, you draw until one fits.
 - In a one-round game, play goes on until one player is left (on by default). Players who finish can watch every hand. In a points match, each round ends at the first win.
-- Every round starts with a shuffle that only the host can stop. It has no time limit. The show has 500 different tricks: 39 made by hand and the rest cooked from recipes in `RECIPES` (shapes, moves, turns). A full pass takes about 45 minutes, then it starts over.
+- Every round starts with a shuffle that only the host can stop. It has no time limit. The show keeps to real shuffles and card flourishes, plus the house of cards, in a new order every round.
 - "Watch robots play" on the first screen makes a room where only robots get cards. The host picks 2 to 4 robots and the rules. Up to 10 people can join with the code and watch every hand.
 - Apps older than version 2.0 can't join, because they don't know these rules.
 - You can't pass a draw card on by playing another one.
