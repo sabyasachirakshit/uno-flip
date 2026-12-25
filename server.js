@@ -9,6 +9,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { WebSocketServer, WebSocket } = require('ws');
 const { Game, RuleError, botMove, MIN_PLAYERS, MAX_PLAYERS, HAND_SIZE, MIN_HAND, MAX_HAND } = require('./game');
+const { makeChatter, personaFor, KINDS, EMOJI: TEASES, LINE_COUNT } = require('./chatter');
 const createSocial = require('./social');
 
 const PORT = process.env.PORT || 3000;
@@ -31,8 +32,6 @@ const BEST_OF = [0, 3, 5];            // or: the first to win this many rounds
 const AVATARS = 223;
 const isAvatar = (n) => Number.isInteger(n) && ((n >= 0 && n < 100) || (n >= 200 && n < 100 + AVATARS));
 const BOT_AVATAR = 100;               // robots use 100 to 103
-const TEASE_EMOJI = 12;               // how many of each the app offers
-const TEASE_LINES = 12;
 const APP_VERSION = 2;                // apps older than this can't show these rules
 const FAST = Boolean(process.env.FAST_STAGES); // tests skip the waiting below
 const READ_RULES_MS = FAST ? 0 : 5000; // time to read the points rules before it can stop
@@ -88,6 +87,7 @@ const isWaiting = (room, p) => !p.watch && inRound(room) && !room.game.order.inc
 const anyoneHere = (room) => humans(room).some(online);
 const cleanAvatar = (n) => (isAvatar(n) ? n : crypto.randomInt(27));
 // Robots may wear any player picture, or one of the four robot faces.
+const cleanPersona = (x) => (KINDS.includes(x) ? x : null);
 const cleanBotAvatar = (n) => (Number.isInteger(n) && n >= BOT_AVATAR && n < BOT_AVATAR + 4 ? n : cleanAvatar(n));
 const cleanRid = (raw) => String(raw ?? '').replace(/[^a-z0-9]/gi, '').slice(0, 12) || null;
 const newId = () => crypto.randomBytes(6).toString('hex');
@@ -132,7 +132,7 @@ function broadcast(room) {
     players: room.players.map((p) => ({
       id: p.id, name: p.name, avatar: p.avatar, bot: p.bot, online: online(p), status: statusOf(p),
       waiting: isWaiting(room, p), uid: p.uid, rid: p.rid, score: p.score, team: p.team,
-      watch: p.watch, rounds: p.rounds, wins: room.wins.get(winKey(p)) || 0,
+      persona: p.persona, mood: chatter.moodOf(room, p), watch: p.watch, rounds: p.rounds, wins: room.wins.get(winKey(p)) || 0,
     })),
     results: room.results,
     shuffle: room.phase === 'shuffling' ? { seed: room.shuffle.seed, ms: Date.now() - room.shuffle.at, hold: room.shuffle.hold } : null,
@@ -164,7 +164,7 @@ function showTime(events) {
 
 // ---------- awards ----------
 // Small things worth teasing people about, counted while the cards are played.
-const newStats = () => ({ taken: 0, gave: 0, dodged: 0, combo: 0, skips: 0, time: 0, turns: 0 });
+const newStats = () => ({ taken: 0, gave: 0, dodged: 0, combo: 0, skips: 0, quit: 0, time: 0, turns: 0 });
 function statsOf(room, id) {
   if (!room.stats.has(id)) room.stats.set(id, newStats());
   return room.stats.get(id);
@@ -181,6 +181,7 @@ function count(room) {
       if (by && by !== e.who) statsOf(room, by).gave += e.n;
     } else if (e.t === 'dodge') statsOf(room, e.who).dodged = Math.max(statsOf(room, e.who).dodged, e.n);
     else if (e.t === 'combo') statsOf(room, e.who).combo = Math.max(statsOf(room, e.who).combo, e.n);
+    else if (e.t === 'eliminated' && e.quit) statsOf(room, e.who).quit = e.cards;
     else if (e.t === 'skip') statsOf(room, e.by).skips += e.who.filter((id) => id !== e.by).length;
   }
 }
@@ -328,6 +329,7 @@ function settle(room) {
     timeTurn(room);
     room.shownAt = Math.max(Date.now(), room.shownAt || 0) + showTime(room.game.events);
     if (room.thinking) room.thinkingSince = Math.max(room.thinkingSince, room.shownAt);
+    if (room.phase === 'playing') chatter.react(room, room.game.events, process.env.BOT_DELAY_MS ? 0 : room.shownAt - Date.now());
   }
   if (inRound(room) && room.game.over) endRound(room);
   if (room.phase === 'shuffling' && (seated(room).length < MIN_PLAYERS || !teamsReady(room))) backToLobby(room);
@@ -385,6 +387,7 @@ function dealCards(room, by) {
   room.round++;
   room.phase = 'dealing';
   room.shownAt = 0;
+  chatter.reset(room);
   room.game.log({ t: 'stopShuffle', by });
   const total = ids.length * hand;
   room.stageTimer = setTimeout(() => {
@@ -392,6 +395,7 @@ function dealCards(room, by) {
     room.phase = 'playing';
     runClock(room);
     settle(room);
+    if (room.round === 1) chatter.greet(room, 700);
   }, FAST ? 20 : GATHER_MS + total * DEAL_STEP_MS(total) + 1200);
   settle(room);
 }
@@ -420,6 +424,8 @@ function endRound(room) {
     winner: top, gained, playOn: game.playOn, timeUp: room.timeUp, team: topTeam,
     rows: teams ? rows.map((r) => ({ ...r, team: teams.get(r.id) })) : rows,
     awards: done ? awards(room) : null,
+    // Kept apart from the awards, because older apps don't know this one.
+    quitters: done ? room.players.filter((p) => room.stats.get(p.id)?.quit).map((p) => ({ kind: 'quit', who: p.id, n: room.stats.get(p.id).quit })) : null,
   };
   if (done) {
     const uids = rows.map((row) => room.players.find((p) => p.id === row.id)?.uid).filter(Boolean);
@@ -434,6 +440,7 @@ function backToLobby(room) {
   clearTimeout(room.stageTimer);
   room.phase = 'lobby';
   room.game = null;
+  chatter.reset(room);
   room.results = null;
   room.round = 0;
   room.players.forEach((p) => { p.score = 0; p.rounds = 0; });
@@ -445,6 +452,7 @@ function backToLobby(room) {
 }
 
 function deleteRoom(room) {
+  chatter.reset(room);
   clearTimeout(room.clockTimer);
   clearTimeout(room.stageTimer);
   clearTurn(room);
@@ -474,10 +482,10 @@ function removePlayer(room, id) {
   settle(room);
 }
 
-function addPlayer(room, { name, avatar, bot = false, rid = null, ws = null }) {
+function addPlayer(room, { name, avatar, bot = false, rid = null, persona = null, ws = null }) {
   const player = {
     id: newId(), token: bot ? null : crypto.randomBytes(18).toString('base64url'),
-    name: uniqueName(room, name), avatar, bot, rid, watch: room.watch && !bot, uid: null, ws: null, score: 0, rounds: 0, team: sideOf(room, 0).length > sideOf(room, 1).length ? 1 : 0, awayTimer: null, hostTimer: null,
+    name: uniqueName(room, name), avatar, bot, rid, persona: bot ? persona || personaFor(rid || name) : null, watch: room.watch && !bot, uid: null, ws: null, score: 0, rounds: 0, team: sideOf(room, 0).length > sideOf(room, 1).length ? 1 : 0, awayTimer: null, hostTimer: null,
   };
   room.players.push(player);
   if (ws) seat(room, player, ws);
@@ -538,7 +546,7 @@ const outside = {
       // mercy: "No Mercy", with +6 and +10 cards and plus cards that pile up.
       // teams: 2 vs 2, with sides chosen by the host.
       // single: one card per turn. hard: draw until a card fits. playOn: go on after someone wins.
-      settings: { target: 0, bestOf: 0, single: false, hand: HAND_SIZE, hard: false, playOn: true, time: 0, mercy: false, teams: false },
+      settings: { target: 0, bestOf: 0, single: false, hand: HAND_SIZE, hard: false, playOn: true, time: 0, mercy: false, teams: false, lively: true },
       chat: [], shuffle: null, stageTimer: null, shownAt: 0, timer: null, deadline: null, turnMs: 0, turnKey: null, emptyTimer: null,
       clockLeft: null, clockEnd: null, clockTimer: null, timeUp: false, games: 0, wins: new Map(), stats: new Map(), lastPlay: null, thinking: null, thinkingSince: 0, picked: false, pickMoves: null, readyMoves: null,
     };
@@ -578,7 +586,7 @@ const hostOnly = {
     const rid = cleanRid(m.rid);
     if (rid && room.players.some((p) => p.rid === rid)) return;
     if (typeof m.name === 'string' && m.name.trim()) {
-      addPlayer(room, { name: cleanName(m.name), avatar: cleanBotAvatar(m.avatar), bot: true, rid });
+      addPlayer(room, { name: cleanName(m.name), avatar: cleanBotAvatar(m.avatar), bot: true, rid, persona: cleanPersona(m.persona) });
       return;
     }
     const used = new Set(room.players.map((p) => p.name));
@@ -594,6 +602,7 @@ const hostOnly = {
       robot.name = uniqueName(room, cleanName(m.name));
     }
     if (m.avatar !== undefined) robot.avatar = cleanBotAvatar(m.avatar);
+    robot.persona = cleanPersona(m.persona) || robot.persona;
   },
   kick(room, m) {
     if (isBusy(room)) stop('Wait for the round to end.');
@@ -618,7 +627,7 @@ const hostOnly = {
       const old = humans(room).find((p) => p.ws && !p.ws.knowsTeams);
       if (old) stop(`${old.name} needs the latest app before you can play 2 vs 2.`);
     }
-    for (const key of ['single', 'hard', 'playOn', 'mercy', 'teams']) if (typeof m[key] === 'boolean') room.settings[key] = m[key];
+    for (const key of ['single', 'hard', 'playOn', 'mercy', 'teams', 'lively']) if (typeof m[key] === 'boolean') room.settings[key] = m[key];
   },
   team(room, m) {
     if (room.phase !== 'lobby') stop('Teams can only change in the lobby.');
@@ -663,6 +672,7 @@ const moves = {
   challenge: (game, id) => game.respond(id, true),
   last: (game, id) => game.callLast(id),
   choosing: (game, id, m) => game.setChoosing(id, m.on === true),
+  rageQuit: (game, id) => game.rageQuit(id),
 };
 
 // Chat stays inside its room: it is only sent to that room's players, and it is
@@ -684,10 +694,16 @@ function chat(room, player, ws, m) {
   if (!text) return;
   if (Date.now() - (ws.lastChat || 0) < 500) stop('Slow down a little.');
   ws.lastChat = Date.now();
-  const message = { from: player.id, name: player.name, avatar: player.avatar, text };
   // m.team: the app was showing team chat, so keep it private whatever has changed since.
   // Nobody in a robots-only room has a partner, so everyone reads the chat there.
-  if (room.settings.teams && !room.watch && (room.phase !== 'lobby' || m.team === true)) {
+  const mateOnly = room.settings.teams && !room.watch && (room.phase !== 'lobby' || m.team === true);
+  post(room, player, text, mateOnly);
+  chatter.answer(room, player, text, mateOnly);
+}
+
+function post(room, player, text, mateOnly) {
+  const message = { from: player.id, name: player.name, avatar: player.avatar, text, bot: player.bot };
+  if (mateOnly) {
     message.to = sideOf(room, player.team).map((p) => p.id);
     message.code = scramble();
   }
@@ -700,13 +716,34 @@ function chat(room, player, ws, m) {
 // are sent, so nobody can slip in their own text.
 function tease(room, player, ws, m) {
   const pick = (n, max) => (Number.isInteger(n) && n >= 0 && n < max ? n : null);
-  const emoji = pick(m.emoji, TEASE_EMOJI), line = pick(m.line, TEASE_LINES);
+  const emoji = pick(m.emoji, TEASES.length), line = pick(m.line, LINE_COUNT);
   if ((emoji === null) === (line === null)) return;
   if (Date.now() - (ws.lastTease || 0) < 1200) stop('One at a time!');
   ws.lastTease = Date.now();
   const to = room.players.some((p) => p.id === m.to && p !== player) ? m.to : null;
   for (const p of humans(room)) send(p.ws, { t: 'tease', from: player.id, to, emoji, line });
+  chatter.teased(room, player, to);
 }
+
+// ---------- robots with feelings ----------
+const teamTalk = (room) => room.settings.teams && !room.watch && room.phase !== 'lobby';
+const chatter = makeChatter({
+  alive: (room, bot) => rooms.get(room.code) === room && room.players.includes(bot),
+  // Robots write in the room chat like anyone else. In a 2 vs 2 game the chat is for
+  // partners, so what they say to the whole table is shown but not kept.
+  send(room, bot, { text = null, emoji = null, to = null, mate = false }) {
+    if (text === null || (teamTalk(room) && !mate)) {
+      for (const p of humans(room)) send(p.ws, { t: 'tease', from: bot.id, to, emoji, line: null, text });
+      return;
+    }
+    post(room, bot, text, teamTalk(room));
+  },
+  quit(room, bot) {
+    if (room.phase !== 'playing') return false;
+    act(room, () => room.game.rageQuit(bot.id));
+    return room.game.quit.has(bot.id);
+  },
+}, { pace: Number(process.env.TALK_PACE) || 1 });
 
 const has = (table, key) => Object.prototype.hasOwnProperty.call(table, key);
 

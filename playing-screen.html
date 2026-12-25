@@ -158,6 +158,10 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
 /* ---------- shuffle ---------- */
 #shuffle { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 7; max-width: none; padding: 0; overflow: hidden; }
 #stage { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+#trick { position: absolute; left: 12px; right: 12px; top: calc(14px + env(safe-area-inset-top)); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px; font-size: 19px; color: #fff; pointer-events: none; }
+#trick b { background: rgba(6, 20, 43, .72); border-radius: 12px; padding: 5px 14px; }
+#trick .level { font-size: 14px; font-weight: 800; border-radius: 10px; padding: 5px 11px; color: #06142b; background: #cfe8b8; }
+#trick .l1 { background: #a9dcf5; } #trick .l2 { background: #ffc531; } #trick .l3 { background: #ff9ed2; }
 .stopbox { position: absolute; left: 0; right: 0; bottom: calc(34px + env(safe-area-inset-bottom)); display: grid; justify-items: center; gap: 10px; padding: 0 20px; }
 #stop { min-width: 230px; min-height: 58px; font-size: 19px; border-radius: 18px; color: #12304a; background: #ffc531; box-shadow: 0 6px 0 #b98600, 0 14px 26px #0006; transition: transform .12s, box-shadow .12s, opacity .3s; }
 #stop:disabled { opacity: 1; background: #dfe7ee; color: #51687c; box-shadow: 0 6px 0 #a9b9c6, 0 14px 26px #0004; }
@@ -459,6 +463,13 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
 .emojis button { height: 52px; border-radius: 14px; background: var(--sky); font: 28px/1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
 .lines { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .lines button { min-height: 50px; padding: 8px 12px; border-radius: 14px; background: var(--sky); font-weight: 600; font-size: 15px; line-height: 1.25; text-align: left; }
+.rightnow { display: grid; gap: 10px; padding: 12px; border-radius: 18px; background: var(--glow); color: var(--glow-ink); }
+.rightnow h3 { margin: 0; } .rightnow .emojis button, .rightnow .lines button { background: #fff; color: #12304a; }
+.av .mood { position: absolute; left: -11px; top: -11px; z-index: 2; font: 25px/1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; font-style: normal; filter: drop-shadow(0 2px 2px #0006); }
+.robot .rn { min-width: 0; display: grid; gap: 1px; } .robot .rn small { font-size: 13px; font-weight: 600; opacity: .8; }
+.robot .edit { min-width: 0; display: grid; gap: 6px; } .robot select { width: 100%; height: 42px; border: 2px solid var(--line); border-radius: 12px; padding: 0 10px; font-size: 15px; font-weight: 600; background: var(--paper); color: var(--ink); }
+.acts .btn.rage { background: #d3222f; color: #fff; box-shadow: none; }
+.flung { position: fixed !important; z-index: 6; left: 0; top: 0; pointer-events: none; }
 .thrown { position: fixed; z-index: 9; left: 0; top: 0; pointer-events: none; font: 44px/1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
 .speech {
   position: fixed; z-index: 9; pointer-events: none; width: max-content; max-width: 220px; padding: 10px 14px; border-radius: 18px; background: #fff; color: #12304a;
@@ -615,6 +626,7 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
     <label class="full">1 card per turn<select id="single"><option value="off">Off, play all matching cards together</option><option value="on">On</option></select></label>
     <label class="full">Hard mode<select id="hard"><option value="off">Off, draw one card if nothing matches</option><option value="on">On, keep drawing until a card matches</option></select></label>
     <label class="full">No Mercy<select id="mercy"><option value="off">Off</option><option value="on">On, with +6 and +10 cards</option></select><small id="mercynote" hidden>Plus cards pile up. Answer with an equal or higher plus card, or take them all. Anyone who reaches 25 cards is out. In teams, that loses the game for both partners.</small></label>
+    <label class="full">Robot personality<select id="lively"><option value="on">On, they chat, tease and get upset</option><option value="off">Off, they just play</option></select></label>
     <label class="full">Time limit<select id="timelimit"><option value="0">Off</option><option value="3">3 minutes</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="20">20 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="custom">Custom time</option></select></label>
     <label class="full custom" id="custombox" hidden><input id="minutes" type="number" inputmode="numeric" min="1" max="120" step="1" aria-label="Minutes, from 1 to 120">minutes (1 to 120)</label>
     <small class="full" id="timenote" hidden>Each turn lasts 5 seconds. Anyone who runs out of time 3 times is out, but can keep watching.</small>
@@ -629,6 +641,7 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
 
 <main id="shuffle" class="screen" hidden>
   <canvas id="stage" role="img" aria-label="The cards are being shuffled"></canvas>
+  <p id="trick"></p>
   <div class="stopbox"><p id="deckcount"></p><p id="stopnote" role="status"></p><button class="btn" id="stop">Stop shuffling</button></div>
 </main>
 
@@ -650,7 +663,7 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
     <div id="hand"></div>
     <div id="handbar" role="scrollbar" aria-controls="hand" aria-orientation="horizontal" aria-label="Scroll your cards" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0" hidden><div id="handthumb"></div></div>
     <div class="acts" id="watchbar" hidden><button class="btn quiet" id="watchprev">Previous player</button><button class="btn main" id="watchnext">Next player</button></div>
-    <div class="acts" id="acts"><button class="btn quiet" id="last">Last card!</button><button class="btn main" id="draw">Draw a card</button></div>
+    <div class="acts" id="acts"><button class="btn quiet" id="last">Last card!</button><button class="btn rage" id="rage" hidden>Rage quit</button><button class="btn main" id="draw">Draw a card</button></div>
   </div>
 </main>
 
@@ -703,6 +716,7 @@ const DRAWS = { draw1: 1, draw5: 5, wild2: 2 };
 // bigger plus card and pass the whole pile on. Sizes decide what can answer what.
 const PLUS = { draw1: 1, draw5: 5, wild2: 2, wild4: 4, wild6: 6, wild10: 10 };
 const MERCY_LIMIT = 25; // reach this many cards and you're out
+const RAGE_CARDS = 25;       // from this many cards on, a player may rage quit
 const BIG = ['wild4', 'wild6', 'wild10']; // everyone starts with at least one of these
 const MERCY_EXTRA = { wild4: 4, wild6: 3, wild10: 2 }; // added to each side, for 8, 3 and 2 in all
 
@@ -767,7 +781,8 @@ class Game {
     this.stack = null;       // that pile, waiting for the current player: { total, value }
     this.timed = timed;      // turns are on a clock, kept by the server
     this.missed = new Map(); // turns each player let run out
-    this.eliminated = [];    // players who missed too many, first one first
+    this.eliminated = [];    // players who missed too many or gave up, first one first
+    this.quit = new Set();   // the ones who gave up
     this.side = 'light';
     this.order = [...playerIds];
     this.turn = first % playerIds.length;
@@ -935,7 +950,7 @@ class Game {
   results() {
     return this.order.map((id) => ({
       id, cards: this.hands.get(id).map((c) => c[this.side]), place: this.finished.indexOf(id) + 1,
-      points: this.handPoints(id), eliminated: this.eliminated.includes(id),
+      points: this.handPoints(id), eliminated: this.eliminated.includes(id), quit: this.quit.has(id),
     }));
   }
 
@@ -957,10 +972,32 @@ class Game {
     if (missed >= CHANCES) this.eliminate(id);
   }
 
+  // Someone with a mountain of cards may give up and watch the rest of the round.
+  // (In No Mercy they are out by then anyway.)
+  canQuit(id) {
+    return !this.over && !this.mercy && this.order.includes(id) && !this.isOut(id) && this.hands.get(id).length >= RAGE_CARDS && !(this.pending && this.pending.by === id);
+  }
+
+  rageQuit(id) {
+    if (this.over || !this.order.includes(id) || this.isOut(id)) fail('You’re not playing right now.');
+    if (this.hands.get(id).length < RAGE_CARDS) fail(`You can only rage quit with ${RAGE_CARDS} cards or more.`);
+    if (!this.canQuit(id)) fail('Wait until your +4 is settled.');
+    this.moves++;
+    if (id === this.current) {
+      this.choosing = null;
+      // Finish what was started, so nobody else has to pay for it.
+      if (this.pending) this.respond(id, false); else if (this.run) this.done(id);
+      if (this.over) return;
+      if (id === this.current) this.advance(1);
+    }
+    this.quit.add(id);
+    this.eliminate(id, this.hands.get(id).length);
+  }
+
   eliminate(id, cards = 0) {
     this.eliminated.push(id);
     this.called.delete(id);
-    this.log({ t: 'eliminated', who: id, cards });
+    this.log({ t: 'eliminated', who: id, cards, quit: this.quit.has(id) });
     // No Mercy in teams: lose one partner and the whole team loses, right away.
     if (this.mercy && this.teams) {
       const lost = (p) => this.teams.get(p) === this.teams.get(id);
@@ -1268,7 +1305,7 @@ class Game {
         called: this.called.has(pid),
         place: this.finished.indexOf(pid) + 1, // 0 while still playing
         missed: this.missed.get(pid) || 0,
-        eliminated: this.eliminated.includes(pid),
+        eliminated: this.eliminated.includes(pid), quit: this.quit.has(pid),
       })),
       chances: this.timed ? CHANCES : 0,
       partner: this.partnerCards(id),
@@ -1580,6 +1617,11 @@ function avatarEl(n, cls = '', ...kids) {
   return node;
 }
 const STATUS = { online: 'Online', away: 'Away', offline: 'Offline' };
+// How a robot feels, shown on its picture during a game.
+const MOODS = { smug: ['😏', 'smug'], worried: ['😟', 'worried'], grumpy: ['😤', 'grumpy'], angry: ['😡', 'angry'], furious: ['🤬', 'furious'], quit: ['🙄', 'sulking'], happy: ['😎', 'happy'], sad: ['😭', 'sad'] };
+const moodEl = (p) => (p && MOODS[p.mood] ? el('i', { class: 'mood', title: `Feeling ${MOODS[p.mood][1]}` }, MOODS[p.mood][0]) : null);
+const PERSONAS = [['joker', 'Joker'], ['hothead', 'Hothead'], ['cool', 'Cool and calm'], ['drama', 'Drama star'], ['sweet', 'Sweetheart'], ['smug', 'Show-off']];
+const personaName = (id) => (PERSONAS.find(([x]) => x === id) || ['', ''])[1];
 const dotFor = (p) => (p && p.bot ? el('i', { class: 'dot bot', title: 'Robot' }, '🤖') : dot(p && p.status));
 const dot = (status) => el('i', { class: `dot ${status || 'offline'}`, title: STATUS[status] || 'Offline' });
 let myAvatar = parseInt(store.get('dt-avatar'), 10);
@@ -1700,9 +1742,49 @@ const shuffleShow = (() => {
     return slots.map((p) => ({ ...p, s: (h * 1.06) / 1.46 }));
   });
 
+  // ----- helpers for cutting and dealing -----
+  // Backs all look the same, so a card may start a trick anywhere in the deck. It ends
+  // in place i. That way packets really are cut, dealt and woven, and not just waved about.
+  const frac = (v) => v - Math.floor(v), near = (a) => Math.round(a / TAU) * TAU, wrap = (a) => a - near(a);
+  const put = (j, dx = 0, dy = 0) => { const d = deckAt(j); d.x += dx; d.y += dy; return d; };
+  const move = (a, b, q, up = 0) => ({ x: a.x + (b.x - a.x) * q, y: a.y + (b.y - a.y) * q - arc(q) * up, r: a.r + (b.r - a.r) * q, s: a.s + (b.s - a.s) * q, f: 0, z: q < 0.5 ? a.z : b.z });
+  const from3d = (x, y, z, s, more) => { const k = 5 / (5 - z); return { x: x * k, y: y * k, s: s * k, r: 0, f: 0, z: z * 100, ...more }; };
+  const CUTS = [0.45, 0.6, 0.38], uncut = (n, part) => { const c = Math.round(N * part); return n < N - c ? n + c : n - (N - c); }; // where a card was before a cut
+  // The deck in packets that end up in a new order: "rank" says where each packet was.
+  const blocks = (ends, rank) => once(() => {
+    const at = ends.map((e) => Math.round(N * e)), size = at.map((e, k) => e - (k ? at[k - 1] : 0)), out = [];
+    size.forEach((n, k) => { const s = size.reduce((sum, m, q) => sum + (rank(q) < rank(k) ? m : 0), 0); for (let j = 0; j < n; j++) out.push({ k, j, n, s: s + j }); });
+    return out;
+  });
+  const HINDU = blocks([0.16, 0.29, 0.44, 0.55, 0.71, 0.85, 1], (k) => -k), STRIP = blocks([0.1, 0.21, 0.29, 0.41, 0.5, 0.62, 0.7, 0.81, 0.9, 1], (k) => -k), SYBIL = blocks([0.2, 0.4, 0.6, 0.8, 1], (k) => [2, 4, 1, 3, 0][k]);
+  // The deck dealt round some piles, from the top, and the piles then stacked in turn.
+  const dealt = (n) => once(() => { const out = []; for (let p = 0; p < n; p++) for (let k = p, h = 0; k < N; k += n, h++) out.push({ p, h, k, n: N / n }); return out; });
+  const PILES = dealt(6), HOURS = dealt(12);
+  const ROUTINE = [['riffle', 0, 0.3], ['riffle', 0.3, 0.57, true], ['strip', 0.57, 0.84], ['onehand', 0.84, 1]];
+  // What each one is called, and how hard it is.
+  const LEVELS = ['Beginner', 'Amateur', 'Expert', 'Mind-blowing'];
+  const NAMES = {
+    cuts: ['Simple cuts', 0], piles: ['Pile shuffle', 0], fumble: ['Butterfingers', 0], overhand: ['Overhand shuffle', 0], burst: ['Table scramble', 0],
+    riffle: ['Riffle shuffle', 1], hindu: ['Hindu shuffle', 1], strip: ['Running cuts', 1], weave: ['Weave shuffle', 1], dribble: ['Card dribble', 1], ribbon: ['Ribbon spread', 1], wall: ['Card check', 1], fan: ['Hand fans', 1],
+    mongean: ['Mongean shuffle', 2], onehand: ['One-hand cut', 2], sybil: ['Five-packet star cut', 2], faro: ['Faro and giant fan', 2], fourway: ['Four-way riffle', 2], casino: ['Casino dealer routine', 2], cascade: ['Waterfall', 2], fountain: ['Card fountain', 2], spring: ['Card spring', 2], accordion: ['Accordion', 2], juggle: ['Packet juggling', 2], peacock: ['Peacock fan', 2],
+    ringriffle: ['Ring riffle', 3], carousel: ['Carousel riffle', 3], whirlpool: ['Whirlpool', 3], infinity: ['Infinity pour', 3], kaleido: ['Kaleidoscope', 3], clockdeal: ['Clock deal', 3], helix: ['Double helix', 3], smokering: ['Smoke ring', 3], gyroscope: ['Gyroscope', 3], house: ['House of cards', 3],
+  };
+
   // Tricks that spread the deck into a shape. x and y are in card widths from the
   // middle, r turns the card, f flips it over (half a turn shows its face).
   const SHAPES = {
+    // Cards pour up through the middle, over the top, down the outside and back in.
+    smokering(i, u, t) {
+      const a = TAU * (frac(i * 0.7548777) + t * 0.4), b = TAU * (frac(i * 0.5698403) + t * 2), d = 1.12 + 0.74 * Math.cos(b), y = Math.sin(b) * 0.95, z = Math.sin(a) * d, c = 0.82, e = 0.57;
+      return from3d(Math.cos(a) * d, y * c - z * e, y * e + z * c, 0.5, { f: b, r: Math.cos(a) * 0.35 });
+    },
+    // Three rings turn inside each other like a gyroscope, and the cards change rings as they pass.
+    gyroscope(i, u, t) {
+      const g = i % 3, v = Math.floor(i / 3) / (N / 3), swap = seg(t, 0.36 + 0.24 * v, 0.48 + 0.24 * v), a = v * TAU + t * TAU * 1.25;
+      const ring = (k) => { const lean = (k * TAU) / 6 + t * TAU * 0.5, x = Math.cos(a) * 1.8, y = Math.sin(a) * 1.8, X = x * Math.cos(lean), Z = -x * Math.sin(lean), tip = 0.45; return [X, y * Math.cos(tip) - Z * Math.sin(tip), y * Math.sin(tip) + Z * Math.cos(tip)]; };
+      const p = ring(g), q = ring(g + 1), [x, y, z] = [0, 1, 2].map((k) => p[k] + (q[k] - p[k]) * swap);
+      return from3d(x, y, z, 0.48, { r: a + Math.PI / 2, f: Math.PI * (g === 1 ? 1 : 0) + Math.PI * 2 * swap });
+    },
     // Three hand fans, opening and turning over one after the other.
     fan(i, u, t) {
       const per = Math.ceil(N / 3), k = Math.floor(i / per), v = (i % per) / (per - 1), a = (v - 0.5) * 2.7 * (0.9 + 0.1 * Math.sin(t * TAU * 2 + k)), late = k * 0.05 + v * 0.13;
@@ -1741,6 +1823,141 @@ const shuffleShow = (() => {
   };
   // Tricks with their own path from the deck and back again.
   const PATHS = {
+    // ----- beginner -----
+    // Three simple cuts: half the deck goes to one side, the rest goes on top.
+    cuts(i, u, t) {
+      const k = Math.min(2, Math.floor(t * 3)), q = t * 3 - k, side = k % 2 ? -1 : 1;
+      let n = i; for (let m = 2; m > k; m--) n = uncut(n, CUTS[m]);
+      const old = uncut(n, CUTS[k]), top = old > n, off = 1 - seg(q, 0.76, 0.98);
+      const p = top ? move(put(old), put(n, side * 1.2, 0.15), seg(q, 0.02, 0.34), 0.35) : move(put(old), put(n, side * 1.2, 0.15), seg(q, 0.36, 0.72), 0.95);
+      p.x -= side * 1.2 * (1 - off) * (top || q > 0.72 ? 1 : 0); p.y -= 0.15 * (1 - off);
+      return p;
+    },
+    // Dealt out into six piles, then the piles go on top of each other.
+    piles(i, u, t) {
+      const { p: pile, h, k, n } = PILES()[i], v = k / N, spot = { x: ((pile % 3) - 1) * 1.45 + (h / n - 0.5) * 0.06, y: (pile < 3 ? -1 : 1) * (pile % 3 === 1 ? 1.92 : 1.76) + (0.5 - h / n) * 0.13, r: (dice[i][0] - 0.5) * 0.14, s: 1, f: 0, z: h };
+      const q = seg(t, 0.03 + v * 0.58, 0.09 + v * 0.58), back = seg(t, 0.71 + pile * 0.032, 0.8 + pile * 0.032), p = move(put(N - 1 - k), spot, q, 0.25);
+      if (q > 0 && q < 1) { p.z = 900 - k; p.r += Math.sin(q * Math.PI) * 0.5; }
+      if (!back) return p;
+      const b = move(spot, put(i), back, 0.3); b.z = back < 1 ? 400 + i : i; return b;
+    },
+    // Someone tries a riffle, and the cards go everywhere.
+    fumble(i, u, t) {
+      const side = i % 2 ? 1 : -1, j = Math.floor(i / 2) / (N / 2), [a, b, c, d] = dice[i], split = seg(t, 0, 0.12), slip = 0.19 + 0.13 * j + a * 0.05, q = cl((t - slip) / 0.16), home = put(i);
+      const hand = { x: home.x + side * 1.05 * split + (t < slip ? Math.sin(t * 130) * 0.05 * seg(t, 0.12, 0.18) : 0), y: home.y - 0.8 * split }, clump = Math.floor(a * 3.999), back = seg(t, 0.66 + clump * 0.055, 0.8 + clump * 0.055);
+      const x = hand.x + ((a - 0.5) * 4.1 - hand.x) * q, y = hand.y + (-1.4 + b * 4.2 - hand.y) * q * q - arc(q) * (0.4 + c * 1.5), turn = side * 0.25 * split * (1 - q) + (d - 0.5) * 9 * q, over = c > 0.6 ? Math.PI : 0, r0 = near((d - 0.5) * 9);
+      return { x: x + (home.x - x) * back, y: y + (home.y - y) * back, r: turn + (r0 - turn) * back, s: 1, f: over * q * (1 - back), z: back > 0.6 ? i : q > 0 ? 200 + d * 200 : i };
+    },
+
+    // ----- amateur -----
+    // Packets are pulled off the top and fall into the lower hand.
+    hindu(i, u, t) {
+      const { k, s } = HINDU()[i], up = seg(t, 0, 0.08), from = 0.1 + k * 0.108, q = seg(t, from, from + 0.1), done = seg(t, 0.89, 0.99);
+      let pull = 0; for (let m = 0; m < 7; m++) pull += arc((t - 0.1 - m * 0.108) / 0.1);
+      const p = move(put(s, 0, -1.2 * up - 0.28 * pull), put(i, 0, 1.25), q); p.r = arc(q) * (k % 2 ? 0.12 : -0.12);
+      p.y -= 1.25 * done; return p;
+    },
+    // Quick running cuts from one hand to the other.
+    strip(i, u, t) {
+      const { k, s } = STRIP()[i], up = seg(t, 0, 0.08), from = 0.1 + k * 0.077, q = seg(t, from, from + 0.095), done = seg(t, 0.89, 0.99);
+      const p = move(put(s, -1.15 * up, 0), put(i, 1.15, 0), q, 0.95); p.r = arc(q) * 0.55; if (q > 0 && q < 1) p.z = 500 + k * 10 + p.z * 0.01;
+      p.x -= 1.15 * done; return p;
+    },
+    // The two halves are pushed into each other, end to end.
+    weave(i, u, t) {
+      const side = i % 2 ? 1 : -1, j = Math.floor(i / 2) / (N / 2), home = put(i), apart = seg(t, 0, 0.16), lock = seg(t, 0.22 + 0.32 * j, 0.3 + 0.32 * j), push = seg(t, 0.7, 0.85), turn = seg(t, 0.84, 0.97);
+      return { x: home.x + side * (1.38 * apart - 0.5 * lock - 0.88 * push), y: home.y - 0.12 * side * apart * (1 - lock), r: side * (Math.PI / 2) * apart * (1 - turn), s: 1, f: 0, z: i };
+    },
+    // Held high and let go, a card at a time.
+    dribble(i, u, t) {
+      const up = seg(t, 0, 0.12), q = cl((t - 0.15 - 0.6 * u) / 0.1), done = seg(t, 0.87, 0.98), home = put(i), [a, b] = dice[i], high = home.y - 2.15 * up, low = home.y + 1.55;
+      return { x: home.x + (a - 0.5) * (0.9 * arc(q) + 0.3 * q * (1 - done)), y: high + (low - high) * q * q - 1.55 * done, r: (b - 0.5) * (1.1 * arc(q) + 0.35 * q * (1 - done)), s: 1, f: 0, z: i };
+    },
+
+    // ----- expert -----
+    // One card goes over, the next goes under, all the way through the deck.
+    mongean(i, u, t) {
+      const half = Math.floor(N / 2), over = i >= half, k = over ? 2 * (i - half) : 2 * (half - i) - 1, way = over ? 1 : -1, open = seg(t, 0, 0.1), from = 0.12 + (0.66 * k) / N, q = seg(t, from, from + 0.1), done = seg(t, 0.9, 0.99);
+      const p = move(put(N - 1 - k, -1.15 * open, 0), put(i, 1.15, 0), q, way * 1.7);
+      p.r = way * TAU * q; p.x -= 1.15 * done; if (q > 0 && q < 1) p.z = over || q < 0.25 ? 600 + k : -600 - k;
+      return p;
+    },
+    // The two halves swing round each other in one hand, twice.
+    onehand(i, u, t) {
+      const k = t < 0.5 ? 0 : 1, q = t * 2 - k, n = k ? i : uncut(i, 0.5), old = uncut(n, 0.5), top = old > n, go = seg(q, 0.16, 0.8), R = 1.02 * seg(q, 0, 0.24) * (1 - seg(q, 0.74, 0.98)), way = k ? -1 : 1, a = (top ? -1 : 1) * (Math.PI / 2) + way * Math.PI * go;
+      const p = move(put(old), put(n), go); p.x += Math.cos(a) * R * 1.15; p.y += Math.sin(a) * R; p.r = way * TAU * seg(q, 0.08, 0.92); return p;
+    },
+    // Five packets swing out into a star, turn over one by one and close in a new order.
+    sybil(i, u, t) {
+      const { k, s, j, n } = SYBIL()[i], start = [2, 4, 1, 3, 0][k], open = seg(t, 0.02 + start * 0.03, 0.18 + start * 0.03), close = seg(t, 0.74 + k * 0.035, 0.85 + k * 0.035), at = wrap((k * TAU) / 5), a = at + TAU * sm(cl((t - 0.18) / 0.58));
+      const star = { x: Math.sin(a) * 1.32 * open, y: -Math.cos(a) * 1.32 * open + (0.5 - j / n) * 0.14 };
+      const from = put(s), home = put(i), x = from.x + (star.x - from.x) * open, y = from.y + (star.y - from.y) * open, r = a * open, f = TAU * seg(t, 0.26 + k * 0.07, 0.42 + k * 0.07);
+      return { x: x + (home.x - x) * close, y: y + (home.y - y) * close, r: r + (near(at + TAU) - r) * close, s: 1 - 0.12 * open * (1 - close), f, z: close > 0 ? i : open > 0 ? j + k * 200 : s };
+    },
+    // Card by card into each other, then opened as one giant fan.
+    faro(i, u, t) {
+      const top = i % 2, j = Math.floor(i / 2) / (N / 2), home = put(i), part = seg(t, 0, 0.12), lock = seg(t, 0.15 + 0.17 * j, 0.21 + 0.17 * j), fan = seg(t, 0.4, 0.52) * (1 - seg(t, 0.76, 0.85)), push = seg(t, 0.86, 0.98);
+      const away = (1.35 * part - 0.62 * lock) * (1 - push) * (top ? -1 : 1), a = (u - 0.5) * 2.2 * fan, pivot = 1.7, R = pivot - away, face = seg(t, 0.45 + u * 0.08, 0.53 + u * 0.08) * (1 - seg(t, 0.64 + u * 0.08, 0.72 + u * 0.08));
+      const side = home.x * (1 - fan), k = 1 - fan;
+      return { x: side + (top ? 1 : -1) * 0.1 * part * (1 - lock) + Math.sin(a) * R, y: home.y * k + pivot - Math.cos(a) * R, r: a, s: 1 - 0.2 * fan, f: face * Math.PI, z: i };
+    },
+    // Four packets riffled together from the four corners.
+    fourway(i, u, t) {
+      const sx = i % 2 ? 1 : -1, sy = i % 4 < 2 ? -1 : 1, j = Math.floor(i / 4) / (N / 4), home = put(i), split = seg(t, 0, 0.15), drop = seg(t, 0.2 + 0.4 * j, 0.29 + 0.4 * j), push = seg(t, 0.8, 0.93), bend = arc((t - 0.66) / 0.22), out = split * (1 - drop);
+      return { x: home.x + sx * (1.22 * out + 0.5 * drop) * (1 - push), y: home.y + sy * (1.45 * out + 0.55 * drop) * (1 - push) - bend * 0.35, r: sx * sy * (0.32 * out + 0.5 * drop + 0.12 * bend) * (1 - push), s: 1, f: 0, z: i };
+    },
+    // What a casino dealer does: riffle, riffle, strip, one more cut.
+    casino(i, u, t) { const [name, a, b, flip] = ROUTINE.find((x) => t < x[2]) || ROUTINE[3], p = PATHS[name](i, u, cl((t - a) / (b - a))); if (flip) { p.x = -p.x; p.r = -p.r; } return p; },
+
+    // ----- mind-blowing -----
+    // Two rings turn against each other, then zip into one ring, card between card.
+    ringriffle(i, u, t) {
+      const inner = i % 2, j = Math.floor(i / 2) / (N / 2), zip = seg(t, 0.52 + 0.14 * j, 0.59 + 0.14 * j), open = seg(t, 0.13 * u, 0.1 + 0.13 * u), close = seg(t, 0.8 + 0.09 * u, 0.9 + 0.09 * u), home = put(i);
+      const spin = TAU * sm(cl((t - 0.08) / 0.46)), after = TAU * 0.5 * sm(cl((t - 0.5) / 0.4)), at = TAU * j + (inner ? TAU / N : 0), a = at + (inner ? -spin : spin) + after, R = inner ? 1.02 + 0.5 * zip : 1.98 - 0.46 * zip, end = near(at + (inner ? -TAU : TAU) + TAU / 2);
+      const x = home.x + (Math.sin(a) * R - home.x) * open, y = home.y + (-Math.cos(a) * R * 1.12 - home.y) * open, r = a * open, f = inner ? TAU * seg(t, 0.7 + 0.1 * j, 0.8 + 0.1 * j) : Math.PI * (seg(t, 0.14 + 0.13 * u, 0.24 + 0.13 * u) + seg(t, 0.7 + 0.1 * j, 0.8 + 0.1 * j));
+      return { x: x + (home.x - x) * close, y: y + (home.y - y) * close, r: r + (end - r) * close, s: 1 - 0.46 * open * (1 - close), f, z: close > 0.4 ? i : open > 0.4 ? 200 + i : i };
+    },
+    // Eight packets on a wheel, all riffling into their neighbors at once, twice.
+    carousel(i, u, t) {
+      const g = i % 8, m = Math.floor(i / 8), j = m / (N / 8), one = m % 2 ? 1 : -1, two = Math.floor(m / 2) % 2 ? 1 : -1, step = TAU / 16;
+      const open = seg(t, 0.02 + g * 0.014, 0.12 + g * 0.014), a1 = seg(t, 0.24 + 0.15 * j, 0.31 + 0.15 * j), a2 = seg(t, 0.52 + 0.15 * j, 0.59 + 0.15 * j), close = seg(t, 0.8 + g * 0.012, 0.9 + g * 0.012), home = put(i), at = wrap((g * TAU) / 8);
+      const spin = TAU * sm(cl((t - 0.1) / 0.76)), a = at + step * (one * a1 + two * a2) + spin, hop = one * arc(a1) + two * arc(a2), R = (1.62 + 0.42 * hop) * open;
+      const x = home.x * (1 - open) + Math.sin(a) * R, y = home.y * (1 - open) - Math.cos(a) * R * 1.15 + (0.5 - j) * 0.1 * open, r = a * open, end = near(at + step * (one + two) + TAU);
+      return { x: x + (home.x - x) * close, y: y + (home.y - y) * close, r: r + (end - r) * close, s: 1 - 0.32 * open * (1 - close), f: Math.PI * (a1 * (m % 2) + a2 * (m % 2)), z: close > 0.5 ? i : 200 + m * 8 + g + (hop ? 300 : 0) };
+    },
+    // Two long arms whirl round and drain into the middle, one card from each in turn.
+    whirlpool(i, u, t) {
+      const arm = i % 2, home = put(i), open = seg(t, 0.12 * (1 - u), 0.14 + 0.14 * (1 - u)), drain = cl((t - 0.4) / 0.46), angle = (w) => arm * Math.PI + Math.max(0, u - cl((w - 0.4) / 0.46)) * TAU * 1.5 + TAU * 1.75 * sm(cl(w));
+      const left = Math.max(0, u - drain), fall = seg(t, 0.38 + 0.46 * u, 0.47 + 0.46 * u), a = angle(t), R = 0.55 + 1.6 * left, end = near(angle(0.47 + 0.46 * u));
+      const x = home.x + (Math.sin(a) * R - home.x) * open, y = home.y + (-Math.cos(a) * R * 1.15 - home.y) * open, r = a * open, f = Math.PI * (arm ? 1 : 0) * (seg(t, 0.2, 0.32) + fall);
+      return { x: x + (home.x - x) * fall, y: y + (home.y - y) * fall, r: r + (end - r) * fall, s: 1 - (0.5 - 0.22 * left) * open * (1 - fall), f, z: fall > 0.3 ? i : 300 - i };
+    },
+    // Cards stream out of the deck along a figure of eight, both ways at once.
+    infinity(i, u, t) {
+      const home = put(i), way = i % 2 ? 1 : -1, q = cl((t - 0.02 - (1 - u) * 0.44) / 0.52), a = TAU * sm(q) * way, out = Math.sin(Math.PI * cl(q));
+      return { x: home.x + 1.45 * Math.sin(2 * a) * Math.min(1, out * 2.2), y: home.y - 2.35 * Math.sin(a), r: way * TAU * sm(q), s: 1 - 0.32 * Math.min(1, out * 2), f: TAU * sm(q) * 2, z: q > 0 && q < 1 ? 300 + (Math.cos(a) > 0 ? 1 : -1) * (200 + i) : q >= 1 ? -N + i : i };
+    },
+    // Six fans pass through each other, over and over, while the whole wheel turns.
+    kaleido(i, u, t) {
+      const g = i % 6, j = Math.floor(i / 6) / (N / 6 - 0.5), home = put(i), open = seg(t, 0, 0.14), close = seg(t, 0.84, 0.97), at = wrap((g * TAU) / 6), a = at + TAU * 0.5 * sm(cl((t - 0.1) / 0.78)), cross = 1 - 2 * seg(t, 0.28, 0.44) + 2 * seg(t, 0.56, 0.72);
+      const fan = (j - 0.5) * 1.7 * open, R = 1.12 * cross, x0 = Math.sin(a) * R + Math.sin(a + fan) * 0.72 * cross, y0 = -Math.cos(a) * R * 1.15 - Math.cos(a + fan) * 0.72 * cross, end = near(at + TAU * 0.5);
+      const x = home.x + (x0 - home.x) * open, y = home.y + (y0 - home.y) * open, r = (a + fan) * open, face = g % 2 ? seg(t, 0.3, 0.42) + seg(t, 0.6, 0.72) : seg(t, 0.12, 0.22) + seg(t, 0.78, 0.86);
+      return { x: x + (home.x - x) * close, y: y + (home.y - y) * close, r: r + (end - r) * close, s: 1 - 0.42 * open * (1 - close), f: face * Math.PI, z: close > 0.5 || open < 0.5 ? i : Math.floor(i / 6) * 6 + g };
+    },
+    // Twelve piles round a clock. Every other pile jumps across, then they stack up.
+    clockdeal(i, u, t) {
+      const { p: pile, h, k, n } = HOURS()[i], v = k / N, home = put(i), q = seg(t, 0.02 + v * 0.42, 0.11 + v * 0.42), at = wrap((pile * TAU) / 12), turn = TAU * 0.5 * sm(cl((t - 0.5) / 0.3)), a = at + turn, across = pile % 2 ? 1 - 2 * seg(t, 0.54, 0.76) : 1, back = seg(t, 0.8 + pile * 0.009, 0.89 + pile * 0.009), from = put(N - 1 - k);
+      const X = Math.sin(a) * 1.85 * across, Y = -Math.cos(a) * 2.15 * across + (0.5 - h / n) * 0.09, x = from.x + (X - from.x) * q, y = from.y + (Y - from.y) * q, r = (a + TAU * (pile % 2 ? 1 : -1)) * q, end = near(at + TAU * 0.5 + TAU * (pile % 2 ? 1 : -1));
+      return { x: x + (home.x - x) * back, y: y + (home.y - y) * back, r: r + (end - r) * back, s: 1 - 0.42 * q * (1 - back), f: TAU * q, z: back > 0.4 ? i : q > 0 && q < 1 ? 900 - k : q ? 200 + h + (pile % 2 ? 100 : 0) : N - 1 - k };
+    },
+    // Two spirals wind round each other and zip shut from the bottom up.
+    helix(i, u, t) {
+      const g = i % 2, j = Math.floor(i / 2) / (N / 2 - 0.5), home = put(i), open = seg(t, 0.12 * j, 0.14 + 0.1 * j), zip = seg(t, 0.44 + 0.26 * j, 0.53 + 0.26 * j), close = seg(t, 0.76 + 0.1 * j, 0.88 + 0.1 * j), at = g * Math.PI + j * TAU * 1.4, a = at + TAU * 1.5 * sm(cl(t / 0.9)), R = 1.45 * (1 - zip);
+      const p = from3d(Math.sin(a) * R, (0.5 - j) * 4.7, Math.cos(a) * R, 0.62), x = home.x + (p.x - home.x) * open, y = home.y + (p.y - home.y) * open, end = near(at + TAU * 1.5), f = a * open;
+      return { x: x + (home.x - x) * close, y: y + (home.y - y) * close, r: Math.sin(a) * 0.18 * open * (1 - zip), s: 1 + (p.s - 1) * open * (1 - close), f: f + (end - f) * zip, z: zip > 0.6 || open < 0.3 ? i : p.z * 3 + 60 };
+    },
+
+    // ----- the first ones -----
     house(i, u, t) {
       const slot = houseAt()[i], home = deckAt(i), up = seg(t, 0, 0.06) * (1 - seg(t, 0.62, 0.66)), q = seg(t, 0.07 + u * 0.5, 0.12 + u * 0.5), [a, b, c] = dice[i];
       const fall = cl((t - 0.72 - a * 0.05) / 0.12) ** 2, back = seg(t, 0.88, 0.99), deckY = home.y - 3.05 * up;
@@ -1771,7 +1988,7 @@ const shuffleShow = (() => {
       return { x: home.x + side * Math.sin(p * TAU) * 1.3 * size, y: home.y - (1 - Math.cos(p * TAU)) * 1.35 * size, r: side * sm(p) * TAU, s: 1 - 0.15 * arc(p), f: sm(p) * TAU, z: p > 0 && p < 1 ? 100 + i : i };
     },
   };
-  const TIME = { house: 6400, spring: 3800, wall: 4600, peacock: 4200, juggle: 4200, overhand: 3000, riffle: 3000, cascade: 3300, fountain: 3300, burst: 3000 };
+  const TIME = { cuts: 4800, piles: 6200, fumble: 4800, hindu: 4400, strip: 4200, weave: 3800, dribble: 3800, mongean: 5600, onehand: 4000, sybil: 4800, faro: 5600, fourway: 3600, casino: 8600, ringriffle: 6400, carousel: 6400, whirlpool: 5600, infinity: 4800, kaleido: 5400, clockdeal: 6400, helix: 5400, smokering: 5000, gyroscope: 5200, house: 6400, spring: 3800, wall: 4600, peacock: 4200, juggle: 4200, overhand: 3000, riffle: 3000, cascade: 3300, fountain: 3300, burst: 3000 };
 
   function pose(name, i, t, mirror) {
     const u = i / (N - 1);
@@ -1791,6 +2008,27 @@ const shuffleShow = (() => {
   // drawn: a card landing or turning over (tick), a packet dropping on the deck,
   // and the cards being knocked square again. t runs from 0 to 1 through the trick.
   const CUES = {
+    cuts(add) { for (let k = 0; k < 3; k++) { add((k + 0.05) / 3, 'slide', 0.7, k % 2 ? -0.4 : 0.4); add((k + 0.33) / 3, 'packet', 0.8, k % 2 ? -0.5 : 0.5); add((k + 0.71) / 3, 'packet', 1, k % 2 ? -0.5 : 0.5); } add(0.985, 'square'); },
+    piles(add) { for (const { p, k } of PILES()) add(0.085 + (k / N) * 0.58, 'tick', 0.85, ((p % 3) - 1) * 0.6); for (let p = 0; p < 6; p++) add(0.795 + p * 0.032, 'packet', 0.9); add(0.985, 'square'); },
+    fumble(add) { add(0.05, 'slide', 0.6); add(0.21, 'slide', 1); for (let i = 0; i < N; i++) add(0.345 + 0.13 * (Math.floor(i / 2) / (N / 2)) + dice[i][0] * 0.05, 'tick', 0.9, dice[i][0] * 2 - 1); for (let k = 0; k < 4; k++) { add(0.68 + k * 0.055, 'slide', 0.8, k / 2 - 0.75); add(0.795 + k * 0.055, 'packet', 0.7); } add(0.985, 'square'); },
+    hindu(add) { for (let k = 0; k < 7; k++) { add(0.115 + k * 0.108, 'slide', 0.7); add(0.195 + k * 0.108, 'packet', 0.95); } add(0.985, 'square'); },
+    strip(add) { for (let k = 0; k < 10; k++) { add(0.11 + k * 0.077, 'slide', 0.5, -0.4); add(0.19 + k * 0.077, 'packet', 0.8, 0.4); } add(0.985, 'square'); },
+    weave(add) { add(0.05, 'slide', 0.6); for (let i = 0; i < N; i++) add(0.285 + 0.32 * (Math.floor(i / 2) / (N / 2)), 'tick', 0.75, i % 2 ? 0.3 : -0.3); add(0.72, 'slide', 0.8); add(0.845, 'packet', 0.7); add(0.975, 'square'); },
+    dribble(add) { for (let i = 0; i < N; i++) add(0.247 + 0.6 * (i / (N - 1)), 'tick', 0.95, dice[i][0] - 0.5); add(0.985, 'square'); },
+    mongean(add) { for (let k = 0; k < N; k++) add(0.215 + (0.66 * k) / N, 'tick', k % 2 ? 0.7 : 0.95, k % 2 ? 0.3 : 0.6); add(0.985, 'square'); },
+    onehand(add) { for (const k of [0, 0.5]) { add(k + 0.03, 'slide', 0.7); add(k + 0.24, 'slide', 0.9); add(k + 0.485, 'packet', 1); } },
+    sybil(add) { for (let k = 0; k < 5; k++) { add(0.05 + k * 0.03, 'slide', 0.5, k / 2 - 1); add(0.34 + k * 0.07, 'tap', 0.55, k / 2 - 1); add(0.845 + k * 0.035, 'packet', 0.9); } },
+    faro(add, listen) { for (let i = 0; i < N; i++) add(0.2 + 0.17 * (Math.floor(i / 2) / (N / 2)), 'tick', 0.7, i % 2 ? 0.2 : -0.2); add(0.42, 'slide', 0.9); listen(0.8); add(0.78, 'slide', 0.9); add(0.975, 'square'); },
+    fourway(add) { for (let i = 0; i < N; i++) add(0.275 + 0.4 * (Math.floor(i / 4) / (N / 4)) + (i % 4) * 0.002, 'tick', 0.85, i % 2 ? 0.45 : -0.45); for (let k = 0; k < 18; k++) add(0.78 + k * 0.006, 'tick', 0.45); add(0.925, 'square'); },
+    casino(add) { for (const [name, a, b] of ROUTINE) CUES[name]((t, kind, loud, pan) => add(a + t * (b - a), kind, loud, pan)); },
+    ringriffle(add, listen) { add(0.04, 'slide', 0.8); listen(0.5); for (let i = 0; i < N; i++) { add(0.585 + 0.14 * (Math.floor(i / 2) / (N / 2)), 'tick', 0.95, Math.sin(TAU * (Math.floor(i / 2) / (N / 2)))); add(0.89 + 0.09 * (i / N), 'tick', 0.6); } add(0.99, 'square'); },
+    carousel(add) { for (let g = 0; g < 8; g++) { add(0.115 + g * 0.014, 'packet', 0.45, Math.sin((g * TAU) / 8)); add(0.895 + g * 0.012, 'packet', 0.6); } for (const at of [0.305, 0.585]) for (let m = 0; m < N / 8; m++) for (let g = 0; g < 3; g++) add(at + 0.15 * ((m + g / 3) / (N / 8)), 'tick', 0.9, Math.sin((g * TAU) / 3)); add(0.99, 'square'); },
+    whirlpool(add) { add(0.05, 'slide', 0.9); for (let i = 0; i < N; i++) add(0.465 + 0.46 * (i / (N - 1)), 'tick', 0.9, i % 2 ? 0.35 : -0.35); add(0.985, 'square'); },
+    infinity(add) { for (let i = 0; i < N; i++) { const u = i / (N - 1); if (i % 2) add(0.05 + (1 - u) * 0.44, 'tick', 0.45); add(0.525 + (1 - u) * 0.44, 'tick', 0.9); } add(0.985, 'square'); },
+    kaleido(add) { add(0.03, 'slide', 0.8); for (const at of [0.28, 0.56]) { add(at, 'slide', 1); for (let k = 0; k < 24; k++) add(at + 0.045 + k * 0.003, 'tick', 0.9, k % 2 ? 0.4 : -0.4); add(at + 0.15, 'tap', 0.6); } add(0.965, 'packet', 0.9); add(0.985, 'square'); },
+    clockdeal(add) { for (const { p, k } of HOURS()) add(0.105 + (k / N) * 0.42, 'tick', 0.85, Math.sin((p * TAU) / 12) * 0.8); add(0.56, 'slide', 1); add(0.65, 'packet', 0.6); for (let p = 0; p < 12; p++) add(0.885 + p * 0.009, 'tick', 1); add(0.99, 'square'); },
+    helix(add) { add(0.04, 'slide', 0.8); for (let i = 0; i < N; i++) add(0.515 + 0.26 * (Math.floor(i / 2) / (N / 2)), 'tick', 0.85, i % 2 ? 0.4 : -0.4); add(0.79, 'slide', 0.7); add(0.975, 'packet', 0.8); },
+    gyroscope(add) { add(0.05, 'slide', 0.8); for (let i = 0; i < N; i += 2) add(0.42 + 0.24 * (Math.floor(i / 3) / (N / 3)), 'tick', 0.85, Math.cos(TAU * (i / N))); add(0.975, 'square'); },
     riffle(add) {
       for (let i = 0; i < N; i++) add(0.27 + 0.36 * (Math.floor(i / 2) / (N / 2)) + (i % 2) * 0.004, 'tick', 0.8, i % 2 ? 0.35 : -0.35); // each card drops
       for (let k = 0; k < 18; k++) add(0.75 + k * 0.006, 'tick', 0.45); // the bridge falls flat
@@ -1939,6 +2177,10 @@ const shuffleShow = (() => {
   const stageCenter = () => ({ x: W / 2, y: H * 0.45 });
 
   let shown = null; // the faces in use, in deck order
+  function label(name) {
+    const [title, level] = NAMES[name] || ['', 0];
+    $('trick').replaceChildren(el('b', {}, title), el('span', { class: `level l${level}` }, LEVELS[level]));
+  }
   function tick(now) {
     frame = requestAnimationFrame(tick);
     for (let k = 0; k < 3 && todo.length; k++) { const key = todo.shift(); sprites.set(key, drawFace(key)); }
@@ -1953,7 +2195,7 @@ const shuffleShow = (() => {
     const want = k % 2; sky += (want - sky) * 0.05; // day and night take turns
     const before = last;
     last = Array.from({ length: N }, (_, i) => pose(plan[k].name, i, t / plan[k].ms, plan[k].mirror));
-    if (lap * plan.length + k !== shownKey) { shownKey = lap * plan.length + k; const mix = mixes[Math.min(shownKey, mixes.length - 1)]; shown = mix.map((c) => decks[want][c]); }
+    if (lap * plan.length + k !== shownKey) { shownKey = lap * plan.length + k; label(plan[k].name); const mix = mixes[Math.min(shownKey, mixes.length - 1)]; shown = mix.map((c) => decks[want][c]); }
     paint(last, 1, stageCenter(), shown);
     makeNoise(now, lap * plan.length + k, plan[k], t);
     // A rush of air when cards speed up; steady spinning settles to a whisper.
@@ -1986,7 +2228,7 @@ const shuffleShow = (() => {
     // Every card flies back into one neat deck.
     gather() {
       const from = last, t0 = performance.now();
-      sfx.air(0); sfx.gather();
+      $('trick').replaceChildren(); sfx.air(0); sfx.gather();
       return new Promise((ok) => {
         ending = (now) => {
           const g = sm(cl((now - t0) / 620)), tap = arc((now - t0 - 620) / 260);
@@ -2202,6 +2444,7 @@ function takeFromSeat(e) {
 // Show what just happened, one step at a time, on the table as it was before.
 async function playOut(m) {
   const { side } = state.game;
+  lately = [...lately, ...m.events.map((e) => ({ ...e, at: Date.now() }))].slice(-30);
   let flips = 0;
   for (const e of m.events) {
     if (e.t === 'last') { shout('Last card!', who(e.who)); await wait(calm.matches ? 0 : 950); if (!state) return; }
@@ -2227,7 +2470,11 @@ async function playOut(m) {
     }
     if (e.t === 'stack') { pop(e.who, `+${e.total}!`); await wait(calm.matches ? 0 : 600); if (!state) return; }
     if (e.t === 'miss' && !m.events.some((x) => x.t === 'eliminated')) { pop(e.who, 'Time’s up!'); await wait(calm.matches ? 0 : 700); if (!state) return; }
-    if (e.t === 'eliminated') {
+    if (e.t === 'eliminated' && e.quit) {
+      tableFlip(e.who, e.cards);
+      shout('Rage quit!', e.who === state.you ? `You threw ${cards(e.cards)} in the air. You can keep watching.` : `${nameOf(e.who)} threw ${cards(e.cards)} in the air and is only watching now.`, 2500);
+      await wait(calm.matches ? 0 : 2200); if (!state) return;
+    } else if (e.t === 'eliminated') {
       const why = e.cards ? `reached ${cards(e.cards)}` : 'ran out of time 3 times';
       const own = e.who === state.you, ends = state.settings.mercy && state.settings.teams; // in No Mercy, partners go down together
       const then = !ends ? (own ? ' You can keep watching.' : '') : state.watch ? ` ${TEAMS[1 - teamOf(e.who)]} wins!` : teamOf(e.who) === teamOf(state.you) ? ' Your team loses!' : ' Your team wins!';
@@ -2453,7 +2700,9 @@ function rulesText() {
     p('In the lobby, the host can choose which robots play. In Settings you can rename them, change their faces, and keep up to 20.'),
     p('On the first screen, tap “Watch robots play” for a game with robots only. Choose 2 to 4 robots, set the rules, and watch everyone’s cards. Friends can join with the room code and watch with you.'),
     el('h3', {}, 'Teasing and friends'),
-    p('Tap 😜 to throw an emoji or a cheeky line at someone. Tap a player’s avatar to add them as a friend. You can chat with friends and invite them to your room from the menu.'),
+    p('Robots have personalities. They chat, tease, answer back, and get upset when their cards pile up. Pick each robot’s personality in Settings, or switch it off in the lobby.'),
+    p('Holding 25 cards or more? You can rage quit: you finish last, but stay and watch. Robots do it too, once in a while. In No Mercy, 25 cards means you’re out anyway.'),
+    p('Tap 😜 to throw an emoji or a cheeky line at someone. The ones that fit the moment come first. Tap a player’s avatar to add them as a friend. You can chat with friends and invite them to your room from the menu.'),
     el('h3', {}, 'Points'),
     p('The round winner scores every card left in other hands. Numbers count their value, action cards 10 to 30, and wilds 40 to 60.'),
   ];
@@ -2514,8 +2763,10 @@ function receiveChat(m) {
   if (m.all) { chatLog = m.messages; unread = 0; } else {
     chatLog = [...chatLog, ...m.messages].slice(-50);
     const others = m.messages.filter((x) => x.from !== myId);
-    if (!roomChatOpen() && others.length) {
-      unread += others.length;
+    const robot = others.length === 1 && others[0].bot && !$('table').hidden && $('veil').hidden;
+    if (!roomChatOpen() && robot) bubble(others[0].from, others[0].text); // robots talk at the table
+    else if (!roomChatOpen() && others.length) {
+      unread += others.filter((x) => !x.bot).length;
       const { name, text } = others[others.length - 1];
       toast(`${others[others.length - 1].secret ? '🔒 ' : ''}${name}: ${text.length > 60 ? `${text.slice(0, 60)}…` : text}`);
     }
@@ -2530,7 +2781,7 @@ function nameChat() {
   $('chattitle').textContent = team ? '🔒 Team chat' : 'Room chat';
   $('chattext').placeholder = team ? `Message ${mate ? mate.name : 'your partner'}` : 'Message the room';
   $('chatnote').hidden = !team;
-  $('chatnote').textContent = !team ? '' : mate && mate.bot ? `${mate.name} is a robot, so nobody will read this. The other team only sees scrambled text.` : 'Only your partner can read this. The other team sees scrambled text.';
+  $('chatnote').textContent = !team ? '' : mate && mate.bot ? `${state.settings.lively === false ? `${mate.name} is a robot, so nobody will read this.` : `Only ${mate.name} can read this, and robots like to answer.`} The other team only sees scrambled text.` : 'Only your partner can read this. The other team sees scrambled text.';
 }
 function drawChat() {
   for (const b of document.querySelectorAll('.badge')) { b.hidden = !unread; b.textContent = unread > 9 ? '9+' : unread; }
@@ -2719,7 +2970,7 @@ function openPlayer(id) {
   if (!p) return;
   const mine = id === state.you, uid = p.uid;
   const known = uid && isFriend(uid), asked = uid && circle.sent.includes(uid);
-  sheet('player', el('div', { class: 'who-card' }, avatarEl(p.avatar, '', dotFor(p)), el('div', {}, el('b', {}, p.name), p.bot ? 'Robot player' : known ? `Your friend. ${STATUS[p.status]}.` : STATUS[p.status])),
+  sheet('player', el('div', { class: 'who-card' }, avatarEl(p.avatar, '', dotFor(p)), el('div', {}, el('b', {}, p.name), p.bot ? `Robot player. ${personaName(p.persona)}${MOODS[p.mood] ? `, feeling ${MOODS[p.mood][1]}` : ''}.` : known ? `Your friend. ${STATUS[p.status]}.` : STATUS[p.status])),
     p.wins ? el('p', {}, `Won ${p.wins} game${p.wins === 1 ? '' : 's'} in this room.`) : null,
     state.settings.bestOf && state.phase !== 'lobby' ? el('p', {}, `Rounds won: ${p.rounds || 0} of ${state.settings.bestOf}.`) : null,
     ...(state.phase === 'playing' && state.game && state.game.partner && state.game.partner.id === id ? [el('h3', {}, 'Your partner’s cards'), el('div', { class: 'matehand', id: 'matehand' })] : []),
@@ -2754,9 +3005,48 @@ function drawDm(log) {
 }
 
 // ---------- teasing ----------
-const EMOJI = ['😂', '😜', '🍅', '🥚', '💩', '👏', '😭', '🔥', '🐢', '😴', '🤡', '👑'];
-const LINES = ['My grandma plays faster!', 'Enjoy your new cards!', 'I smell a bluff…', 'Was that your best card?', 'Too easy!', 'Wake me up when you play.',
-  'Oops, was that your plan?', 'Keep collecting, champ!', 'Somebody’s about to cry…', 'Bye bye, first place!', 'I let you win. Almost.', 'Even the robot is laughing.'];
+// Only numbers are sent, so keep the order and add new ones at the end. The server
+// knows the same emoji, for the robots. The words after a line say when it fits.
+const EMOJI = ['😂', '😜', '🍅', '🥚', '💩', '👏', '😭', '🔥', '🐢', '😴', '🤡', '👑', '🤣', '😎', '😤', '😡', '🤬', '🙄', '😱', '😬', '💀', '🤯', '🤦', '🍿', '🐌', '🎉', '👻', '🐔', '🙏', '🚀', '🎯', '🤥', '😇', '😏', '👋', '🏆'];
+const LINES = [
+  ['My grandma plays faster!', 'slow'], ['Enjoy your new cards!', 'took'], ['I smell a bluff…', 'bluff'], ['Was that your best card?', 'any'], ['Too easy!', 'ahead'], ['Wake me up when you play.', 'slow'],
+  ['Oops, was that your plan?', 'took skip'], ['Keep collecting, champ!', 'lots'], ['Somebody’s about to cry…', 'took lots'], ['Bye bye, first place!', 'took last'], ['I let you win. Almost.', 'end'], ['Even the robot is laughing.', 'lots any'],
+  ['Is that a hand or a library?', 'lots'], ['Need a bigger hand?', 'lots'], ['Leave some cards for the rest of us!', 'lots took'], ['You could build a house with those.', 'lots'],
+  ['Special delivery, just for you!', 'took'], ['Thank me later.', 'took'], ['That one had your name on it.', 'took skip'], ['Sit this one out!', 'skip'], ['Did you blink? You missed your turn.', 'skip'],
+  ['One card? Not for long.', 'last'], ['Don’t celebrate yet…', 'last'], ['Everybody stop them!', 'last'], ['Did you forget to say something?', 'forgot'],
+  ['One card away. Nervous?', 'mylast'], ['Get my crown ready.', 'mylast ahead'], ['Watch and learn.', 'ahead start'], ['This is my lucky day.', 'ahead'],
+  ['I’m collecting the whole set.', 'mine'], ['Who shuffled this deck?!', 'mine hit'], ['I’m not losing. I’m saving cards.', 'mine'], ['This is fine. Everything is fine.', 'mine'],
+  ['Remember this. Revenge is coming.', 'hit'], ['Ouch. That was personal.', 'hit'], ['Really? Again?!', 'hit'], ['I trusted you!', 'hit'],
+  ['Nice poker face. Not.', 'caught'], ['Caught you!', 'caught'], ['Go on, challenge me. I dare you.', 'bluff'], ['Take your time. We have all night.', 'slow'], ['Hello? Anyone there?', 'slow'],
+  ['Day, night… I’m winning both.', 'flip ahead'], ['Did the flip ruin your plan?', 'flip'], ['Good game! Rematch?', 'end'], ['Beginner’s luck.', 'end last'], ['Are you even trying?', 'any'], ['Good luck. You’ll need it.', 'start any'],
+  ['Don’t rage quit on me!', 'heavy'], ['Breathe. It’s only a game.', 'heavy lots quit'],
+];
+const FITTING = { took: '😂 😜 👋 🤣', skip: '👋 😜 😴', lots: '💀 🐢 😂 🤯', heavy: '🤯 💀 🍿', last: '😱 🍅 🥚', forgot: '🤦 🤡 🤣', mylast: '😎 🚀 👑', ahead: '😏 👑 🔥', mine: '😭 🙏 😬', hit: '😤 😡 🤬 🍅', caught: '🤥 🤡 🎯', bluff: '🤥 😇 😏', slow: '🐌 🐢 😴', flip: '👻 😱', end: '👏 🏆 🎉', start: '👋 🙏', quit: '🐔 🍿 👋', any: '😜 🤡 🍿' };
+let lately = []; // what happened in the last half minute, to suggest a fitting tease
+function moments(to) {
+  const g = state.game, me = state.you, tags = [], add = (t) => { if (!tags.includes(t)) tags.push(t); };
+  if (['roundEnd', 'gameEnd'].includes(state.phase)) return ['end'];
+  if (!g || state.phase === 'dealing') return ['start', 'any'];
+  const about = (id) => (to ? id === to : id !== me), seats = g.seats.filter((x) => !x.eliminated && !x.place), mine = seats.find((x) => x.id === me), rest = seats.filter((x) => about(x.id));
+  for (const e of [...lately].reverse()) {
+    if (Date.now() - e.at > 30000) break;
+    if (e.t === 'eliminated' && e.quit && about(e.who)) add('quit');
+    if (e.t === 'challenge' && e.caught && about(e.by)) add('caught');
+    if (e.t === 'forgot' && about(e.who)) add('forgot');
+    if ((e.t === 'penalty' || e.t === 'draw') && e.n > 1) add(e.who === me ? 'hit' : about(e.who) ? 'took' : 'any');
+    if (e.t === 'skip') { if (e.who.includes(me) && e.by !== me) add('hit'); else if (e.who.some(about)) add('skip'); }
+    if (e.t === 'flip') add('flip');
+  }
+  if (rest.some((x) => x.count === 1)) add('last');
+  if (rest.some((x) => x.count >= 20)) add('heavy');
+  if (rest.some((x) => x.count >= 12)) add('lots');
+  if (mine && mine.count <= 2) add('mylast');
+  if (g.turn && about(g.turn) && Date.now() - state.at > 7000) add('slow');
+  if (mine && mine.count >= 12) add('mine');
+  if (mine && seats.length > 1 && seats.every((x) => x.id === me || x.count > mine.count)) add('ahead');
+  if (g.pending) add('bluff');
+  return [...tags, 'any'];
+}
 let teaseTo = null;
 function openTease(to) {
   teaseTo = typeof to === 'string' ? to : teaseTo;
@@ -2764,10 +3054,15 @@ function openTease(to) {
   if (!others.some((p) => p.id === teaseTo)) teaseTo = null;
   const pick = (id, ...kids) => el('button', { 'aria-pressed': String(teaseTo === id), onclick: () => { teaseTo = id; openTease(); } }, ...kids);
   const go = (what) => { say('tease', { ...what, to: teaseTo }); closeSheet(); render(state); };
+  // First what fits this very moment, then everything else.
+  const tags = moments(teaseTo), fits = (x) => x[1].split(' '), emojis = [...new Set(tags.map((t) => FITTING[t]).join(' ').split(' '))].slice(0, 6), lines = [];
+  for (const t of tags) for (const x of LINES) if (fits(x).includes(t) && !lines.includes(x) && lines.length < 6 && lines.filter((y) => fits(y).includes(t)).length < 4) lines.push(x);
+  const emojiBtn = (x) => el('button', { 'aria-label': `Send ${x}`, onclick: () => go({ emoji: EMOJI.indexOf(x) }) }, x), lineBtn = (x) => el('button', { onclick: () => go({ line: LINES.indexOf(x) }) }, x[0]);
   sheet('tease', el('h2', {}, 'Tease'),
     el('div', { class: 'targets' }, pick(null, 'Everyone'), ...others.map((p) => pick(p.id, avatarEl(p.avatar), p.name))),
-    el('div', { class: 'emojis' }, ...EMOJI.map((x, i) => el('button', { 'aria-label': `Send ${x}`, onclick: () => go({ emoji: i }) }, x))),
-    el('div', { class: 'lines' }, ...LINES.map((x, i) => el('button', { onclick: () => go({ line: i }) }, x))),
+    el('div', { class: 'rightnow' }, el('h3', {}, 'Fits right now'), el('div', { class: 'emojis' }, ...emojis.map(emojiBtn)), el('div', { class: 'lines' }, ...lines.map(lineBtn))),
+    el('h3', {}, 'All emoji'), el('div', { class: 'emojis' }, ...EMOJI.map(emojiBtn)),
+    el('h3', {}, 'All lines'), el('div', { class: 'lines' }, ...LINES.filter((x) => !lines.includes(x)).map(lineBtn)),
     btn('Close', () => { closeSheet(); render(state); }, 'quiet'));
 }
 $('teasebtn').onclick = () => openTease();
@@ -2775,35 +3070,40 @@ const faceOf = (id) => (id === bottomId() ? $('myface').querySelector('.av') : (
 
 function showTease(m) {
   if (!state) return;
-  const words = m.emoji !== null ? EMOJI[m.emoji] : LINES[m.line], from = !$('table').hidden && faceOf(m.from);
+  if (m.emoji === null) { const said = m.text || (LINES[m.line] || [])[0]; if (said) bubble(m.from, said, m.to); return; }
+  const words = EMOJI[m.emoji], from = !$('table').hidden && faceOf(m.from);
   if (!words) return;
-  if (!from || (calm.matches && m.emoji !== null)) { toast(`${nameOf(m.from)}: ${words}`); return; }
+  if (!from || calm.matches) { toast(`${nameOf(m.from)}: ${words}`); return; }
   const a = middle(from), target = m.to && faceOf(m.to);
-  if (m.emoji !== null) {
-    const place = (x, y, size, turn) => `translate(${x - 22}px, ${y - 22}px) rotate(${turn}deg) scale(${size})`;
-    if (target) {
-      const b = middle(target);
-      for (let i = 0; i < 4; i++) {
-        const node = el('span', { class: 'thrown' }, words); document.body.append(node);
-        const off = (i - 1.5) * 12;
-        const anim = node.animate([{ transform: place(a.x, a.y, 0.4, 0) }, { transform: place((a.x + b.x) / 2 + off, (a.y + b.y) / 2 - 70, 1.25, 200), offset: 0.5 }, { transform: place(b.x + off, b.y, 1, 360), offset: 0.85, opacity: 1 }, { transform: place(b.x + off * 2, b.y + 26, 1.5, 380), opacity: 0 }], { duration: 950, delay: i * 130, easing: 'ease-in-out', fill: 'both' });
-        done(anim, 950 + i * 130).then(() => node.remove());
-      }
-      const box = target.closest('.who') || target;
-      setTimeout(() => box.animate([0, -7, 7, -6, 6, -3, 0].map((x) => ({ transform: `translateX(${x}px) rotate(${x / 2}deg)` })), { duration: 620 }), 800);
-    } else {
+  const place = (x, y, size, turn) => `translate(${x - 22}px, ${y - 22}px) rotate(${turn}deg) scale(${size})`;
+  if (target) {
+    const b = middle(target);
+    for (let i = 0; i < 4; i++) {
       const node = el('span', { class: 'thrown' }, words); document.body.append(node);
-      const up = a.y > innerHeight / 2 ? -90 : 80;
-      done(node.animate([{ transform: place(a.x, a.y, 0.3, 0), opacity: 0 }, { transform: place(a.x, a.y + up * 0.6, 2.3, -14), opacity: 1, offset: 0.3 }, { transform: place(a.x, a.y + up * 0.8, 2.1, 12), offset: 0.6 }, { transform: place(a.x, a.y + up, 2.3, 0), opacity: 0 }], { duration: 1700, easing: 'ease-out', fill: 'both' }), 1700).then(() => node.remove());
+      const off = (i - 1.5) * 12;
+      const anim = node.animate([{ transform: place(a.x, a.y, 0.4, 0) }, { transform: place((a.x + b.x) / 2 + off, (a.y + b.y) / 2 - 70, 1.25, 200), offset: 0.5 }, { transform: place(b.x + off, b.y, 1, 360), offset: 0.85, opacity: 1 }, { transform: place(b.x + off * 2, b.y + 26, 1.5, 380), opacity: 0 }], { duration: 950, delay: i * 130, easing: 'ease-in-out', fill: 'both' });
+      done(anim, 950 + i * 130).then(() => node.remove());
     }
-    return;
+    const box = target.closest('.who') || target;
+    setTimeout(() => box.animate([0, -7, 7, -6, 6, -3, 0].map((x) => ({ transform: `translateX(${x}px) rotate(${x / 2}deg)` })), { duration: 620 }), 800);
+  } else {
+    const node = el('span', { class: 'thrown' }, words); document.body.append(node);
+    const up = a.y > innerHeight / 2 ? -90 : 80;
+    done(node.animate([{ transform: place(a.x, a.y, 0.3, 0), opacity: 0 }, { transform: place(a.x, a.y + up * 0.6, 2.3, -14), opacity: 1, offset: 0.3 }, { transform: place(a.x, a.y + up * 0.8, 2.1, 12), offset: 0.6 }, { transform: place(a.x, a.y + up, 2.3, 0), opacity: 0 }], { duration: 1700, easing: 'ease-out', fill: 'both' }), 1700).then(() => node.remove());
   }
-  const node = el('div', { class: 'speech' }, m.to ? el('small', {}, `To ${m.to === state.you ? 'you' : nameOf(m.to)}`) : null, words);
-  document.body.append(node);
+}
+// Words next to someone's face at the table, or a message on top when there is no table.
+const speaking = new Map();
+function bubble(id, words, to = null) {
+  const from = state && !$('table').hidden && $('veil').hidden && faceOf(id);
+  if (!from) { if (state) toast(`${nameOf(id)}: ${words}`); return; }
+  if (speaking.has(id)) speaking.get(id).remove();
+  const a = middle(from), node = el('div', { class: 'speech' }, to ? el('small', {}, `To ${to === state.you ? 'you' : nameOf(to)}`) : null, words);
+  document.body.append(node); speaking.set(id, node);
   const x = Math.max(8, Math.min(innerWidth - node.offsetWidth - 8, a.x - node.offsetWidth / 2));
   node.style.left = `${x}px`; node.style.top = `${a.y > innerHeight / 2 ? a.y - a.h / 2 - node.offsetHeight - 10 : a.y + a.h / 2 + 10}px`;
   if (!calm.matches) node.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1.08)', opacity: 1, offset: 0.7 }, { transform: 'none' }], { duration: 260 });
-  setTimeout(() => node.remove(), 3400);
+  setTimeout(() => { node.remove(); if (speaking.get(id) === node) speaking.delete(id); }, Math.min(4600, 2300 + words.length * 38));
 }
 
 // ---------- invites ----------
@@ -2856,7 +3156,8 @@ const face = (x) => +Object.keys(FACES).find((n) => FACES[n][0] === x);
 const FIRST_ROBOTS = [['Ayesha', 23], ['Michelle', face('👱🏻‍♀️')], ['Sarah', 21], ['Priya', face('👩🏽‍🦱')], ['Naomi', face('👩🏿‍🦱')], ['Omar', face('🧔🏽‍♂️')], ['Daniel', 17], ['Kabir', face('🧔🏾')], ['Leo', face('👦🏻')], ['Samuel', face('🧑🏿‍🦱')]];
 const robotFaces = [...FACE_GROUPS.slice(0, 3), ['Robots', [100, 101, 102, 103]], ...FACE_GROUPS.slice(3)];
 const newRid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-3);
-const starterRobots = () => FIRST_ROBOTS.map(([name, avatar], i) => ({ id: `first${i}`, name, avatar }));
+const FIRST_MOODS = ['sweet', 'joker', 'cool', 'drama', 'smug', 'hothead', 'joker', 'hothead', 'drama', 'cool'];
+const starterRobots = () => FIRST_ROBOTS.map(([name, avatar], i) => ({ id: `first${i}`, name, avatar, persona: FIRST_MOODS[i] }));
 let robots = readRobots();
 
 function readRobots() {
@@ -2864,7 +3165,7 @@ function readRobots() {
   try { saved = JSON.parse(store.get('dt-robots')); } catch { /* start fresh */ }
   if (!Array.isArray(saved)) return starterRobots();
   const ok = (n) => (Number.isInteger(n) && (isFace(n) || (n >= 100 && n < 104)) ? n : 100);
-  return saved.filter((x) => x && typeof x.id === 'string' && typeof x.name === 'string').slice(0, MAX_ROBOTS).map((x) => ({ id: x.id, name: x.name.slice(0, 14), avatar: ok(x.avatar) }));
+  return saved.filter((x) => x && typeof x.id === 'string' && typeof x.name === 'string').slice(0, MAX_ROBOTS).map((x, i) => ({ id: x.id, name: x.name.slice(0, 14), avatar: ok(x.avatar), persona: personaName(x.persona) ? x.persona : FIRST_MOODS[(/^first(\d)$/.exec(x.id) || [0, i % 10])[1]] }));
 }
 const saveRobots = () => store.set('dt-robots', JSON.stringify(robots));
 const inRoomAs = (robot) => state && state.players.find((p) => p.bot && p.rid === robot.id);
@@ -2888,8 +3189,8 @@ function drawRobots() {
     const seated = inRoomAs(x);
     return el('button', {
       class: 'robot', 'aria-pressed': String(!!seated), disabled: !seated && !free,
-      onclick: () => (seated ? say('kick', { id: seated.id }) : say('addBot', { rid: x.id, name: x.name, avatar: x.avatar })),
-    }, avatarEl(x.avatar), el('b', {}, x.name), el('span', { class: 'go' }, seated ? 'Playing' : 'Add'));
+      onclick: () => (seated ? say('kick', { id: seated.id }) : say('addBot', { rid: x.id, name: x.name, avatar: x.avatar, persona: x.persona })),
+    }, avatarEl(x.avatar), el('span', { class: 'rn' }, el('b', {}, x.name), el('small', {}, personaName(x.persona))), el('span', { class: 'go' }, seated ? 'Playing' : 'Add'));
   }) : [el('p', { class: 'note' }, 'You have no robots. Tap “Add or edit robots” to make one.')]));
 }
 
@@ -2900,11 +3201,11 @@ function openSettings() {
       sfx.set(!sfx.on); const b = e.currentTarget; b.setAttribute('aria-pressed', String(sfx.on)); b.lastElementChild.textContent = sfx.on ? 'On' : 'Off';
     } }, el('b', {}, 'Card sounds'), el('span', { class: 'go' }, sfx.on ? 'On' : 'Off')),
     el('div', { class: 'sethead' }, el('h3', {}, 'Your robots'), el('span', { id: 'robotcount' })),
-    el('p', {}, 'Tap a face to change it, or type a new name. The host’s robots are the ones you can add in the lobby.'),
+    el('p', {}, 'Tap a face to change it, type a new name, or pick a personality. The host’s robots are the ones you can add in the lobby.'),
     el('div', { class: 'robots', id: 'roboteditor' }),
     btn('Add a robot', () => {
       if (robots.length >= MAX_ROBOTS) return;
-      const robot = { id: newRid(), name: newRobotName(), avatar: 100 + (robots.length % 4) };
+      const robot = { id: newRid(), name: newRobotName(), avatar: 100 + (robots.length % 4), persona: PERSONAS[robots.length % PERSONAS.length][0] };
       robots.push(robot); saveRobots(); drawEditor();
       const input = $('roboteditor').lastElementChild.querySelector('input'); input.focus(); input.select();
     }, 'more'),
@@ -2934,13 +3235,15 @@ function drawEditor() {
     const input = el('input', { value: x.name, maxLength: 14, 'aria-label': `Name of robot ${x.name}`, autocomplete: 'off', spellcheck: false, enterkeyhint: 'done' });
     input.addEventListener('change', () => { const name = input.value.replace(/\s+/g, ' ').trim(); if (name && name !== x.name) robotChanged(x, { name }); input.value = x.name; });
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') input.blur(); });
+    const mood = el('select', { 'aria-label': `Personality of ${x.name}` }, ...PERSONAS.map(([id, name]) => el('option', { value: id }, name)));
+    mood.value = x.persona; mood.addEventListener('change', () => robotChanged(x, { persona: mood.value }));
     const drop = el('button', { class: 'drop', 'aria-label': `Delete ${x.name}`, onclick: () => {
       if (!drop.dataset.sure) { drop.dataset.sure = '1'; drop.textContent = 'Sure?'; return; }
       const seated = amHost() && state.phase === 'lobby' && inRoomAs(x);
       robots = robots.filter((y) => y !== x); saveRobots(); drawEditor();
       if (seated) say('kick', { id: seated.id });
     } }, 'Delete');
-    return el('div', { class: 'robot' }, el('button', { class: 'face', 'aria-label': `Change the face of ${x.name}`, onclick: () => openRobotFaces(x) }, avatarEl(x.avatar)), input, drop);
+    return el('div', { class: 'robot' }, el('button', { class: 'face', 'aria-label': `Change the face of ${x.name}`, onclick: () => openRobotFaces(x) }, avatarEl(x.avatar)), el('div', { class: 'edit' }, input, mood), drop);
   }));
 }
 function openRobotFaces(robot) {
@@ -2983,6 +3286,7 @@ $('teams').onchange = () => { say('settings', { teams: $('teams').value === 'on'
 $('mercy').onchange = () => { say('settings', { mercy: $('mercy').value === 'on' }); $('mercy').value = state.settings.mercy ? 'on' : 'off'; };
 // "Play to" is one list: a round, a number of points, or a number of rounds won.
 const playTo = () => { const v = $('target').value; return v[0] === 'b' ? { target: 0, bestOf: +v.slice(1) } : { target: +v, bestOf: 0 }; };
+$('lively').onchange = () => say('settings', { lively: $('lively').value === 'on' });
 for (const id of ['target', 'handsize', 'single', 'hard', 'playon']) {
   $(id).onchange = () => say('settings', { ...playTo(), hand: +$('handsize').value, single: $('single').value === 'on', hard: $('hard').value === 'on', ...($('target').value !== '0' || $('playon').disabled ? {} : { playOn: $('playon').value === 'on' }) });
 }
@@ -3027,6 +3331,7 @@ function renderLobby() {
   $('target').value = state.settings.bestOf ? `b${state.settings.bestOf}` : state.settings.target; $('handsize').value = state.settings.hand;
   $('single').value = state.settings.single ? 'on' : 'off';
   $('hard').value = state.settings.hard ? 'on' : 'off';
+  $('lively').value = state.settings.lively === false ? 'off' : 'on'; $('lively').disabled = !host;
   // Points matches always end a round at the first win.
   const points = state.settings.target > 0 || state.settings.bestOf > 0;
   $('playon').value = !points && state.settings.playOn ? 'on' : 'off';
@@ -3066,7 +3371,7 @@ function describe(e) {
     case 'timeout': return `${who(e.who)} ran out of time`;
     case 'stack': return `${verb(e.who, 'have', 'has')} to answer +${e.total} or take it`;
     case 'miss': return `${verb(e.who, 'miss', 'misses')} a turn. ${e.left ? `${e.left} chance${e.left > 1 ? 's' : ''} left` : 'No chances left'}`;
-    case 'eliminated': return `${verb(e.who, 'are', 'is')} out of the game${e.cards ? ` with ${cards(e.cards)}` : ''}`;
+    case 'eliminated': return e.quit ? `${who(e.who)} rage quit with ${cards(e.cards)}` : `${verb(e.who, 'are', 'is')} out of the game${e.cards ? ` with ${cards(e.cards)}` : ''}`;
     case 'timeup': return 'Time’s up';
     case 'left': return `${e.name} left`;
     case 'joined': return e.watch ? `${e.name} is watching too` : `${e.name} joined and will play next round`;
@@ -3267,8 +3572,8 @@ function renderTable(before) {
       'aria-label': seen ? `Watch ${p.name}, ${cards(s.count)}` : `${p.name}, ${s.eliminated ? 'out of the game' : s.place ? `finished ${ordinal(s.place)}` : cards(s.count)}, ${STATUS[p.status] || ''}`,
       'data-id': s.id, type: 'button', onclick: () => { if (seen && !dealing) { watching = s.id; render(state); } else openPlayer(s.id); },
     },
-    el('span', { class: 'who' }, avatarEl(p.avatar, g.turn === s.id ? 'on' : '', dotFor(p), el('span', { class: 'n' }, s.place ? ordinal(s.place) : String(s.count))), el('span', { class: `nm${state.settings.teams ? ` t${p.team}` : ''}` }, s.id === me ? 'You' : p.name), livesEl(g, s)),
-    s.eliminated ? el('span', { class: 'gone-tag' }, 'Out') : s.place ? el('span', { class: 'fanned medal' }, ['', '🥇', '🥈', '🥉', '🏁'][s.place])
+    el('span', { class: 'who' }, avatarEl(p.avatar, g.turn === s.id ? 'on' : '', dotFor(p), moodEl(p), el('span', { class: 'n' }, s.place ? ordinal(s.place) : String(s.count))), el('span', { class: `nm${state.settings.teams ? ` t${p.team}` : ''}` }, s.id === me ? 'You' : p.name), livesEl(g, s)),
+    s.eliminated ? el('span', { class: 'gone-tag' }, s.quit ? 'Rage quit' : 'Out') : s.place ? el('span', { class: 'fanned medal' }, ['', '🥇', '🥈', '🥉', '🏁'][s.place])
       : el('span', { class: 'fanned' }, ...(faces ? sortHand(faces).slice(0, 30).map((c) => el('i', { 'data-card': c.id }, cardEl(c.face, g.side))) : Array.from({ length: Math.min(s.count, 30) }, () => el('i', {}, backEl())))));
   }));
   $('dirs').classList.toggle('back', g.dir < 0);
@@ -3305,7 +3610,7 @@ function renderTable(before) {
   if (spectate && g.turn !== null) $('status').textContent = `You’re watching ${nameOf(base)}. ${g.turn === base ? 'It’s their turn.' : `${nameOf(g.turn)}’s turn.`}`;
 
   const self = state.players.find((x) => x.id === base);
-  $('myface').replaceChildren(avatarEl(self ? self.avatar : 0, g.turn === base ? 'on' : '', dotFor(self)), livesEl(g, g.seats.find((s) => s.id === base)) || '', state.settings.teams && self ? teamTag(self.team, ['Day', 'Night'][self.team]) : '');
+  $('myface').replaceChildren(avatarEl(self ? self.avatar : 0, g.turn === base ? 'on' : '', dotFor(self), base === me ? null : moodEl(self)), livesEl(g, g.seats.find((s) => s.id === base)) || '', state.settings.teams && self ? teamTag(self.team, ['Day', 'Night'][self.team]) : '');
   $('hand').classList.toggle('waiting', g.turn !== me && !spectate && state.phase !== 'dealing');
   $('hand').classList.toggle('watch', spectate);
   $('acts').hidden = spectate; $('watchbar').hidden = !spectate;
@@ -3319,6 +3624,10 @@ function renderTable(before) {
   const count = g.hand.length;
   const canCall = !!mine && !mine.called && count === 2 && myTurn;
   $('last').disabled = !canCall;
+  // With a mountain of cards, giving up is an option. (In No Mercy you are out by then.)
+  const canRage = !spectate && state.phase === 'playing' && !state.settings.mercy && !!mine && !mine.eliminated && !mine.place && count >= RAGE_CARDS;
+  $('rage').hidden = !canRage; $('last').hidden = canRage;
+  if (sheetName === 'rage' && !canRage) closeSheet();
   // Point out the button during a player's first game only, then never again.
   const teach = canCall && g.hand.some((c) => c.ok) && !lastCardTaught;
   if (teach) taughtNow = true;
@@ -3447,6 +3756,7 @@ const PRIZES = {
   gave: ['😈', 'Troublemaker', (n) => `Made others take ${n} cards`],
   combo: ['🔥', 'Combo star', (n) => `Played ${n} cards in one turn`],
   skips: ['🚫', 'Party pooper', (n) => `Skipped other players ${n} times`],
+  quit: ['🤬', 'Rage quitter', (n) => `Threw ${n} cards in the air`],
   slow: ['🐢', 'Slowest player', (n) => `Took ${n} seconds a turn on average`],
 };
 function openResults() {
@@ -3465,13 +3775,13 @@ function openResults() {
     el('table', { class: 'score' },
       el('tr', {}, el('th', {}, 'Player'), el('th', {}, 'Cards left'), el('th', {}, places ? 'Place' : bestOf ? 'Rounds won' : multi ? 'Total' : 'Points left')),
       ...rows.map((x) => el('tr', { class: (teams ? x.team === r.team : x.id === r.winner) ? 'win' : '' },
-        el('td', {}, el('span', { class: 'p' }, avatarEl((state.players.find((p) => p.id === x.id) || { avatar: 0 }).avatar), who(x.id), teams ? teamTag(x.team, ['Day', 'Night'][x.team]) : null, final ? winsEl(person(x.id)) : null)), el('td', {}, String(x.cards.length)), el('td', {}, places ? (x.eliminated ? 'Out' : ordinal(x.place)) : bestOf ? `${x.rounds} of ${bestOf}` : String(multi ? x.score : x.points))))),
+        el('td', {}, el('span', { class: 'p' }, avatarEl((state.players.find((p) => p.id === x.id) || { avatar: 0 }).avatar), who(x.id), teams ? teamTag(x.team, ['Day', 'Night'][x.team]) : null, final ? winsEl(person(x.id)) : null)), el('td', {}, String(x.cards.length)), el('td', {}, places ? (x.quit ? 'Rage quit' : x.eliminated ? 'Out' : ordinal(x.place)) : bestOf ? `${x.rounds} of ${bestOf}` : String(multi ? x.score : x.points))))),
     ...(teams && state.settings.mercy && !r.timeUp ? r.rows.filter((x) => x.eliminated).map((x) => el('p', {}, `${who(x.id)} ${x.id === state.you ? 'were' : 'was'} knocked out, so the ${TEAMS[x.team].toLowerCase()} loses.`)) : []),
     places && !rows[rows.length - 1].eliminated ? el('p', {}, `${who(rows[rows.length - 1].id)} finished last.`) : '',
     final && state.players.some((p) => p.wins) ? el('p', { class: 'note' }, '🏆 shows how many games each player has won in this room.') : null,
     bestOf && !final ? el('p', {}, `Round ${state.round} is over. The first ${teams ? 'team' : 'player'} to win ${bestOf} rounds wins the match.`) : '',
     multi && !bestOf && !final ? el('p', {}, `${teams ? TEAMS[r.team] : who(r.winner)} scored ${r.gained}. First to ${state.settings.target} wins.`) : '',
-    ...(final && r.awards && r.awards.length ? [el('h3', {}, 'Awards'), el('ul', { class: 'prizes' }, ...r.awards.map((a) => {
+    ...(final && r.awards && [...r.awards, ...(r.quitters || [])].length ? [el('h3', {}, 'Awards'), el('ul', { class: 'prizes' }, ...[...(r.quitters || []), ...r.awards].map((a) => {
       const [emoji, name, words] = PRIZES[a.kind];
       return el('li', {}, el('span', { class: 'emo', 'aria-hidden': 'true' }, emoji), el('div', {}, el('b', {}, `${name}: ${who(a.who)}`), el('small', {}, words(a.n))));
     }))] : []),
@@ -3497,6 +3807,28 @@ $('hand').addEventListener('click', (e) => {
   playCard(card);
 });
 $('deck').onclick = () => { say('draw'); moveSent(null); };
+const RAGE_CARDS = 25;
+$('rage').onclick = () => {
+  const more = state.settings.target > 0 || state.settings.bestOf > 0;
+  sheet('rage', el('h2', {}, 'Rage quit?'),
+    el('p', {}, `You’ll throw all ${state.game.hand.length} cards in the air and finish last. You stay in the room and can watch ${state.settings.teams ? 'your partner play on alone' : 'everyone’s cards'}.`),
+    el('p', {}, `You’re back in when the next ${more ? 'round' : 'game'} starts.`),
+    btn('Rage quit', () => { say('rageQuit'); closeSheet(); render(state); }, 'main'), btn('Keep playing', () => { closeSheet(); render(state); }, 'quiet'));
+};
+// A whole hand of cards flies up and rains down.
+function tableFlip(id, n) {
+  const at = spotOf(id); if (!at) return;
+  sfx.shuffle({ kind: 'boom', loud: 1, pan: 0 }, 0); sfx.shuffle({ kind: 'slide', loud: 1, pan: 0 }, 60);
+  for (let k = 0; k < 9; k++) sfx.shuffle({ kind: 'tick', loud: 0.9, pan: k / 4 - 1 }, 700 + k * 70);
+  if (calm.matches) return;
+  for (let i = 0; i < Math.min(n, 26); i++) {
+    const node = backEl(), far = (Math.random() - 0.5) * innerWidth * 1.3, up = -120 - Math.random() * 260, spin = (Math.random() - 0.5) * 1100;
+    node.classList.add('flung'); document.body.append(node);
+    const to = (x, y, turn) => `translate(${at.x - 24 + x}px, ${at.y - 35 + y}px) rotate(${turn}deg)`, ms = 1500 + Math.random() * 500;
+    done(node.animate([{ transform: to(0, 0, 0), easing: 'cubic-bezier(.2,.7,.4,1)' }, { transform: to(far * 0.6, up, spin * 0.5), offset: 0.4, easing: 'cubic-bezier(.6,0,.9,.6)' }, { transform: to(far, innerHeight - at.y + 120, spin) }], { duration: ms, fill: 'both' }), ms).then(() => node.remove());
+  }
+  $('table').animate([0, -9, 8, -7, 5, -3, 0].map((x) => ({ transform: `translate(${x}px, ${-x / 2}px) rotate(${x / 9}deg)` })), { duration: 560 });
+}
 $('draw').onclick = () => { say(state.game.run ? 'done' : state.game.hasDrawn ? 'keep' : 'draw'); moveSent(null); };
 $('last').onclick = () => say('last');
 $('menu').onclick = () => sheet('menu', el('h2', {}, `Room ${state.code}`), friendsButton(), btn('My profile', openProfile), btn('Settings', openSettings), btn('How to play', openRules), btn('Leave room', askLeave), btn('Back to game', () => { closeSheet(); render(state); }, 'main'));

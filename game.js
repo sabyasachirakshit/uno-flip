@@ -30,6 +30,7 @@ const DRAWS = { draw1: 1, draw5: 5, wild2: 2 };
 // bigger plus card and pass the whole pile on. Sizes decide what can answer what.
 const PLUS = { draw1: 1, draw5: 5, wild2: 2, wild4: 4, wild6: 6, wild10: 10 };
 const MERCY_LIMIT = 25; // reach this many cards and you're out
+const RAGE_CARDS = 25;       // from this many cards on, a player may rage quit
 const BIG = ['wild4', 'wild6', 'wild10']; // everyone starts with at least one of these
 const MERCY_EXTRA = { wild4: 4, wild6: 3, wild10: 2 }; // added to each side, for 8, 3 and 2 in all
 
@@ -94,7 +95,8 @@ class Game {
     this.stack = null;       // that pile, waiting for the current player: { total, value }
     this.timed = timed;      // turns are on a clock, kept by the server
     this.missed = new Map(); // turns each player let run out
-    this.eliminated = [];    // players who missed too many, first one first
+    this.eliminated = [];    // players who missed too many or gave up, first one first
+    this.quit = new Set();   // the ones who gave up
     this.side = 'light';
     this.order = [...playerIds];
     this.turn = first % playerIds.length;
@@ -262,7 +264,7 @@ class Game {
   results() {
     return this.order.map((id) => ({
       id, cards: this.hands.get(id).map((c) => c[this.side]), place: this.finished.indexOf(id) + 1,
-      points: this.handPoints(id), eliminated: this.eliminated.includes(id),
+      points: this.handPoints(id), eliminated: this.eliminated.includes(id), quit: this.quit.has(id),
     }));
   }
 
@@ -284,10 +286,32 @@ class Game {
     if (missed >= CHANCES) this.eliminate(id);
   }
 
+  // Someone with a mountain of cards may give up and watch the rest of the round.
+  // (In No Mercy they are out by then anyway.)
+  canQuit(id) {
+    return !this.over && !this.mercy && this.order.includes(id) && !this.isOut(id) && this.hands.get(id).length >= RAGE_CARDS && !(this.pending && this.pending.by === id);
+  }
+
+  rageQuit(id) {
+    if (this.over || !this.order.includes(id) || this.isOut(id)) fail('You’re not playing right now.');
+    if (this.hands.get(id).length < RAGE_CARDS) fail(`You can only rage quit with ${RAGE_CARDS} cards or more.`);
+    if (!this.canQuit(id)) fail('Wait until your +4 is settled.');
+    this.moves++;
+    if (id === this.current) {
+      this.choosing = null;
+      // Finish what was started, so nobody else has to pay for it.
+      if (this.pending) this.respond(id, false); else if (this.run) this.done(id);
+      if (this.over) return;
+      if (id === this.current) this.advance(1);
+    }
+    this.quit.add(id);
+    this.eliminate(id, this.hands.get(id).length);
+  }
+
   eliminate(id, cards = 0) {
     this.eliminated.push(id);
     this.called.delete(id);
-    this.log({ t: 'eliminated', who: id, cards });
+    this.log({ t: 'eliminated', who: id, cards, quit: this.quit.has(id) });
     // No Mercy in teams: lose one partner and the whole team loses, right away.
     if (this.mercy && this.teams) {
       const lost = (p) => this.teams.get(p) === this.teams.get(id);
@@ -595,7 +619,7 @@ class Game {
         called: this.called.has(pid),
         place: this.finished.indexOf(pid) + 1, // 0 while still playing
         missed: this.missed.get(pid) || 0,
-        eliminated: this.eliminated.includes(pid),
+        eliminated: this.eliminated.includes(pid), quit: this.quit.has(pid),
       })),
       chances: this.timed ? CHANCES : 0,
       partner: this.partnerCards(id),
