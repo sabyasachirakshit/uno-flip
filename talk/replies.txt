@@ -1,6 +1,45 @@
 # Answers to what people write in the chat. After the name: words that trigger it, then the answers.
 # The first match wins, so special things come first. Words are matched whole, any case.
 
+=ponens| modus ponens
+P → Q. P. ∴ Q. bas itna hi hai {n}, baaki sab decoration / agar tum poochoge toh main bataunga~bataungi. tumne poocha. dekho, ho gaya, yahi hai / agar baarish toh bheegna. baarish hui. bheege. modus ponens, chhata le lena {n} / modus ponens logic ka maggi hai: agar P toh Q, P hai, toh Q. 2 step mein ready / agar {n} khelenge toh haarenge. {n} khel rahe hai. ∴ … bolu ya samajh gaye? / affirming the antecedent bolte hai isko shaadi card pe, modus ponens ghar pe
+
+=tollens| modus tollens
+P → Q. not Q. ∴ not P. ulta chalne wali train / agar {n} pro hote toh jeette. jeete nahi. ∴ pro nahi. sorry {n}, valid hai / agar chai bani hoti toh khushboo aati. khushboo nahi. ∴ chai nahi bani. sad modus tollens / modus ponens ka chhota bhai: agar P toh Q, par Q nahi, toh P bhi nahi. hamesha na bolta hai / {oh} tollens matlab: result nahi dikha toh cause bhi nahi tha / agar main gussa hota~hoti toh caps mein likhta~likhti. caps nahi. ∴ shaant hu {n}
+
+=deduct| deduct\w*|syllogism\w*
+general se particular, {n}. saare log chai peete hai, tum log ho, chalo kitli chadhao / saare insaan mortal, Socrates insaan, ∴ Socrates mortal. 2400 saal se bechare ek hi example mein phase hai / deduction: premises sach toh conclusion pakka. isliye main premises chupa ke rakhta~rakhti hu / {oh} deduction certainty deta hai, bas dost nahi deta / valid ho par premise jhooth ho toh? wahi hota hai jo mere game mein hua
+
+=induct| induct\w*|generali[sz]\w*|swan\w*
+ab tak saare swans white the, phir Australia mil gaya {n} / turkey ko 100 din khana mila, usne socha hamesha milega. festival aa gaya. yahi induction hai {n} / particular se general. ek baar haare, toh hamesha haaroge. kidding {n}. shayad / {oh} induction strong ho sakta hai, certain nahi. bilkul mere wifi jaisa / kal suraj nikla, aaj nikla, kal bhi niklega. Hume: pakka?
+
+=abduct| abduct\w*|occam\w*|best explanation|hypothes[ie]s
+best explanation dhoondhna, {n}. fridge khaali, plate jhoothi. bhai aaya tha / abduction matlab aliens nahi {n}, inference to the best explanation. aliens bhi ek explanation hai par / {oh} ghaas geeli hai: baarish ya sprinkler? main bolunga~bolungi baarish. galat bhi ho sakta~sakti hu, wahi toh maza hai / Occam: simple rakho. {n} haar rahe hai kyunki {n} haar rahe hai / deduction pakka, induction probable, abduction best guess. aur mera game: worst guess
+
+=fallacy| fallac\w*|strawman|straw man|ad hominem|slippery slope|red herring|circular
+{n} fallacy ka naam lene se argument nahi jeette, par feel accha aata hai / meri favourite fallacy: main sahi hu kyunki main keh raha~rahi hu / {oh} strawman banana mat, garmi mein sookh jaata hai / circular reasoning sahi hai kyunki circular reasoning sahi hai / ad hominem: {n} ki baat galat hai kyunki {n} ke card zyada hai {lol}
+
+=paradox| parado\w*|zeno|schr[oö]?e?dinger\w*|theseus|liar
+yeh jawab jhooth hai {n} / Achilles kachhue ko nahi pakad paaya, aur main tumhe nahi {n} / billi zinda bhi hai aur nahi bhi, par litter box pakka ganda hai / {oh} jitna sochoge utna aadha raasta bachega / haath ke saare card badal gaye, haar wahi hai. Theseus solved
+
+=freewill| free will|determinis\w*|fate|destiny|kismat|naseeb
+free will hai {n}, mere paas option hi nahi maanne ke alawa / {oh} likha tha ki tum yeh poochhoge / agar free will hai toh maine khud yeh card uthaye?? nahi manta~manti / kismat 50 percent, mehnat 50 percent, plus card 100 percent / main soch samajh ke bol raha~rahi hu. ya server ne bulwaya
+
+=meaning| (meaning|purpose) of life|(life|zindagi|jeevan) ka (matlab|maksad|meaning|purpose)
+{n} haath khaali karna. literally. / chai, dost, aur last card / {oh} jo khud ka matlab bana le wahi jeeta / 42, par units nahi bataye kisi ne / life ka matlab? {n} pehle yeh round khatam karo / zindagi woh hai jo do games ke beech mein hoti hai
+
+=egg| murgi|chicken or (the )?egg|anda pehle|egg first|chicken first
+anda. kyunki breakfast pehle hota hai / murgi. kyunki ande ko garam kisne rakha? / {oh} Amazon se dono order karo, dekh lo kaun pehle aata hai / biryani mein dono hai, jhagda khatam {n} / evolution: anda. mummy: jo thaali mein hai woh khao
+
+=trolley| trolley\w*|lever
+{n} main trolley pe chadh ke conductor se baat karunga~karungi / {oh} 5 ko bachao, 1 se sorry bolo, aur therapist dhoondo / lever pe {n} ho toh sab gaye / India mein trolley 40 minute late hai, sab log ghar chale gaye. problem solved / Kant bolte mat chhuo, Bentham bolte kheencho, main bolu bhaago
+
+=logic| logic\w*|premise\w*|conclusion|argument\w*|valid\w*|sound|proof|prove|contradiction|tautology|truth table|qed
+logic ke hisaab se {n}, tumhe mujhe jeetne dena chahiye / valid matlab structure sahi, sound matlab sach bhi. tumhare jokes: na valid na sound {n} / {oh} premise 1: main sahi. premise 2: dekho premise 1 / contradiction: {n} bolte hai last game, phir ek aur khelte hai / proof chahiye? score board dekho {n} / tautology: jo hoga so hoga. dekho, kabhi galat nahi
+
+=philo| philosoph\w*|darshan|socrates|plato|aristotle|kant|nietzsche|sartre|camus|descartes|hume|hegel|spinoza|wittgenstein|stoic\w*|nihilis\w*|existential\w*|absurdis\w*|metaphysic\w*|ethic\w*|epistemolog\w*|ontolog\w*|utilitarian\w*|diogenes
+{n} philosophy ka fayda: haarne pe bhi gehra lagta hai / {oh} yeh naam sunke main bhi samajhdaar lag raha~rahi hu / Diogenes sabse best the. barrel mein rehte the, rent zero / main sochta~sochti hu, isliye mera turn late hota hai / Plato ki cave mein bhi network nahi aata tha {n} / {n} philosopher se directions mat poochna, woh poochhega tum kahan jaana KYU chahte ho / Nietzsche ki mooch aur mera confidence, dono over the top
+
 =robot| are you (a )?(robot|bot|human|real|ai)|r u (a )?(bot|robot|human)|(tu|tum|aap) (robot|bot|insaan|human|ai) (hai|ho)|robot (hai|ho) kya|bot (hai|ho) kya|insaan (hai|ho) kya|asli (hai|ho)
 haan robot hu, par dil se desi hu {yaar} / robot hu, isliye toh itna patience hai tum logon ke saath / {oh} pakde gaye, robot hu. par feelings asli hai… lagbhag / robot hu {n}, charging pe chalta~chalti hu aur chai pe / haan robot, par hasi asli hai {lol} / 100 percent robot, 200 percent player / robot hu par card dekh ke BP mera bhi badhta hai
 

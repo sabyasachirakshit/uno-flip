@@ -1623,7 +1623,10 @@ const STATUS = { online: 'Online', away: 'Away', offline: 'Offline' };
 // How a robot feels, shown on its picture during a game.
 const MOODS = { smug: ['😏', 'smug'], worried: ['😟', 'worried'], grumpy: ['😤', 'grumpy'], angry: ['😡', 'angry'], furious: ['🤬', 'furious'], quit: ['🙄', 'sulking'], happy: ['😎', 'happy'], sad: ['😭', 'sad'] };
 const moodEl = (p) => (p && MOODS[p.mood] ? el('i', { class: 'mood', title: `Feeling ${MOODS[p.mood][1]}` }, MOODS[p.mood][0]) : null);
-const PERSONAS = [['joker', 'Joker'], ['hothead', 'Hothead'], ['cool', 'Cool and calm'], ['drama', 'Drama star'], ['sweet', 'Sweetheart'], ['smug', 'Show-off'], ['bhai', 'Mumbai bhai'], ['delhi', 'Delhi wala'], ['aunty', 'Nosy aunty'], ['uncle', 'Uncle ji'], ['gamer', 'Gamer'], ['filmy', 'Filmy'], ['student', 'Engineering student'], ['corporate', 'Office guy'], ['foodie', 'Foodie'], ['cricket', 'Cricket fan'], ['shayar', 'Shayar'], ['gyaani', 'Gyaani baba'], ['lover', 'Hopeless romantic'], ['genz', 'Gen Z'], ['sleepy', 'Sleepy'], ['kanjoos', 'Kanjoos'], ['detective', 'Detective'], ['mummy', 'Strict mummy'], ['newbie', 'First-timer'], ['neta', 'Neta ji'], ['anchor', 'News anchor']];
+const PERSONAS = [['joker', 'Joker'], ['hothead', 'Hothead'], ['cool', 'Cool and calm'], ['drama', 'Drama star'], ['sweet', 'Sweetheart'], ['smug', 'Show-off'], ['bhai', 'Mumbai bhai'], ['delhi', 'Delhi wala'], ['aunty', 'Nosy aunty'], ['uncle', 'Uncle ji'], ['gamer', 'Gamer'], ['filmy', 'Filmy'], ['student', 'Engineering student'], ['corporate', 'Office guy'], ['foodie', 'Foodie'], ['cricket', 'Cricket fan'], ['shayar', 'Shayar'], ['gyaani', 'Gyaani baba'], ['lover', 'Hopeless romantic'], ['genz', 'Gen Z'], ['sleepy', 'Sleepy'], ['kanjoos', 'Kanjoos'], ['detective', 'Detective'], ['mummy', 'Strict mummy'], ['newbie', 'First-timer'], ['neta', 'Neta ji'], ['anchor', 'News anchor'], ['logic', 'Logician'], ['deduce', 'Deductive thinker'], ['induce', 'Inductive thinker'], ['abduct', 'Abductive thinker'], ['fallacy', 'Fallacy spotter'], ['paradox', 'Paradox lover'], ['socrates', 'Socratic thinker'], ['sceptic', 'Skeptic'], ['stoic', 'Stoic'], ['exist', 'Existentialist'], ['nihil', 'Nihilist'], ['absurd', 'Absurdist'], ['kant', 'Kantian'], ['utility', 'Utilitarian'], ['fate', 'Determinist'], ['tapri', 'Chai philosopher']];
+// The same list, in groups, for the drop-down.
+const PERSONA_GROUPS = [['Philosophers', ['logic', 'deduce', 'induce', 'abduct', 'fallacy', 'paradox', 'socrates', 'sceptic', 'stoic', 'exist', 'nihil', 'absurd', 'kant', 'utility', 'fate', 'tapri']], ['Desi', ['bhai', 'delhi', 'aunty', 'uncle', 'filmy', 'cricket', 'shayar', 'gyaani', 'kanjoos', 'mummy', 'neta', 'anchor']]];
+PERSONA_GROUPS.unshift(['Everyday', PERSONAS.map(([id]) => id).filter((id) => !PERSONA_GROUPS.some(([, ids]) => ids.includes(id)))]);
 const personaName = (id) => (PERSONAS.find(([x]) => x === id) || ['', ''])[1];
 const dotFor = (p) => (p && p.bot ? el('i', { class: 'dot bot', title: 'Robot' }, '🤖') : dot(p && p.status));
 const dot = (status) => el('i', { class: `dot ${status || 'offline'}`, title: STATUS[status] || 'Offline' });
@@ -2706,7 +2709,7 @@ function rulesText() {
     p('In the lobby, the host can choose which robots play. In Settings you can rename them, change their faces, and keep up to 20.'),
     p('On the first screen, tap “Watch robots play” for a game with robots only. Choose 2 to 4 robots, set the rules, and watch everyone’s cards. Friends can join with the room code and watch with you.'),
     el('h3', {}, 'Teasing and friends'),
-    p('Robots have personalities, 27 to choose from. They chat, tease, answer back, hold grudges, and get upset when their cards pile up. Pick each robot’s personality in Settings. In the lobby, choose Hinglish or English, or switch the talking off.'),
+    p('Robots have personalities, 43 to choose from, with 16 philosophers among them. Ask those about modus ponens, free will or the trolley problem. They chat, tease, answer back, hold grudges, and get upset when their cards pile up. Pick each robot’s personality in Settings. In the lobby, choose Hinglish or English, or switch the talking off.'),
     p('Holding 25 cards or more? You can rage quit: you finish last, but stay and watch. Robots do it too, once in a while. In No Mercy, 25 cards means you’re out anyway.'),
     p('Tap 😜 to throw an emoji or a cheeky line at someone. The ones that fit the moment come first. Tap a player’s avatar to add them as a friend. You can chat with friends and invite them to your room from the menu.'),
     el('h3', {}, 'Points'),
@@ -3275,7 +3278,7 @@ function drawEditor() {
     const input = el('input', { value: x.name, maxLength: 14, 'aria-label': `Name of robot ${x.name}`, autocomplete: 'off', spellcheck: false, enterkeyhint: 'done' });
     input.addEventListener('change', () => { const name = input.value.replace(/\s+/g, ' ').trim(); if (name && name !== x.name) robotChanged(x, { name }); input.value = x.name; });
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') input.blur(); });
-    const mood = el('select', { 'aria-label': `Personality of ${x.name}` }, ...PERSONAS.map(([id, name]) => el('option', { value: id }, name)));
+    const mood = el('select', { 'aria-label': `Personality of ${x.name}` }, ...PERSONA_GROUPS.map(([group, ids]) => el('optgroup', { label: group }, ...ids.map((id) => el('option', { value: id }, personaName(id))))));
     mood.value = x.persona; mood.addEventListener('change', () => robotChanged(x, { persona: mood.value }));
     const drop = el('button', { class: 'drop', 'aria-label': `Delete ${x.name}`, onclick: () => {
       if (!drop.dataset.sure) { drop.dataset.sure = '1'; drop.textContent = 'Sure?'; return; }

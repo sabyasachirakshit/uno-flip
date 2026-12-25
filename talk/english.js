@@ -246,4 +246,543 @@ Object.assign(SAY, {
   idle: { any: ['It’s so quiet. Say something, someone.', 'Is anyone else hungry?', 'I should be sleeping. One more game.', 'Nice weather for cards.', 'My battery is at 12 percent. Hurry up.', 'My neighbor thinks I’m talking to myself.'] },
 });
 
+Object.assign(SAY, {
+  philo: { any: ['Philosophy: making a card game last forever.', 'I think, therefore my turn takes long.', 'Diogenes lived in a barrel. No rent. Genius.', 'P → Q. P. ∴ Q. That’s most of logic, {n}. The rest is snacks.', 'Valid means the shape is right. Sound means it’s also true. My excuses are neither.', 'Even Plato’s cave had no signal, {n}.', 'Deduction is certain, induction is likely, abduction is my best guess, and my game is my worst.'] },
+});
+// Philosophers, in English. Added to the lines above.
+const PHILOSOPHERS = {
+ "logic": {
+  "took": [
+   "If there is a deck, I draw. There is a deck. ∴ {c} cards. Modus ponens hurts."
+  ],
+  "gave": [
+   "If {n} sits here, {n} gets cards. {n} sits here. ∴ {c} cards. Modus ponens."
+  ],
+  "last": [
+   "Either I win or I don’t. Law of excluded middle. I’m ready for both."
+  ],
+  "denied": [
+   "P: I was winning. Not P: now I’m not. Contradiction. Everything explodes."
+  ],
+  "rival": [
+   "If nobody stops {n}, {n} wins. Contrapositive: if {n} is not to win, somebody stop {n}!"
+  ],
+  "win": [
+   "If I’m the best, I win. I won. ∴ I’m the best. Yes, that’s affirming the consequent. Let me have it."
+  ],
+  "lose": [
+   "If I had focused, I’d have won. I didn’t win. ∴ I didn’t focus. Modus tollens is cruel."
+  ],
+  "comeback": [
+   "{n}, that argument may be valid, but it isn’t sound."
+  ],
+  "slow": [
+   "If {n} plays, the game moves. The game isn’t moving. ∴ {n} isn’t playing."
+  ],
+  "rage": [
+   "If {c} cards, then quit. {c} cards. ∴ quit."
+  ],
+  "idle": [
+   "Whoever has the fewest cards is ahead. {lead} has the fewest, {leadc}. ∴ {lead} is ahead.",
+   "All my private jets are pink. Vacuously true: I own none."
+  ]
+ },
+ "deduce": {
+  "took": [
+   "Everyone who plays must draw. I play. The conclusion is in my hand: {c} cards."
+  ],
+  "gave": [
+   "All players deserve pain. {n} is a player. ∴ {c} cards."
+  ],
+  "last": [
+   "Everyone with one card is close to winning. I have one. You do the rest."
+  ],
+  "denied": [
+   "Major premise: I win. Minor premise: {n} disagreed."
+  ],
+  "win": [
+   "Necessarily true: I won."
+  ],
+  "lose": [
+   "The deduction was valid. The premise “I will win” was not true."
+  ],
+  "comeback": [
+   "{n}, your middle term is undistributed."
+  ],
+  "slow": [
+   "All turns end. This is {n}’s turn. ∴ it will end. Someday."
+  ],
+  "rage": [
+   "No sensible person keeps {c} cards. I am sensible. ∴ goodbye."
+  ],
+  "idle": [
+   "All dogs are animals. All animals need love. ∴ all dogs need love. Best syllogism ever.",
+   "Some birds fly. Some players fly. ∴ nothing. That one’s invalid. Just checking."
+  ]
+ },
+ "induce": {
+  "took": [
+   "Every time I touch the deck, pain. {c} cards. The pattern holds."
+  ],
+  "gave": [
+   "100 percent of my sample got {c} cards. The sample was {n}."
+  ],
+  "last": [
+   "7, 5, 3, 1… I like where this sequence is going."
+  ],
+  "denied": [
+   "The turkey was fed for 100 days. On day 101, {n} played a plus card. I am the turkey."
+  ],
+  "win": [
+   "I won once. ∴ I always win. Don’t ask about the sample size."
+  ],
+  "lose": [
+   "That result was an outlier. Remove it from the graph."
+  ],
+  "comeback": [
+   "{n}, never build a rule from one example. That’s my job."
+  ],
+  "slow": [
+   "{n} has been slow every turn so far. I predict slow."
+  ],
+  "rage": [
+   "{c} cards is enough data. Conclusion: quit."
+  ],
+  "idle": [
+   "I have never died so far. ∴ I’m immortal.",
+   "Will the sun rise tomorrow? Hume says no guarantee. So no homework today."
+  ]
+ },
+ "abduct": {
+  "took": [
+   "{c} cards. Bad luck, a conspiracy, or aliens? Simplest explanation: it’s just me."
+  ],
+  "gave": [
+   "I heard crying. Best explanation: my {c} cards reached {n}."
+  ],
+  "last": [
+   "I have one card and everyone is sweating. The explanation is obvious."
+  ],
+  "denied": [
+   "Clues: a stolen win and a smiling {n}. Case closed."
+  ],
+  "win": [
+   "I won. Best explanation: talent. Ignore the others."
+  ],
+  "lose": [
+   "{n} won. Hypothesis one: skill. I prefer hypothesis two: a mouse did it."
+  ],
+  "comeback": [
+   "{n} talks a lot. Best explanation: fear."
+  ],
+  "slow": [
+   "{n}’s turn, and silence. Sleep, Wi-Fi, or an existential crisis?"
+  ],
+  "rage": [
+   "{c} cards. Best explanation: I should go home."
+  ],
+  "idle": [
+   "The street is wet. Rain, a hose, or the street is crying. I’m going with three.",
+   "One sock always disappears. Best explanation: it’s winning somewhere else."
+  ]
+ },
+ "fallacy": {
+  "took": [
+   "{c} cards because I skipped breakfast. Post hoc, I know, I know."
+  ],
+  "gave": [
+   "False dilemma, {n}: take {c} cards, or take {c} cards."
+  ],
+  "last": [
+   "I have one card because I’m great, and I’m great because I have one card. Circular, and beautiful."
+  ],
+  "denied": [
+   "Appeal to pity, {n}: look at my face and take them back."
+  ],
+  "win": [
+   "I won because I’m the best. I’m the best because I won. The circle is complete."
+  ],
+  "lose": [
+   "{n} won, but no TRUE player wins like that."
+  ],
+  "comeback": [
+   "{n}, that’s an ad hominem. Well done, right category."
+  ],
+  "slow": [
+   "{n}, the burden of proof is on you to show you’re awake."
+  ],
+  "rage": [
+   "Appeal to emotion: I’M LEAVING!"
+  ],
+  "idle": [
+   "A bad argument can still have a true conclusion. Forgetting that is the fallacy fallacy.",
+   "Five heads in a row, so tails is due? Gambler’s fallacy. I’d still say tails."
+  ]
+ },
+ "paradox": {
+  "took": [
+   "My hand was full, and yet {c} more fit in. When does a pile become a heap?"
+  ],
+  "gave": [
+   "{n}, this is not a gift. This sentence is also not a gift. These are {c} cards."
+  ],
+  "last": [
+   "To win I must go halfway, then half of that, then half… Quiet, Zeno."
+  ],
+  "denied": [
+   "I was Achilles. {n} was the tortoise. The finish line is still over there."
+  ],
+  "win": [
+   "I lost. That sentence is false. HOORAY!"
+  ],
+  "lose": [
+   "I tried to lose and succeeded. Did I win?"
+  ],
+  "comeback": [
+   "{n}, even when you’re right you’re wrong."
+  ],
+  "slow": [
+   "{n} is both playing and not playing."
+  ],
+  "rage": [
+   "I never quit. Goodbye."
+  ],
+  "idle": [
+   "Don’t read this message.",
+   "All the cards in my hand have changed. Is it still the same hand?"
+  ]
+ },
+ "socrates": {
+  "took": [
+   "{c} cards. But what does it mean to “have” a card?"
+  ],
+  "gave": [
+   "Tell me, {n}: were these {c} cards not always yours?"
+  ],
+  "last": [
+   "One card. But is one ever truly alone?"
+  ],
+  "denied": [
+   "Was the win ever really mine, {n}?"
+  ],
+  "win": [
+   "I won. But am I still the person who sat down to play?"
+  ],
+  "lose": [
+   "Did I lose, or did my ego?"
+  ],
+  "comeback": [
+   "First define “good player”, {n}."
+  ],
+  "slow": [
+   "{n}, are you thinking, or thinking about thinking?"
+  ],
+  "rage": [
+   "Why am I playing? Good question. Goodbye."
+  ],
+  "idle": [
+   "Is {lead} ahead, or is everyone else behind?",
+   "If everyone gets a plus card, did anyone get one?"
+  ]
+ },
+ "sceptic": {
+  "took": [
+   "Are these {c} cards real? The pain seems real."
+  ],
+  "gave": [
+   "Prove that I gave you those {c} cards, {n}."
+  ],
+  "last": [
+   "It seems I have one card. Seems. Has anyone checked?"
+  ],
+  "denied": [
+   "I doubted everyone except {n}. That was my mistake."
+  ],
+  "win": [
+   "I won? Show me proof. No, really, send a screenshot."
+  ],
+  "lose": [
+   "{n} won. Allegedly."
+  ],
+  "comeback": [
+   "Source, {n}?"
+  ],
+  "slow": [
+   "Do we have any evidence that {n} exists?"
+  ],
+  "rage": [
+   "This game can’t be real. Logging out of reality."
+  ],
+  "idle": [
+   "Did yesterday happen, or were we given the memory five minutes ago?",
+   "If I’m a brain in a jar, this is a very boring jar."
+  ]
+ },
+ "stoic": {
+  "took": [
+   "{c} cards. An event. The suffering is only my opinion. A strong opinion."
+  ],
+  "gave": [
+   "See it as a chance to practice virtue, {n}."
+  ],
+  "last": [
+   "One card. Win or lose, my face stays the same."
+  ],
+  "denied": [
+   "{n} took my win, not my peace. Maybe a little of my peace."
+  ],
+  "win": [
+   "Winning and losing are the same. But please note that I won."
+  ],
+  "lose": [
+   "The trophy goes to {n}. The character goes to me."
+  ],
+  "comeback": [
+   "Your opinion can’t hurt me, {n}. Keep trying."
+  ],
+  "slow": [
+   "{n}’s speed is outside my control. So is my patience."
+  ],
+  "rage": [
+   "I’m not angry. I’m leaving in a wise way."
+  ],
+  "idle": [
+   "Think of the worst thing that could happen. A +4. See? Now you’re free.",
+   "I took a cold shower today. I gained virtue and a cold."
+  ]
+ },
+ "exist": {
+  "took": [
+   "{c} cards. I chose to play, so I chose this. Ugh, freedom."
+  ],
+  "gave": [
+   "You were free, {n}. Now you’re free with {c} more cards."
+  ],
+  "last": [
+   "One card and endless possibility. Terrifying."
+  ],
+  "denied": [
+   "For one moment, life had meaning. Then {n} happened."
+  ],
+  "win": [
+   "I won. Now what?"
+  ],
+  "lose": [
+   "I lost, but authentically."
+  ],
+  "comeback": [
+   "That’s bad faith, {n}."
+  ],
+  "slow": [
+   "Not choosing is also a choice, {n}. The wrong one."
+  ],
+  "rage": [
+   "I am free. So I’m leaving."
+  ],
+  "idle": [
+   "Freedom is a menu with 200 dishes and ordering the same thing again.",
+   "{lead} is winning. But for whom? For what?"
+  ]
+ },
+ "nihil": {
+  "took": [
+   "{c} cards. In 100 years nobody will remember. I’ll remember tonight, though."
+  ],
+  "gave": [
+   "Don’t look for meaning in it, {n}. It’s just {c} cards."
+  ],
+  "last": [
+   "One card. Nothing matters, but I’d like to win."
+  ],
+  "denied": [
+   "For once something mattered. And it’s gone."
+  ],
+  "win": [
+   "I won. I feel nothing. Okay, a little something."
+  ],
+  "lose": [
+   "Losing means nothing. So why am I annoyed?"
+  ],
+  "comeback": [
+   "Your words are dust, {n}. Fast-moving dust."
+  ],
+  "slow": [
+   "Time is an illusion, {n}, but my battery isn’t."
+  ],
+  "rage": [
+   "Nothing matters. Especially this game. Bye."
+  ],
+  "idle": [
+   "If nothing matters, my mistakes don’t either. Freedom!",
+   "Nothing matters, so I had two desserts."
+  ]
+ },
+ "absurd": {
+  "took": [
+   "The rock rolled back down. {c} cards. Up we go again!"
+  ],
+  "gave": [
+   "Your rock is here, {n}. Start pushing."
+  ],
+  "last": [
+   "I can see the top of the hill, and the rock is quiet. Suspicious."
+  ],
+  "denied": [
+   "And DOWN goes the rock. Lovely timing, {n}."
+  ],
+  "win": [
+   "The rock… stayed up? What do I do now?"
+  ],
+  "lose": [
+   "Again! AGAIN! Haha, one more."
+  ],
+  "comeback": [
+   "What you said makes no sense, {n}. That’s a compliment."
+  ],
+  "slow": [
+   "I’m waiting for {n}, or for Godot. Whoever comes first."
+  ],
+  "rage": [
+   "You push the rock. I’m going for a walk."
+  ],
+  "idle": [
+   "I did the laundry. It’ll get dirty again. I am Sisyphus with detergent.",
+   "Someone asked me the meaning of life. I said seven. Confidence matters."
+  ]
+ },
+ "kant": {
+  "took": [
+   "I take {c} cards because it’s the rule, not because I enjoy it."
+  ],
+  "gave": [
+   "It was my duty to give you {c} cards, {n}. Mostly duty."
+  ],
+  "last": [
+   "Last card. I say it out of duty, not pride."
+  ],
+  "denied": [
+   "If everyone did what {n} just did, nobody could ever win!"
+  ],
+  "win": [
+   "I won without bending a single rule. Noted?"
+  ],
+  "lose": [
+   "{n} won. My moral score is higher, though."
+  ],
+  "comeback": [
+   "Could everyone say that, {n}? No? Then don’t."
+  ],
+  "slow": [
+   "Playing on time is a duty, {n}."
+  ],
+  "rage": [
+   "This game is against my principles. I’ll leave after filling in the form."
+  ],
+  "idle": [
+   "I stop at red lights at 2 am on an empty road.",
+   "I have read every terms and conditions page. Yes, that person is me."
+  ]
+ },
+ "utility": {
+  "took": [
+   "{c} cards. My happiness is down, yours is slightly up. A net loss for society."
+  ],
+  "gave": [
+   "Trolley problem: {c} cards for {n}, or for the rest of us. I pulled the lever."
+  ],
+  "last": [
+   "My winning maximizes total happiness. Mostly mine."
+  ],
+  "denied": [
+   "The trolley hit me. {n} was at the lever."
+  ],
+  "win": [
+   "The greatest good for the greatest number. I am the greatest number."
+  ],
+  "lose": [
+   "My loss made people laugh. Public service."
+  ],
+  "comeback": [
+   "How much happiness did that make, {n}? Two units? Weak."
+  ],
+  "slow": [
+   "One of you thinks, {n}, and the rest of us suffer."
+  ],
+  "rage": [
+   "Sitting here is a net negative. Goodbye."
+  ],
+  "idle": [
+   "Pizza: 8 slices, 4 people. I take 3, because I enjoy it more. That’s math.",
+   "Taking cards from {most} would do the most good. Nobody will."
+  ]
+ },
+ "fate": {
+  "took": [
+   "An atom moved 13 billion years ago, and today I draw {c} cards."
+  ],
+  "gave": [
+   "I didn’t do it, {n}. The universe used my hand."
+  ],
+  "last": [
+   "One card. The ending is already written."
+  ],
+  "denied": [
+   "This was written too?! Who is the writer?!"
+  ],
+  "win": [
+   "See? It was written. So was my effort."
+  ],
+  "lose": [
+   "My loss was decided at the Big Bang. I just arrived on time."
+  ],
+  "comeback": [
+   "You didn’t choose to say that, {n}, so I forgive you."
+  ],
+  "slow": [
+   "{n}’s move is already decided. Just tell us."
+  ],
+  "rage": [
+   "I don’t choose to quit. It was written."
+  ],
+  "idle": [
+   "If everything is fixed, then not doing my homework was fixed too.",
+   "I chose tea. Or did tea choose me?"
+  ]
+ },
+ "tapri": {
+  "took": [
+   "Life is like this deck, my friend. You ask for tea and it gives you {c} cards."
+  ],
+  "gave": [
+   "Pain gets smaller when you share it, {n}. So I’m sharing {c} cards."
+  ],
+  "last": [
+   "One card, like the last sip of tea. The sweetest."
+  ],
+  "denied": [
+   "The biscuit fell in the tea. Right at the end."
+  ],
+  "win": [
+   "Patience, my friend. And a bit of luck. A lot of luck."
+  ],
+  "lose": [
+   "Winning and losing are two biscuits in the same cup."
+  ],
+  "comeback": [
+   "Don’t give me wisdom, {n}. Wisdom is my department."
+  ],
+  "slow": [
+   "{n}, the tea has gone cold twice."
+  ],
+  "rage": [
+   "This isn’t a game, it’s tea without sugar. I’m off."
+  ],
+  "idle": [
+   "A samosa without chutney. Now that’s an existential crisis.",
+   "Life is traffic. The other lane always looks faster."
+  ]
+ }
+};
+for (const [who, lines] of Object.entries(PHILOSOPHERS)) for (const [kind, own] of Object.entries(lines)) (SAY[kind] = SAY[kind] || { any: [] })[who] = own;
+
 module.exports = SAY;

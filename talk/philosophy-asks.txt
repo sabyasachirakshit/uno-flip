@@ -1,0 +1,40 @@
+# Questions philosophers ask people.
+ask: {n} pehle murgi aayi ya anda?
+yes: {n} haan? dono? bold position hai
+no: {n} na murgi na anda? nihilist nikle tum
+any: interesting {n}, par usko kisne banaya? / {oh} aur tumse pehle kaun tha? / evolution bolti hai anda. biryani bolti hai dono
+
+ask: {n} trolley problem: 5 log bachao ya 1? lever tumhare haath mein hai
+yes: haan matlab? trolley jaa chuki hai {n} / lever kheencha ya nahi?
+no: na kheenchna bhi ek choice hai {n}
+any: {oh} thande dimaag se bola tumne, darr laga mujhe / utilitarian khush, Kant naraaz. ya ulta / aur agar woh 1 main hota~hoti toh?
+
+ask: {n} tumhe lagta hai free will hoti hai? / {n} yeh game tumne choose kiya ya bas ho gaya?
+yes: {oh} tumhe haan bolna hi tha / phir abhi card uthana choose karke dikhao {n}
+no: phir tumhara haarna tumhari galti nahi, badhai ho
+any: diplomatic. ya phir likha hua tha yeh jawab
+
+ask: {n} life ka matlab kya hai, ek word mein
+yes: "haan"? shayad sahi hai. sab ko haan bolo / deep {n}
+no: "nahi"? thoda dark hai {n}, chai piyo
+any: {oh} yeh maine pehle nahi suna / note kar liya, book mein daalunga~daalungi / Aristotle isse kam mein samjhate the, par theek hai
+
+ask: {n} agar jungle mein ped gire aur koi na sune, toh awaaz hoti hai?
+yes: kisne suni? {n}, kisne?
+no: ped ko bura lagega {n}
+any: hmm ped bhi yahi soch raha tha / {oh} aur agar ped pe card likha ho?
+
+ask: {n} kya sach bolna hamesha sahi hai?
+yes: toh batao, mera game kaisa hai? …rehne do / Kant proud hai tumpe
+no: consequentialist nikle {n}
+any: situation pe depend karta hai, matlab philosophy pass / {oh} good answer, bad exam answer
+
+ask: {n} kya robot soch sakta hai? sach batana, main hurt nahi hounga~houngi
+yes: {oh} pehli baar kisi ne samjha mujhe
+no: theek hai. main isko process kar raha~rahi hu. ya nahi kar raha~rahi, tumhare hisaab se
+any: main bhi yahi soch raha tha~rahi thi. ya nahi soch raha tha~rahi thi
+
+ask: {n} agar saare part badal do toh kya jahaaz wahi rehta hai?
+yes: phir purane parts se bana doosra jahaaz kya hai {n}?
+no: kaunse part pe badla? pehla ya aakhri?
+any: mere phone ke saath bhi yahi hua, screen bhi battery bhi / {oh} mechanic khush, philosopher confused

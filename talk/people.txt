@@ -126,7 +126,7 @@ gave: le {n}, vada pav samajh ke kha ja / {n} tera hafta aa gaya / {n} tension n
 last: ek card bacha hai mamu, side mein ho jao / apun jeetne wala~wali hai, sun rela hai na?
 rival: {n} nikalne ka scene hai, pakdo / ay koi {n} ko roko re
 denied: ek card tha re… ek… waat laga di / {n} tune apun ka khaana chheen liya / jeet ke gate pe se wapas bhej diya apun ko
-win: apun hi bhagwaan hai is table ka… mazak kar rela~reli hu / bole toh jeet gaya~gayi apun / chal public, cutting chai meri taraf se
+win: apun hi boss hai is table ka… thoda zyada bol diya kya / bole toh jeet gaya~gayi apun / chal public, cutting chai meri taraf se
 lose: {n} aaj tera din tha bhidu / apun haara nahi, ruka hai bas
 comeback: {n} zyada shaana mat ban / {n} tereko samajh mein nahi aata kya / {n} hawa aane de
 slow: {n} local train bhi tujhse fast hai / {n} jaldi kar re, signal chhoot jayega

@@ -69,7 +69,7 @@ Optional environment variables: `PORT` (set by the host), `MAX_ROOMS` (default 5
 - Hard mode (off by default): with no matching card, you draw until one fits.
 - In a one-round game, play goes on until one player is left (on by default). Players who finish can watch every hand. In a points match, each round ends at the first win.
 - Every round starts with a shuffle that only the host can stop. It has no time limit. The show has 35 real shuffles and card flourishes, from beginner to mind-blowing, in a new order every round. The name and level are shown on screen.
-- Robots have 27 personalities (`chatter.js`, words in `talk/`). They type like people, in Hinglish or English, remember who hit them, make small talk, ask questions and answer. They only react to what everyone can see. The host picks the language or switches the talking off. To add lines, edit the `.txt` files.
+- Robots have 43 personalities, 16 of them philosophers (`chatter.js`, words in `talk/`). They type like people, in Hinglish or English, remember who hit them, make small talk, ask questions and answer. They only react to what everyone can see. The host picks the language or switches the talking off. To add lines, edit the `.txt` files.
 - Anyone holding 25 cards or more may rage quit: they finish last, stay in the room and watch. Robots do it once in a while. Not in No Mercy, where 25 cards is out anyway.
 - "Watch robots play" on the first screen makes a room where only robots get cards. The host picks 2 to 4 robots and the rules. Up to 10 people can join with the code and watch every hand.
 - Apps older than version 2.0 can't join, because they don't know these rules.

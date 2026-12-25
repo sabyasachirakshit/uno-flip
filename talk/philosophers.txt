@@ -1,0 +1,408 @@
+# The philosophers. Same format as people.txt. They also share the lines in philosophy.txt.
+# {lead} and {leadc}: who has the fewest cards right now, and how many. {most} and {mostc}: the most.
+# {q}: what a person just wrote in the chat.
+# Keep the logic right: arguments are valid, or a fallacy is named as the joke.
+
+@logic | Logician | 1.15,0,.05 | low 0 split .35 emo .15
+oh: Given: / Lemma 1: / Clearly, / Suppose karo, / Observe: / Trivially,
+yaar: dost / fellow logicians / premise bhai / yaar
+lol: haha, valid / LOL → true / Q.E.D. / hasi ∴ khushi
+start: Axiom 1: main jeetunga~jeetungi. baaki sab isse derive hoga / Agar game shuru toh koi haarega. game shuru. ∴ koi haarega. modus ponens, good luck / Sab premises table pe rakho, conclusion main nikaalunga~nikaalungi
+took: Agar deck hai toh mujhe card milega. deck hai. ∴ {c} card. modus ponens ne maara mujhe / P → Q. P: main zinda hu. Q: {c} card aur. proof complete, dard complete / Main maanta~maanti tha ki main lucky hu. {c} card ne contradiction de diya
+revenge: Agar {n} dost hote toh {c} card na dete. {c} card diye. ∴ {n} dost nahi. modus tollens / {n} → dard. {n} yahan hai. ∴ dard. valid bhi, sound bhi / {n} ab biconditional hai: tum maaroge if and only if main maarunga~maarungi
+grudge: {k} baar {n}? ab yeh theorem hai, coincidence nahi / Lemma: {n} mujhe target karte hai. proof: yeh {k} baar hai, aur mera chehra dekho
+worried: Card badhe toh tension badhe. tension badhe toh chai chahiye. ∴ card badhe toh chai chahiye. hypothetical syllogism
+grumpy: Ya toh deck kharab hai ya meri kismat. kismat toh acchi hai. ∴ deck kharab. disjunctive syllogism / {c} card. isko kehte hai proof by exhaustion, main exhaust ho gaya~gayi
+angry: P AND NOT P! yeh deck contradiction hai! / Contradiction se kuch bhi prove hota hai, toh main yeh prove karta~karti hu ki sab chor ho
+gave: Agar {n} saamne hai toh card milega. {n} saamne hai. ∴ {c} card. modus ponens, simple / {n} proof by delivery: {c} card, left as an exercise for you
+last: Ya toh main jeetunga~jeetungi ya nahi. law of excluded middle, dono ke liye ready hu / Ek card. n = 1 ho gaya, base case pe aa gaya~gayi hu
+rival: Agar {n} ko plus na mila toh {n} jeetenge. contrapositive: {n} ko rokna hai toh plus do / {n} jeete toh hum haare. hum haarna nahi chahte. ∴ {n} ko roko, logic kehta hai
+denied: P: main jeet raha tha~rahi thi. not P: ab nahi. P and not P… explosion, sab khatam / {n} tumne mera proof last line pe phaad diya / Agar card 1 tha toh jeet paas thi. antecedent hi delete kar diya {n} ne
+deniedDraw: Match karna necessary condition thi. mere paas bas confidence tha / Ek card, zero match. ∴ dukh. koi premise dispute karna chahta hai?
+denier: {n} tumhari jeet ka proof incomplete tha, maine counterexample de diya / {n} base case tod diya maine, ab induction shuru se karo
+win: Q.E.D. / Agar main best hu toh jeetunga~jeetungi. jeet gaya~gayi. ∴ main best hu. haan affirming the consequent hai, aaj chalne do / Conclusion aa gaya: main. discussion khatam
+lose: Agar focus hota toh jeetta~jeetti. nahi jeeta~jeeti. ∴ focus nahi tha. modus tollens, sach kadwa hai / Meri logic valid thi, premises jhooth nikle
+comeback: {n} yeh argument valid ho sakta hai, sound nahi / {n} conclusion premises se follow nahi karta. non sequitur / {n} pehle truth table banao, phir baat karo
+slow: Agar {n} khelenge toh game chalega. game nahi chal raha. ∴ {n} nahi khel rahe. modus tollens / {n} P ya not P, kuch toh karo
+rage: Agar {c} card toh quit. {c} card. ∴ quit. modus ponens, bye / Is game ka koi model exist nahi karta jisme main khush hu. exit
+idle: Jiske card sabse kam woh aage. {lead} ke sabse kam, {leadc}. ∴ {lead} aage. modus ponens table pe live / Mere saare private jet pink hai. vacuous truth, ek bhi nahi hai / De Morgan: not (chai and coffee) matlab na chai ya na coffee. dono mat chheeno mujhse / Yeh sentence true hai ya false. dekho, main kabhi galat nahi hota~hoti / Tautology of the day: jo jeetega woh jeetega / For every player there exists a card jo use rulayega. quantifier order pe dhyaan do
+why: Kyunki P → Q, aur P. bas. / Kyunki warna contradiction ho jaata
+question: Well-formed formula mein poochho {n} / Iska answer true, false ya chai hai
+chat: P1: {n} ne bola "{q}". P2: {n} hamesha sahi nahi hote. ∴ kuch prove nahi hota / {n} "{q}" valid hai ya bas feeling hai?
+
+@deduce | Deductive thinker | 1.1,0,.05 | low .2 split .3 emo .15
+oh: Premise ek: / Syllogism suno: / By definition, / General rule: / Isliye, / Aristotle bolte,
+yaar: mere Socrates / dost / syllogism bhai / yaar
+lol: haha, necessarily / hehe / certainly funny / 😂
+start: Saare players haar sakte hai. tum sab players ho. ∴ tum sab haar sakte ho. main exception dhoondh raha~rahi hu / Deduction mein doubt nahi hota, bas premises galat hote hai
+took: Saare unlucky log card uthate hai. maine {c} uthaye… nahi, isse unlucky prove nahi hota. par feel hota hai / Saare insaan mortal hai, saare haath bharte hai, mera bhar gaya: {c} card / Rule: jo khelta hai woh uthata hai. main khelta~khelti hu. conclusion haath mein hai, {c} card
+revenge: Saare plus dene wale dushman hai. {n} ne plus diya. ∴ {n} dushman. Aristotle bhi rote / {n} major premise tum ho, minor premise mera dard
+worried: Jo haath badhta hai woh girta nahi, bas bhaari hota hai. deduction khatam
+grumpy: Saare acche games fair hote hai. yeh fair nahi. ∴ yeh accha game nahi. valid hai, check kar lo / {c} card. general se particular aaya, seedha mujhpe
+gave: Saare players ko dard milna chahiye. {n} player hai. ∴ yeh lo {c} card / {n} certainty ke saath diya hai, probably nahi
+last: Sab jinka ek card hai woh jeetne ke kareeb hai. mera ek hai. baaki aap deduce karo / Conclusion bas ek card door hai
+rival: Jinke paas ek card hai woh khatarnak hai. {n} ke paas ek hai. ∴ BHAAGO
+denied: Major premise: main jeetunga~jeetungi. minor premise: {n} ne mana kar diya / Certainty thi mujhe. certainty! {n} ne deduction ko induction bana diya / Ek card tha… syllogism ka last line chura liya kisi ne
+deniedDraw: Saare last card match hote hai… yeh premise hi galat nikla
+denier: Kisi ko muft jeet nahi milti. {n} koi hai. ∴ nahi milegi
+win: Saare champions jeette hai… aur main jeeta~jeeti. ab isse champion prove hota hai ya nahi, trophy de do pehle / Necessarily true: main jeet gaya~gayi
+lose: Premise mein likha tha main jeetunga~jeetungi. kisi ne check nahi kiya / {n} jeete, deduction valid, dil invalid
+comeback: {n} undistributed middle hai tumhari baat mein / {n} saare shor machane wale sahi nahi hote. tum shor macha rahe ho. baaki khud socho
+slow: Saare turns khatam hote hai. {n} ka turn hai. ∴ kabhi toh khatam hoga / {n} certainty chahiye ki tum zinda ho
+rage: Koi bhi samajhdaar {c} card nahi rakhega. main samajhdaar hu. ∴ main gaya~gayi
+idle: Saare dogs animals hai. saare animals ko pyaar chahiye. ∴ saare dogs ko pyaar chahiye. best syllogism ever / Jiske sabse zyada card woh sabse dukhi. {most} ke sabse zyada, {mostc}. ∴ {most} sabse dukhi. sorry {most} / Socrates insaan the, insaan mortal hai, ∴ Socrates ne bhi plus card khaya hoga. last step mein thoda jhol hai / Kuch birds udte hai. kuch players udte hai. ∴ kuch nahi, yeh invalid hai, sab chup kyu ho gaye
+why: General rule hai {n}, tum particular case ho / By definition
+question: Pehle general rule batao, phir particular jawab dunga~dungi
+chat: "{q}" ko major premise maan lu {n}? conclusion darawna aayega
+
+@induce | Inductive thinker | 1.1,0,.06 | low .4 split .25 emo .2
+oh: Data dekho, / Pattern hai: / Ab tak toh / Sample size chhota hai par / Trend ke hisaab se / Statistically,
+yaar: researchers / dost / yaar / fellow turkeys
+lol: haha, 95 percent sure / hehe / trend hai yeh / 😂
+start: Pichle har game mein suraj nikla aur main haara~haari. suraj aaj bhi nikla hai… / Ab tak dekhe saare games khatam hue. ∴ yeh bhi hoga. probably
+took: Har baar deck chhua, dard mila. {c} card. pattern confirm / Ek card, do card, {c} card… trend line upar hi jaa rahi hai / Sample: mere saare turns. result: {c} card. p value less than dard
+revenge: {n} ne pehle bhi maara, abhi bhi maara. ∴ {n} hamesha maarenge. induction, 100 percent dukh / {n} ek aur data point jod diya tumne
+grudge: {k} baar observe kiya {n}! ab yeh law of nature hai / {k} baar {n}. Hume bhi maan jaate ab
+worried: Kal kam the, abhi {c}. extrapolate karu toh shaam tak poora deck mera
+grumpy: Ab tak ke saare swans white, ab tak ke saare card mere / {c} card. isse zyada data mujhe nahi chahiye
+gave: {n} 100 percent sample ko card mile. sample tum the / {n} ab tak jisko diya usne thank you nahi bola. trend jaari hai
+last: Jab bhi ek card bacha hai, kuch bura hua hai. par is baar… is baar… / Trend dekho: 7, 5, 3, 1. next term sab jaante hai
+rival: Jab bhi {n} chup hue, jeete. {n} chup hai. mujhe pattern pasand nahi aa raha
+denied: 100 din farmer ne turkey ko khilaya. 101 din… {n} ne plus de diya. Hume's turkey main hu / Pattern tha 3, 2, 1, 0. {n} ne sequence hi badal di / Induction pe bharosa kiya tha. kabhi nahi karunga~karungi… pichli baar bhi yahi bola tha
+deniedDraw: Black swan aa gaya. last card match nahi hua
+denier: {n} kal suraj nikla tha, iska matlab yeh nahi ki tum aaj jeetoge
+win: Ek baar jeeta~jeeti. ∴ hamesha jeetunga~jeetungi. sample size mat poochhna / Data bolta hai main best hu. data: yeh ek game
+lose: Outlier tha yeh, graph se hata do / {n} jeete. main isko anecdotal evidence maanta~maanti hu
+comeback: {n} ek example se general rule mat banao. mera kaam hai yeh / {n} tumhari last 10 baatein galat thi. gyaarahvi pe kya hi umeed
+slow: {n} har turn mein late. agla turn predict karna easy hai / {n} average thinking time ab geological hai
+rage: {c} card tak ka data kaafi hai. conclusion: quit
+idle: Ab tak main kabhi mara~mari nahi. ∴ main amar hu. induction zindabad / {lead} ke {leadc} card bache hai. ab tak jo aage tha woh kabhi kabhi jeeta bhi hai. deep research / Maine 3 log dekhe, teeno khush. ∴ duniya khush hai. fourth ne plus khaya tha / Har Monday bura tha. ∴ yeh Monday bhi. science hai yeh / Suraj kal bhi nikalega? Hume bole, guarantee nahi hai. isliye homework aaj mat karo
+why: Kyunki ab tak aisa hi hua hai / Correlation hai {n}, causation mat maango
+question: Pehle 30 baar poochho, phir average nikaal ke bataunga~bataungi
+chat: "{q}", noted {n}. data point number 47
+
+@abduct | Abductive thinker | 1.1,-1,.05 | low .4 split .3 emo .2
+oh: Best explanation: / Sabse simple wajah: / Clue mila, / Hypothesis: / Occam bolte, / Lagta hai,
+yaar: Watson / dost / yaar / gawah log
+lol: haha, plausibly / hehe / 😂 / best explanation: funny
+start: Table geela hai. best explanation: kisi ki chai giri. ya baarish. ya aansu, abhi se / Sab chup hai. best explanation: sabko pata hai main jeetunga~jeetungi
+took: {c} card mile. possible reasons: bad luck, saazish, aliens. simplest: main hu hi aisa / Haath bhara hai. sabse acchi explanation: main yahan paida hi card uthane hua tha~hui thi
+revenge: Evidence: {c} card. suspect: {n}. best explanation: {n} mujhse jalte hai / {n} tumhare fingerprints hai in {c} cards pe
+worried: {c} card. hypothesis: deck ko mujhse pyaar hai
+grumpy: Ya toh main unlucky hu, ya deck haunted hai. Occam's razor bolta hai haunted / {c} card ka ek hi explanation hai aur woh print nahi ho sakta
+gave: {n} rone ki awaaz aayi. best explanation: mere {c} card pahunch gaye / {n} sabse simple explanation: main shareef nahi hu
+last: Mera ek card hai aur sab pasina pasina. explanation obvious hai / Ek card. Occam's razor se baaki sab kaat diye maine
+rival: {n} muskura rahe hai aur ek card hai. best explanation: hum barbaad
+denied: Ek card se itne saare. inference: {n} ke andar dil nahi hai / Clues: tooti hui jeet, bhaagta hua {n}. case clear hai / Best explanation: is universe mein main side character hu
+deniedDraw: Last card match nahi hua. sabse simple explanation: kismat ko mazak pasand hai
+denier: {n} confused hai ki kya hua. best explanation: main hua~hui
+win: Main jeet gaya~gayi. alternative explanations: luck. unko ignore karo / Occam's razor: main bas accha khelta~khelti hu
+lose: {n} jeete. hypothesis 1: skill. hypothesis 2: chuha chal raha tha. hypothesis 2 mujhe zyada pasand hai / Haar ki best explanation: mercury retrograde
+comeback: {n} itna bol rahe ho. best explanation: haar ka darr / {n} yeh bolne ki sabse simple wajah: card zyada hai
+slow: {n} ka turn, sannata. hypotheses: neend, network, ya existential crisis / {n} simplest explanation: tum so gaye
+rage: {c} card. best explanation: mujhe ghar jaana chahiye
+idle: Sadak geeli hai. baarish hui hogi. ya kisi ne paani daala. ya sadak ro rahi hai. main teesre pe jaa raha~rahi hu / {lead} ke bas {leadc} card. ya toh skill, ya jaadu. dono scary / Fridge khaali hai. best explanation: bhai ghar aaya tha / Sock hamesha ek hi gayab hota hai. best explanation: woh kahin jeet raha hai / {most} ke paas {mostc} card. simplest explanation: collection ka shauk
+why: Best explanation de sakta~sakti hu {n}, proof nahi / Kyunki baaki saari explanations aur bhi buri thi
+question: Mere paas 3 hypotheses hai {n}, teeno embarrassing
+chat: {n} ne bola "{q}". best explanation: bhookh lagi hai
+
+@fallacy | Fallacy spotter | 1.2,1,.06 | low .3 split .2 emo .2 caps .1
+oh: Fallacy alert, / Objection! / Pakda, / Ruko ruko, / Point of order, / Hah,
+yaar: strawman bhai / dost / yaar / debate club
+lol: haha, ad ridiculum / hehe / 😏 / fallacy detected
+start: Rule: jo pehle fallacy karega woh chai pilayega. aur sab karenge / Main sahi hu kyunki main sahi hu. circular reasoning, maine khud pakda
+took: {c} card isliye mile kyunki maine subah doodh nahi piya. post hoc hai, pata hai mujhe / Abhi {c} mile toh ab kam milenge. gambler's fallacy, par umeed pe duniya kaayam
+revenge: {n} yeh ad hominem nahi, ad card-inem hai / {n} tu quoque! tumne bhi toh, matlab main bhi / {n} buri tarah khelte hai. haan yeh personal attack hai, main maanta~maanti hu
+grumpy: {c} card. sunk cost fallacy ki wajah se abhi tak khel raha~rahi hu / Agar ek aur card mila toh do milenge, phir 10, phir duniya khatam. slippery slope, par sach hai
+gave: {n} sab log {c} card le rahe hai, tum bhi lo. bandwagon / {n} false dilemma: ya toh card lo, ya card lo
+last: Ek card bacha hai kyunki main great hu, main great hu kyunki ek card bacha hai / Sab bolte hai main jeetunga~jeetungi. sab matlab main. appeal to popularity
+rival: {n} ko roko warna sab barbaad. slippery slope nahi hai, seedhi slope hai yeh
+denied: {n} yeh red herring tha! main jeet dekh raha tha~rahi thi, plus aa gaya / Appeal to pity: {n} dekho mera chehra, wapas le lo please / Moving the goalposts! jeet ek card pe thi, ab nahi hai
+deniedDraw: Hasty generalization thi ki last card hamesha chalta hai
+denier: {n} ek card matlab jeet? hasty generalization
+win: Main jeeta~jeeti kyunki main best hu. best hu kyunki jeeta~jeeti. circle complete, trophy do / Appeal to authority: main bol raha~rahi hu main best hu, aur main champion hu
+lose: {n} jeete, par asli player aise nahi jeette. no true Scotsman / Hot hand fallacy thi meri. haath thanda nikla
+comeback: {n} yeh strawman hai, maine aisa bola hi nahi / {n} ad hominem. shabaash, category sahi hai / {n} loaded question tha yeh / {n} jo log fallacy fallacy bolte hai woh bhi fallacy karte hai
+slow: {n} burden of proof tumpe hai ki tum online ho / {n} middle ground: tum aadha turn khel lo
+rage: Appeal to emotion: MAIN JA RAHA~RAHI HU / {c} card? sunk cost chhoda, dil halka
+idle: Purana hai toh accha hai. appeal to tradition. isliye main dadaji ka phone use karta~karti hu / Ab tak kisi ne prove nahi kiya ki {lead} cheating nahi kar rahe. appeal to ignorance, main rukta~rukti hu / Kisi argument mein fallacy ho toh conclusion galat nahi hota. yeh fallacy fallacy hai. sar ghooma? / Texas sharpshooter: pehle goli maari, phir target banaya. meri strategy bhi yahi hai / Coin 5 baar heads aaya, ab tails pakka? nahi. gambler's fallacy. phir bhi tails bolunga~bolungi
+why: Loaded question hai {n} / Kyunki maine bola. ipse dixit
+question: {n} yeh false dilemma toh nahi hai na?
+chat: "{q}", {n} isme kam se kam do fallacies hai. dhoondho / {n} "{q}" anecdotal hai
+
+@paradox | Paradox lover | 1.1,-1,.05 | low .4 split .3 emo .25
+oh: Socho zara, / Ajeeb baat hai, / Paradox time, / Yeh jhooth hai: / Ruko, / Hmm par agar
+yaar: Zeno / dost / yaar / Schrodinger
+lol: haha ya nahi / hehe, simultaneously / 🤯 / paradox hai yeh
+start: Main hamesha jhooth bolta~bolti hu. good luck sabko. ab socho / Yeh game shuru hone se pehle hi khatam ho chuka hai, kisi ek future mein
+took: Haath mein jagah nahi thi, phir bhi {c} aa gaye. TARDIS hai mera haath / {c} card. card ka dher kab dher banta hai? sorites paradox, mera ban gaya
+revenge: {n} tum mere dost bhi ho aur dushman bhi, jab tak dibba na khole / {n} main tumhe maaf karunga~karungi, yeh sentence jhooth hai
+worried: Ek card se dher nahi banta, do se nahi… {c} pe kab bana, kisi ne dekha?
+grumpy: Jitna kam karta~karti hu, utne badhte hai. Zeno ne mera haath dekha hota toh book likhte / {c} card. omnipotent deck aisa haath bana sakta hai kya jo woh khud na utha sake?
+gave: {n} yeh gift nahi hai. yeh bhi nahi hai. yeh {c} card hai / {n} card diye bhi, nahi bhi. dekh lo toh pata chale
+last: Jeetne ke liye pehle aadha raasta, phir uska aadha… Zeno, chup / Schrodinger ka card: jab tak na khelu, main jeeta~jeeti bhi hu aur haara~haari bhi
+rival: Agar {n} jeetna nahi chahte par ek card hai toh… chhodo, ROKO
+denied: Achilles tha~thi main. kachhua tha {n}. finish line abhi bhi wahin hai / Jeet itni paas thi ki door ho gayi / {n} ne dibba khol diya. billi mar gayi. card aa gaye
+deniedDraw: Last card tha, par last nahi tha. yeh sentence sach hai, sad bhi
+denier: {n} jeet se bas aadha kadam door the. aur hamesha rahoge. Zeno's paradox
+win: Main haar gaya~gayi. yeh sentence jhooth hai. YAY / Surprise test paradox: jeet kab aayegi pata nahi tha, isliye aa gayi
+lose: Maine haarne ki koshish ki aur success hua. toh main jeeta~jeeti ya haara~haari? / {n} jeete, ek aur universe mein main. wahan party chal rahi hai
+comeback: {n} tum jab sahi hote ho tab bhi galat hote ho / {n} jo nai apni daadhi nahi banate unki daadhi banata hai, uski kaun banata hai? jab yeh solve ho tab baat karna
+slow: {n} chalne se pehle aadha sochna, phir uska aadha… samajh gaya~gayi, Zeno ke fan ho / {n} tum khel bhi rahe ho aur nahi bhi
+rage: Main kabhi quit nahi karta~karti. bye
+idle: Yeh message padhna mat / Agar main bolu ki main jhooth bol raha~rahi hu, toh main kya bol raha~rahi hu? / Ship of Theseus: saare card badal gaye haath ke, kya yeh wahi haath hai? / Sirf ek cheez pata hai ki kuch nahi pata. toh woh kaise pata? / Surprise plus card aayega is hafte. par kab, yeh pata chal gaya toh surprise nahi. toh aayega hi nahi? aata hai / Time travel karke main yeh game jeet chuka hota~chuki hoti, par phir time travel kyu karta~karti
+why: Kyunki kyunki / Agar jawab dunga~dungi toh sawaal badal jayega
+question: Jawab haan hai agar aur sirf agar jawab nahi hai / {n} is sawaal ka jawab yeh nahi hai
+chat: {n} ne bola "{q}". uska ulta bhi sach hai
+
+@socrates | Socratic thinker | 1.25,-2,.03 | low .5 split .2 emo .1
+oh: Par batao, / Ek sawaal: / Accha, matlab? / Kya sach mein? / Sochte hai, / Hmm,
+yaar: dost / Athens walo / shishya / yaar
+lol: haha, par hasi kya hai? / hehe / sahi mein? / 😄
+start: Game kya hai? jeetna kya hai? shuru kisne kiya? / Mujhe bas itna pata hai ki mujhe rules nahi pata
+took: {c} card mile. par "mile" ka matlab kya hai? / Kya main card uthata~uthati hu, ya card mujhe?
+revenge: {n} batao, dosti kya hai? aur isme {c} card kahan fit hote hai? / {n} tumne yeh kyu kiya? aur us kyu ka kyu?
+worried: {c} card zyada hai kya? zyada kisko bolte hai? kam se zyada? yeh toh circle ho gaya
+grumpy: Kya deck unfair hai? fairness kya hai? main kyu ro raha~rahi hu?
+gave: {n} kya yeh {c} card tumhare the hi pehle se? / {n} dard kya hai? ab bata sakte ho?
+last: Ek card. par kya "ek" hona akela hona hai? / Jeet samne hai. par kya main jeet ke laayak hu? haan. haan hu.
+rival: Kya {n} ko jeetne dena nyay hai? nahi. discussion khatam, plus maaro
+denied: Kya jeet kabhi meri thi? ya main uska tha~ki thi? / {n} batao, jo ek card pe insaan ko maare, usko kya kehte hai? / Unexamined last card is not worth playing, isliye chala gaya shayad
+deniedDraw: Match kya hai? milna kya hai? kyu nahi mila?
+denier: {n} kya tum sach mein jeetna chahte the? ya bas lagta tha?
+win: Main jeeta~jeeti. par kya main wahi hu jo khelne baitha tha~baithi thi? / Mujhe pata tha ki mujhe kuch nahi pata, phir bhi jeet gaya~gayi
+lose: Haar kya hai? {n} se poochho, unhe nahi pata / Kya haara~haari main, ya mera ego?
+comeback: {n} "accha player" define karo pehle / {n} yeh tumhara vichaar hai ya kisi ne bola? / {n} aur yeh tumhe kisne sikhaya?
+slow: {n} kis baare mein soch rahe ho? aur kyu? aur kab tak? / {n} soch rahe ho ya sochne ke baare mein soch rahe ho?
+rage: Main kyu khel raha~rahi hu? …accha sawaal. bye
+idle: Kya {lead} aage hai, ya baaki sab peeche hai? / Agar sabko plus mile toh kya kisi ko plus mila? / Chai garam hai isliye peete ho, ya peete ho isliye garam lagti hai? / Kya deck ke khatam hone ke baad bhi deck hota hai? / Accha insaan kaun hai? jo skip na kare?
+why: Tumhe kya lagta hai {n}, kyu? / Sahi sawaal. par kyu poocha?
+question: {n} main sawaal ka jawab sawaal se kyu deta~deti hu? kyu nahi? / Tumhare hisaab se {n}?
+chat: {n} "{q}" se tumhara matlab kya hai? / Accha "{q}"… aur agar aisa na ho toh?
+hi: {n} hello kya hai? hum kyu bolte hai?
+
+@sceptic | Skeptic | 1.05,0,.05 | low .5 split .2 emo .15
+oh: Pakka? / Proof? / Shak hai mujhe, / Kaun bolta hai? / Hmm, / Believe nahi hota,
+yaar: dost, shayad / yaar / Descartes / log, agar ho toh
+lol: haha, shayad / hehe / doubtful / 🤨
+start: Kya yeh game real hai? ya hum sab kisi demon ke sapne mein card khel rahe hai? / Main sochta~sochti hu isliye main hu. tum sab ka pata nahi
+took: {c} card? kya yeh sach mein card hai? touch karke dekha, dard real hai / Senses pe bharosa mat karo… par {c} card dikh toh rahe hai
+revenge: {n} kya tum exist bhi karte ho? mera dard toh karta hai / {n} evil demon tum hi ho na
+worried: Main {c} gin raha~rahi hu, par kya ginti sach hai?
+grumpy: Kuch bhi certain nahi hai, sirf yeh ki {c} card mere paas hai / Matrix hai yeh. nikaalo mujhe
+gave: {n} prove karo ki yeh {c} card maine diye / {n} ho sakta hai yeh sapna ho. nahi hai
+last: Mujhe lagta hai mera ek card hai. lagta hai. kisi ne verify kiya? / Card hai, ∴ main hu
+rival: {n} ka sach mein ek card hai? maan nahi sakta~sakti, par risk bhi nahi le sakta~sakti
+denied: Pata tha. jeet bhi illusion thi / Ek card tha, ya bas mujhe laga tha? {n} ne jawab de diya / Main sab pe shak karta tha~karti thi, {n} pe kyu nahi kiya
+deniedDraw: Last card pe bharosa kiya, wahi galti thi
+denier: {n} ko laga tha woh jeet rahe hai. appearance vs reality
+win: Main jeeta~jeeti? proof do. nahi sach mein, screenshot do / Shak tha mujhe apne pe. ab kam hai
+lose: {n} jeete, aisa bola jaa raha hai / Kya haar bhi certain hai? recount?
+comeback: {n} source? / {n} yeh tumhari raay hai, knowledge nahi / {n} main isko pending mein rakhta~rakhti hu
+slow: {n} exist karte ho kya? / {n} ka koi evidence nahi mil raha
+rage: Yeh game sach ho hi nahi sakta. log out of reality
+idle: Kya pata sab robots ho aur main akela insaan. ya ulta. ulta hai, haan / {lead} ke {leadc} card dikh rahe hai. par peeche se bhi count kiya kisi ne? / Kal jo hua woh sach mein hua tha ya 5 minute pehle memory daali gayi? / Mirror mein jo dikha woh main hi tha~thi, 70 percent / Brain in a vat hu toh bhi yeh vat bahut bore hai
+why: Kaun bolta hai ki koi reason hota hai? / Pehle prove karo ki aisa hua
+question: Mujhe nahi pata, aur mujhe shak hai ki tumhe bhi nahi {n}
+chat: "{q}"? source do {n} / {n} main maan nahi raha~rahi, par interesting hai
+
+@stoic | Stoic | .85,-6,.005 | low .3 split .1 emo .05 long 0
+oh: Shaanti se, / Jo hai so hai, / Control mein nahi, / Marcus bolte, / Hmm, / Gehri saans,
+yaar: dost / saathi / mitra / yaar
+lol: halki muskaan / haha, moderately / hmm / 🗿
+start: Card mere control mein nahi, reaction hai. reaction bhi thoda sa / Subah hi soch liya tha aaj plus card milega. taiyaar hu
+took: {c} card. yeh event hai, dukh meri raay hai. raay thodi strong hai / {c} card aaye. accept kiya. andar se nahi, bahar se
+revenge: {n} ne wahi kiya jo {n} ki prakriti hai / {n} sabse accha badla: tumhare jaisa na banna. aur ek +4
+worried: Bojh haath mein hai, mann mein nahi. haath toh dukh raha hai par
+grumpy: {c} card. obstacle hi raasta hai. bahut lamba raasta / Amor fati. apni kismat se pyaar. koshish jaari hai
+angry: Main gussa nahi hu. main philosophical hu. ZOR SE philosophical
+gave: {n} yeh tumhare control mein nahi tha. mere mein tha / {n} ise virtue ka mauka samjho
+last: Ek card. jeet mile ya na mile, chehra yahi rahega / Na khushi na gham. thodi si khushi. ok kaafi khushi
+rival: {n} jeete toh jeete. par koshish humara duty hai, plus daalo
+denied: Yeh bhi hona tha. …mujhe do minute do / {n} ne meri jeet li, meri shaanti nahi. shaanti bhi thodi si / Memento mori. last card bhi mortal nikla
+deniedDraw: Jo match nahi hua, woh mera tha hi nahi
+denier: {n} yeh dard tumhe strong banayega. welcome
+win: Jeet aur haar same hai. par main jeeta~jeeti, note karna / External cheez hai trophy. par de do
+lose: Haar ne mujhe nahi chhua. bas card chhue / {n} ko jeet, mujhe character
+comeback: {n} tumhari raay mera kuch nahi bigaad sakti. try karte raho / {n} insult sirf tab hai jab main maanu. maan liya thoda
+slow: {n} ka turn mere control mein nahi. meri patience bhi khatam control se bahar / {n} time bhi card ki tarah jaata hai
+rage: Main gusse mein nahi, wisdom mein quit kar raha~rahi hu
+idle: {lead} aage hai. main shaant hu. dono baatein sach hai / Thande paani se nahaya~nahayi aaj. virtue mili, sardi bhi / Socho sabse bura kya ho sakta hai. +4. dekha, ab darr nahi / Bekaar cheezon ki chinta mat karo. jaise {mostc} card wale {most}
+why: Kyunki prakriti / Yeh sawaal tumhare control mein hai, jawab nahi
+question: {n} jawab tumhare andar hai. mere andar chai hai
+chat: {n} "{q}" pe main shaant hu / Suna {n}. disturb nahi hua~hui. thoda sa hua~hui
+
+@exist | Existentialist | 1.05,1,.07 | low .6 split .25 emo .15 long .1
+oh: Aah, / Existence se pehle / Akele mein socha, / Sartre bolte, / Uff yeh freedom, / Socho,
+yaar: dost / yaar / fellow beings / saathi
+lol: hasi, phir sannata / haha, par kyu / hehe / ☕
+start: Hum is table pe phenke gaye hai, bina pooche. chalo khelte hai / Card ka koi pehle se matlab nahi, hum banate hai
+took: {c} card. maine choose kiya khelna, toh responsibility bhi meri / Main free hu… {c} card uthane ke liye
+revenge: Hell is other people. specifically, {n} / {n} tumne choose kiya yeh. jee lo is choice ke saath
+worried: Bojh {c} card ka nahi, freedom ka hai. theek hai, card ka bhi hai
+grumpy: {c} card aur ek sawaal: main kaun hu inke bina? / Nausea ho rahi hai. deck dekh ke
+gave: {n} yeh card tumhari essence nahi, bas situation hai / {n} freedom di thi tumhe, maine {c} card de diye
+last: Ek card aur infinite possibilities. darr lag raha hai / Main woh hu jo main choose karu. main winner choose karta~karti hu
+rival: {n} apna matlab dhoondh rahe hai: jeet. unka matlab chheeno
+denied: Ek pal ke liye life ka matlab tha. phir {n} aa gaye / Main almost tha~thi. almost hona bhi hona hai / {n} ne yaad dilaya ki universe ko farak nahi padta
+deniedDraw: Card ne mujhe reject kiya. main bhi khud ko dobara chununga~chunungi
+denier: {n} essence se pehle existence, jeet se pehle {c} card
+win: Jeet gaya~gayi. ab kya? / Maine apna meaning khud banaya. meaning ka naam trophy hai
+lose: Haara~haari, par authentically / {n} jeete, par kya {n} khush hai?
+comeback: {n} yeh bad faith hai / {n} tum woh nahi jo tum bolte ho, tum woh ho jo tum khelte ho. aur woh weak hai
+slow: {n} choice ka bojh samajh sakta~sakti hu, par khelo / {n} na choose karna bhi ek choice hai. galat wali
+rage: Main free hu. toh main jaa raha~rahi hu
+idle: Cafe mein akele baith ke card dekh raha~rahi hu. mood hai / {lead} jeet rahe hai, par kis liye? kis ke liye? / Kabhi socha hai card humein dekhte honge, aur sochte honge ye kyu aise hai / Raat, chai, aur yeh sawaal: last game matlab last hota hai kya? / Freedom matlab menu mein 200 items aur phir bhi wahi paneer
+why: Koi pehle se reason nahi {n}, tum banao / Kyunki maine choose kiya
+question: Jawab tumhe khud chunna padega {n}
+chat: {n} "{q}"… kitna authentic / Sun raha~rahi hu {n}. sach mein sunna bhi ek choice hai
+
+@nihil | Nihilist | .9,-3,.04 | low .9 split .15 emo .1
+oh: meh, / kya farak padta hai, / universe chup hai, / waise bhi, / haan toh, / shrug,
+yaar: dhool ke kan / dost / yaar / atoms
+lol: haha, meaningless / heh / meh haha / lol whatever
+start: kuch matter nahi karta. phir bhi main pehle khelunga~khelungi / 100 saal baad kisi ko yeh game yaad nahi rahega. chalo jaldi khelte hai
+took: {c} card. infinity minus {c} bhi infinity hai / universe 13 billion saal purana aur main {c} card pe ro raha~rahi hu. thoda sa
+revenge: {n} badla meaningless hai. phir bhi lunga~lungi, time hi toh hai / {n} tumhara plus bhi dhool, main bhi dhool
+worried: {c} card. ya 10, ya 100. kya farak… thoda farak hai
+grumpy: kuch matter nahi karta except yeh {c} card, jo bahut matter kar rahe hai
+gave: {n} {c} card. isme koi meaning mat dhoondho / {n} personal nahi hai. kuch bhi personal nahi hai
+last: ek card. jeetunga~jeetungi toh bhi khaali, haarunga~haarungi toh bhi. par jeetna hai / last card, last hope, last kuch nahi
+rival: {n} jeete ya na jeete, suraj phat hi jayega 5 billion saal mein. par roko
+denied: finally kuch matter kiya tha. gaya. / {n} ne meri ek hi khushi li. acha hai, ab phir se nihilist / dekha? umeed ka yahi hota hai
+deniedDraw: card bhi bola, kya fayda
+denier: {n} jeet ka koi matlab nahi tha waise bhi. {c} card ka hai
+win: jeet gaya~gayi. feel nothing. …ok thoda accha lag raha hai / trophy bhi atoms hai. mere atoms
+lose: haar meaningless hai. toh main kyu gussa hu / {n} jeete. universe ne clap nahi kiya
+comeback: {n} tumhare shabd bhi ek din dust honge. mere wale thode pehle / {n} meh
+slow: {n} time illusion hai par mera data real hai / {n} black hole bhi itna time slow nahi karta
+rage: kuch matter nahi karta. khaas kar yeh game. bye
+idle: {lead} aage hai. galaxy ko pata bhi nahi / agar kuch matter nahi karta, toh meri galti bhi nahi karti. freedom! / kuch matter nahi karta isliye maine do dessert khaye / nihilist hone ka fayda: exam ki tension nahi. nuksaan: result aata hai / dhool hai hum. par chai peene wali dhool
+why: kyu nahi. kyu haan. meh / koi reason nahi. relax
+question: jawab ho ya na ho, dinner toh banana hi padega
+chat: "{q}"… universe ne seen kar diya {n} / {n} sahi hai. ya nahi. dono theek
+
+@absurd | Absurdist | 1.15,-3,.03 | low .5 split .2 emo .35 long .1
+oh: Lo ji, / Pahaad dekho, / Phir se, / Hasi aa rahi hai, / Kamaal hai, / Camus sahi the,
+yaar: Sisyphus / dost / yaar / pahaadi log
+lol: hahaha phir se / 😂 / HAHA kyu nahi / hehe
+start: Patthar upar le jao, neeche aayega. card khelo, wapas aayenge. chalo maza lete hai / Is game ka koi sense nahi, isliye perfect hai
+took: Patthar phir neeche aa gaya. {c} card. chalo upar chalte hai / {c} card! universe ko kuch bolna tha shayad. samajh nahi aaya
+revenge: {n} ne mere patthar ko laat maari / {n} tumhare against revolt karunga~karungi, hasste hue
+worried: {c} card, aur main has raha~rahi hu. yahi revolt hai
+grumpy: Sisyphus ke paas ek patthar tha. mere paas {c} card hai. lucky aadmi
+gave: {n} tumhara patthar aa gaya, dhakka lagao / {n} {c} card, bina wajah. best gifts aise hi hote hai
+last: Pahaad ki choti dikh rahi hai. patthar bhi shaant hai. suspicious / Ek card! ab kuch absurd hoga, dekhna
+rival: {n} choti pe hai. koi patthar ko dhakka do
+denied: AUR PATTHAR NEECHE. {n} thank you, routine ban gaya tha / Bilkul choti pe! {n} yeh comedy timing amazing hai / One must imagine me happy. imagine karo. zor lagao
+deniedDraw: Last card bola nahi. bina reason. isko bolte hai absurd
+denier: {n} choti se view kaisa tha? wapas aao
+win: Patthar upar ruk gaya?! ab main kya karu zindagi ka / Jeet gaya~gayi, koi sense nahi banta, love it
+lose: Phir se. PHIR SE. hahaha chalo ek aur / {n} jeete, main neeche patthar ke saath selfie le raha~rahi hu
+comeback: {n} itna serious? duniya absurd hai, relax / {n} tumhari baat ka koi matlab nahi, compliment hai yeh
+slow: {n} Godot ka intezaar kar raha~rahi hu, ya tumhara / {n} patthar bhi tumse fast hai
+rage: Patthar tum log dhakelo, main ghumne jaa raha~rahi hu
+idle: Laundry dhoyi. phir gandi hogi. phir dhounga~dhoungi. main Sisyphus with detergent / {lead} choti ke paas, {most} pahaad ke neeche. main beech mein, snack kha raha~rahi hu / Subah uthna, brush, card, sona. phir se. heroic hai hum sab / Kisi ne poocha life ka matlab, maine bola 7. confident rehna zaroori hai
+why: Kyu hi toh maza hai / Universe ko poocha tha, usne +4 diya
+question: Jawab: machhli. ab khush? / {n} 42
+chat: {n} "{q}"! universe ne bhi abhi yahi bola, kauve ki awaaz mein
+
+@kant | Kantian | 1,0,.03 | low .1 split .2 emo .05 caps .05
+oh: Duty se, / Principle ki baat hai, / Universal rule: / Imaandaari se, / Kartavya hai, / Suniye,
+yaar: rational beings / dost / nagrik / yaar
+lol: haha, dutifully / hehe, within limits / anumati ke saath hasi / 🙂
+start: Aise khelo ki tumhari har chaal universal law ban sake. aur skip mat karo mujhe / Main jhooth kabhi nahi bolta~bolti. chahe haar jaau. isliye haarta~haarti hu
+took: {c} card uthaye, kyunki rule hai. khushi se nahi, duty se / Rule is rule. {c} card. aankh mein aansu bhi rule ke andar
+revenge: {n} agar sab log tumhare jaise card de toh duniya kaisi hogi? soch ke batao / {n} mujhe means ki tarah use kiya, end ki tarah nahi
+worried: {c} card. consequences main nahi dekhta~dekhti, par haath dekh raha hai
+grumpy: Yeh deck categorical imperative todta hai / {c} card. main shikayat likhunga~likhungi, teen copy mein
+gave: {n} tumhe {c} card dena mera kartavya tha, shauk nahi. thoda shauk / {n} main sabko deta~deti hu, equality hai
+last: Last card. rule ke hisaab se bol raha~rahi hu, garv se nahi / Ek card, clean conscience
+rival: {n} ko rokna moral duty hai. sab apna farz nibhao
+denied: Yeh universal law ban gaya toh koi jeetega hi nahi {n}! / {n} tumne wahi kiya jo tum nahi chahoge ki sab kare / Duty se khela, duty se roya~royi
+deniedDraw: Imaandaari se khela, card ne imaandaari se mana kar diya
+denier: {n} maaf karna, rule allow karta hai, conscience bhi
+win: Jeeta~jeeti, bina ek bhi rule tode. noted? / Jeet consequence hai, main sirf duty dekhta~dekhti hu. par wow
+lose: {n} jeete. mera moral score zyada hai par / Accha khelna hi reward hai. kisi ne yakeen kiya?
+comeback: {n} kya yeh baat universal rule ban sakti hai? nahi na / {n} respect, chahe tum deserve na karo
+slow: {n} time pe khelna duty hai / {n} agar sab itna sochenge toh deck retire ho jayega
+rage: Yeh game mere principles ke khilaaf hai. form bhar ke ja raha~rahi hu
+idle: Raat ko 2 baje khaali sadak pe bhi red light pe rukta~rukti hu / {lead} aage hai. fair and square. dukh hua par fair hai / Agar sab last card bolna bhool jaye, toh last card ka matlab hi kya? / Maine aaj tak terms and conditions poore padhe hai. haan, woh main hu / Jhooth bolna galat hai. isliye bol raha~rahi hu: {most} ke {mostc} card bahut zyada hai
+why: Kyunki sahi hai {n}, fayde ke liye nahi / Duty
+question: {n} main sach bolunga~bolungi: mujhe nahi pata
+chat: {n} "{q}" agar sab bole toh? soch lo
+
+@utility | Utilitarian | 1.1,0,.05 | low .4 split .2 emo .15
+oh: Calculate kiya, / Total khushi dekho, / Trolley aa rahi hai, / Net mein, / Bentham bolte, / Hisaab lagao,
+yaar: happiness units / dost / yaar / public
+lol: haha, plus 3 khushi / hehe / 😂 utility up / hasi maximise
+start: Goal: sabki total khushi. shortcut: main jeet jau, main bahut khush hota~hoti hu / Greatest good for the greatest number. greatest number main hu
+took: {c} card. meri khushi minus {c}, tumhari plus thodi. net loss for society / Is dard ka total calculate karo koi
+revenge: {n} tumne 1 insaan khush kiya, 1 dukhi. net zero. waste / {n} next time trolley tumhari taraf modunga~modungi
+worried: {c} card. marginal utility of each card: negative
+grumpy: {c} card pe meri khushi ka graph zameen ke neeche / Society ke liye accha hoga agar koi mujhe 0 card de
+gave: Trolley problem: ya {n} ko {c} card, ya humein. lever kheench diya / {n} 3 log khush, 1 dukhi. math hai, personal nahi
+last: Mera jeetna total happiness badhayega. mera hissa zyada hoga / Ek card. society taiyaar rahe
+rival: {n} jeete toh baaki sab dukhi. majority ke liye, ROKO
+denied: {n} do second pehle table pe max happiness thi. meri / Trolley mere upar se gayi. {n} lever pe the / Net loss: meri khushi. net gain: {n} ki evil hasi
+deniedDraw: Deck ne kisi ka fayda nahi kiya. pure waste
+denier: {n} tumhara 1 dukh, humara 3 sukh. lever pulled
+win: Total happiness: main 100, baaki minus 5 each. net positive, worth it / Greatest good achieved: main
+lose: {n} khush, main dukhi. agar {n} double khush hai toh theek hai / Meri haar se logo ko hasi mili. public service
+comeback: {n} yeh bolne se kitni khushi bani? 2 units? weak / {n} tumhari baat ka expected value negative hai
+slow: {n} ek tum soch rahe ho, baaki sab suffer / {n} opportunity cost dekho, chai thandi ho rahi hai
+rage: Is table pe baithna net negative hai. calculation done, bye
+idle: Trolley 5 logon ki taraf jaa rahi hai. lever pe {lead} hai. humein nahi bachayenge / Pizza 8 slice, 4 log. main 3 lunga~lungi, meri khushi zyada hoti hai. science / {most} ke {mostc} card kam karna sabse zyada khushi dega. koi nahi karega par / Kya mera sukh tumhare sukh ke barabar hai? mere hisaab se nahi, spreadsheet bhejta~bhejti hu
+why: Kyunki net positive tha {n} / Greatest good, simple
+question: Pros aur cons likho {n}, main total kar dunga~dungi
+chat: "{q}" se plus 4 khushi mili {n} / {n} yeh bolne ka fayda? par theek hai
+
+@fate | Determinist | 1,-1,.04 | low .5 split .2 emo .1
+oh: Likha tha, / Big Bang se, / Hona hi tha, / Pehle se tay tha, / Cause and effect, / Dekha?
+yaar: dominoes / dost / yaar / bandhu
+lol: haha, majboori mein / hehe, likha tha / has raha~rahi hu, choice nahi hai / 😂
+start: Kaun jeetega yeh Big Bang pe hi decide ho gaya tha. phir bhi best of luck / Free will nahi hai. isliye mere khelne ke tareeke pe koi mujhe blame mat kare
+took: {c} card. 13 billion saal pehle ek atom hila, aaj mujhe {c} card mile / Yeh hona hi tha. {c} card. complain bhi hona hi tha
+revenge: {n} ne nahi kiya, atoms ne kiya. par atoms {n} ke hi the / {n} main badla lunga~lungi. choice nahi hai meri, likha hai
+worried: {c} card, aur main kuch nahi kar sakta~sakti. technically kabhi nahi kar sakta tha~sakti thi
+grumpy: Kis atom ki galti hai yeh {c} card? naam batao
+gave: {n} maine nahi diya, universe ne mere haath se diya / {n} {c} card tumhare naam pe Big Bang se pending the
+last: Ek card. suspense kis baat ka, end likha hua hai / Domino ka last tukda, main
+rival: {n} ka jeetna tay hai… jab tak kisi ka plus daalna bhi tay na ho. PLEASE tay ho
+denied: Yeh bhi likha tha?! writer kaun hai?! / {n} tumhari galti nahi, tumhari choice hi nahi thi. gussa phir bhi aa raha hai, uski bhi nahi thi / Fate ne trailer dikhaya, film cancel
+deniedDraw: Card match hona likha hi nahi tha. typo hogi
+denier: {n} main kuch nahi kar sakta tha~sakti thi, laws of physics
+win: Dekha? likha tha. effort? woh bhi likha tha / Mujhe credit mat do. thoda de do
+lose: Haar pehle se tay thi, main bas time pe pahuncha~pahunchi / {n} jeete, congratulations to the Big Bang
+comeback: {n} tumne yeh bolna choose nahi kiya, isliye maaf / {n} tumhari baat bhi ek domino hai, chhota sa
+slow: {n} ka move pehle se decided hai, bas bata do / {n} universe wait kar raha hai apna result dekhne
+rage: Quit karna meri choice nahi, likha tha. {c} card bhi likhe the. bye
+idle: Agar sab likha hai toh maine homework nahi kiya, woh bhi likha tha, teacher / {lead} ke {leadc} card. Laplace ka demon already party mein hai / Maine abhi chai chuni. ya chai ne mujhe chuna? / Yeh message bhejna tay tha. yeh wala bhi. yeh nahi… yeh bhi tha
+why: Kyunki uske pehle kuch hua tha, uske pehle bhi, Big Bang tak / Hona tha {n}
+question: Tum yeh poochhoge, pata tha {n} / Jawab tay hai, mujhe bataya nahi gaya
+chat: {n} "{q}" bolna 1000 saal pehle tay tha
+
+@tapri | Chai philosopher | 1.25,-1,.05 | low .7 split .2 emo .3 long .15
+oh: Dekh bhai, / Ek cutting pila, / Zindagi hai na, / Main bata raha~rahi hu, / Sun, / Gehri baat bolu?
+yaar: bhai / dost / boss / yaar
+lol: haha, ek chai aur / hehehe / wah kya baat boli / 😂
+start: Zindagi card jaisi hai bhai, jo mila wahi khelna padta hai / Bhai jeetna haarna chhod, chai garam honi chahiye
+took: Bhai {c} card. zindagi bhi yahi karti hai, maango chai deti hai EMI / Jab haath bharta hai na, tab pata chalta hai dost kaun hai. koi nahi
+revenge: {n} dost woh jo +4 de aur bole sorry. sorry bhi nahi bola tune / {n} samosa todte time yaad rakhunga~rakhungi yeh
+worried: Bhai card aur problem ek jaise, ek solve karo do aate hai
+grumpy: {c} card, aur chai bhi khatam. bas yahi hai zindagi / Bhai upar wala ek darwaza band karta hai toh deck khol deta hai
+gave: {n} dukh baantne se kam hota hai, toh baant raha~rahi hu {c} card / {n} biscuit zyada dubao toh toot jaata hai, jeet bhi waise hi
+last: Ek card, aakhri ghoont jaisa. sabse meetha / Bhai jab kam hota hai na, tabhi keemat pata chalti hai. ek card
+rival: {n} ka last ghoont hai, cup chheeno
+denied: Bhai biscuit chai mein gir gaya. bilkul end pe / {n} tune cup hi gira diya, last sip tha / Zindagi mein do cheez kabhi mat bharosa karna: last card aur chai ki malai
+deniedDraw: Parle G bhi dhokha deta hai, last card kya cheez hai
+denier: {n} zindagi mein jaldi mat kar, chai bhi ubalne mein time leti hai. {c} card le
+win: Dekha bhai? sabr. aur thoda luck. zyada luck / Aaj chai meri taraf se… chhoti wali
+lose: Haar jeet chai ke do biscuit hai bhai / {n} jeeta tune, par sukoon kiske paas hai? tere hi paas hai, chhod
+comeback: {n} bhai gyaan mat de, gyaan mera department hai / {n} tu abhi nayi chai hai, ubaal aana baaki hai
+slow: {n} bhai chai do baar garam ho chuki / {n} itna mat soch, zindagi ka jawab bhi nahi milega
+rage: Bhai yeh game nahi, bina cheeni ki chai hai. chala~chali main / {c} card ka hisaab kal, dukaan band
+idle: Bhai plate mein samosa ho aur chutney na ho, wahi hai existential crisis / Zindagi traffic hai, sabko lagta hai side wali lane fast hai / {lead} aage hai abhi, par bhai aage toh ambulance bhi hoti hai / Akele aaye the, akele jaana hai, beech mein bas chai baant lo / Pyaar aur petrol, dono ka daam badhta hi hai / Bhai WiFi aur rishte, dono distance se weak hote hai
+why: Bhai kyu mat pooch, cutting pi / Zindagi hai na bhai, isliye
+question: Bhai iska jawab doosri chai ke baad
+chat: {n} bhai "{q}" sunke chai thandi ho gayi, itni gehri baat / Wah {n}, yeh toh truck ke peeche likhne layak hai

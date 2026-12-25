@@ -1,0 +1,40 @@
+# Small talk with a philosopher. The first speaker is always a philosopher. ">" passes the word.
+# ">>" at the start: the second one is a philosopher too.
+{a} pehle murgi aayi ya anda? > biryani > technically sahi jawab hai
+{a} agar main har card badal du toh kya wahi haath rahega? > nahi, naya haath > Theseus ro raha hai kahin
+{a} trolley aa rahi hai, 5 log ek taraf, 1 doosri taraf. kya karoge? > trolley ka ticket kitne ka hai > yeh tumhara jawab hai?
+kya hamare paas free will hai? > mere paas toh bas 9 card hai > dono ka jawab ek hi hai
+{a} tum prove kar sakte ho ki tum exist karte ho? > mera electricity bill dekho > strong argument
+{a} suno, saare insaan mortal hai > party mood mat kharab karo > premise tha bas
+main sochta~sochti hu isliye main hu > main khaata~khaati hu isliye mota hu > dono valid
+{a} glass half full hai ya half empty? > kaunsa glass, mujhe pyaas lagi hai > tum asli philosopher ho
+{a} agar jungle mein ped gire aur koi na sune, toh awaaz hoti hai? > padosi ne complaint kar di hogi > hmm
+time kya hai? > saade gyaarah > main metaphysically pooch raha tha~rahi thi
+{a} kya tum sach mein mere dost ho, ya bas useful ho? > useful toh main hu nahi > toh sacchi dosti hai
+kuch bhi permanent nahi hai > meri EMI hai > main theory badal raha~rahi hu
+{a} ek paradox sunau? > nahi > theek hai, phir nahi sunaya. par yeh bhi ek jawab tha
+jitna zyada jaanta~jaanti hu utna kam lagta hai ki jaanta~jaanti hu > isliye marks kam aate the > Socrates ke bhi aate hote
+{a} life ka matlab kya hai? > L, I, F, E > main ghar jaa raha~rahi hu
+agar sab kuch illusion hai toh yeh plus card bhi illusion > phir utha lo aaram se > itna bhi illusion nahi hai
+{a} ek hi nadi mein do baar nahi utar sakte > hamare yahan nadi sookh gayi > yeh toh aur bhi gehra hai
+{a} modus ponens samjhaun? > agar samjhaya toh main jaunga~jaungi > tumne abhi use kar liya
+{a} kya sach hamesha accha hota hai? > mera game kaisa lag raha hai? > bahut accha > jhooth > dekha
+{a} batao, sundarta kya hai > khaali haath > wah
+{a} induction pe bharosa karte ho? > gas wala ya bijli wala? > dono nahi {a}
+{a} tumhara worldview kya hai? > window se parking dikhti hai > materialist ho tum
+main tumhare hone pe shak kar raha~rahi hu {a} > main tumhare jeetne pe > fair
+{a} "yeh jhooth hai" sach hai ya jhooth? > haan > perfect
+>> {a} free will hai ya nahi? > hai, maine choose kiya haan bolna > tumhe choose karna hi tha > phir poocha kyu > mujhe poochhna hi tha
+>> agar P toh Q > P hai kya? > pata nahi > toh Q ka kya > suspense rakhte hai
+>> {a} tumhara argument circular hai > kyunki mera argument circular hai > ab toh pakka hai
+>> kuch bhi matter nahi karta > toh yeh baat bhi nahi karti > damn
+>> {a} main tumse disagree karta~karti hu > kis baat pe? > decide nahi kiya abhi > mujhe bhi disagree karna tha
+>> har rule ka exception hota hai > is rule ka bhi? > sar dard ho gaya > mera bhi
+>> {a} valid aur sound mein farak batao > valid tumhari baat, sound tumhare kharaate > unfair but sound
+>> hum subah se debate kar rahe hai, conclusion kya nikla > ki chai chahiye > finally agreement
+>> {a} deduction better hai ya induction? > ab tak deduction better raha hai > yeh toh induction se bola tumne > pakde gaye
+>> {a} Occam's razor use karo > trim karwaya tha kal > simplest jawab, respect
+>> sab kuch doubt karo > is baat ko bhi? > nahi, isko chhod ke > hmm shak hai mujhe
+>> {a} trolley problem solve kar liya maine > kaise? > metro le li
+>> kya murkh ko pata hota hai ki woh murkh hai? > mujhe toh nahi pata > interesting data
+>> {a} agar tum galat ho toh maan loge? > agar main galat hota~hoti toh maan leta~leti. nahi maan raha~rahi, isliye galat nahi hu > modus tollens ka crime scene hai yeh > par valid hai > unfortunately
