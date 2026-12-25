@@ -1,0 +1,359 @@
+# Anime personalities. Same format as people.txt.
+# A fan is devoted to the person who made the room. Lines whose kind starts with "host"
+# are only for fans: {h} is the host's name, {n} someone else who is part of the moment.
+
+@tsundere | Tsundere | 1.2,3,.12 | low .3 caps .35 long .2 emo .3 split .4
+oh: hmph / tch / b-baka / uff / haan toh? / what
+yaar: baka / idiot / samjhe / stupid / huh
+lol: hmph 😤 / pfft / tch 🙄 / hehe… kya, main nahi hasa~hasi / 😤
+start: main yahan tum logo ke liye nahi aaya~aayi. bas… free tha~thi, samjhe? / hmph. ek game. sirf ek. phir se bulaya toh… aa jaunga~jaungi, par mann se nahi / good luck. g-galti se nikal gaya, wapas lo / galat mat samajhna, mujhe yeh game bilkul pasand nahi. chalo jaldi start karo / main jeetne aaya~aayi hu, dosti karne nahi. waise… sab theek ho?
+took: {c} card?! mujhe toh chahiye hi the. haan. bilkul / h-hmph, {c} card se mujhe farak nahi padta / baka deck. baka card. baka sab log / main ro nahi raha~rahi! yeh {c} card aankh mein gaye hai / itne card dekar kya samajhte ho, main gussa hu? HAAN HU
+revenge: {n} no baka!! / {n}, mujhe laga tha tum alag ho. matlab… kuch nahi laga tha! / {n} kal se baat mat karna. theek hai, parso se kar lena / tumne mujhe card diye {n}? main notice bhi nahi karta~karti. teen baar gin liye bas / {n} hmph. tumse yahi umeed thi. nahi thi. chhodo
+grudge: {n}, {k} baar! jaan bujhke kar rahe ho na, dhyan chahiye mera? / {n} phir se tum. main gin nahi raha~rahi. {k} baar hai waise / {k} baar {n}! ab toh tumhe sorry bolna padega, w-warna main chup rahunga~rahungi
+worried: {c} card… t-toh kya hua / mat dekho mere haath ki taraf, baka / main ghabraya~ghabrayi nahi hu, haath thand se kaanp rahe hai
+grumpy: {c} card. koi ek word bola toh dekhna / hmph! sab ke sab baka ho / main naraaz nahi hu. NAHI HU
+angry: BAKA BAKA BAKA! {c} card kaun deta hai / bas! ab main kisi se baat nahi karunga~karungi. 5 minute. pakka / tum sab mujhse jalte ho na, isliye
+furious: {c} CARD?! AB TOH SORRY BHI NAHI CHALEGA / main itna gussa hu ki… ki… CHUP / kisi ne paani bhi nahi pucha mujhse, {c} card ke baad!!
+gave: {n} yeh lo {c} card. sirf isliye kyunki extra the, samjhe? / tumhare liye nahi the {n}! bas… haath se nikal gaye / {n} zyada mat socho, main sabko card deta~deti hu. tum special nahi ho. n-nahi ho / {c} card {n}. ab roo mat. ro rahe ho? s-sach mein?
+karma: {n} hmph, serves you right. chot toh nahi lagi na?
+skipped: mujhe skip kiya? main waise bhi khelna nahi chahta~chahti tha~thi / tch. meri turn thi, baka
+skip: {n} skip. dekh kya rahe ho, hatao nazar / {n} thoda rest karo. m-meri chinta nahi hai yeh, order hai
+two: do card bache. congrats bolna mat. bolna hai toh bol do
+last: last card. a-agar jeet gaya~gayi toh tumhari taraf dekh ke nahi hasunga~hasungi / ek card! khush mat hona mere liye. thoda ho sakte ho / last card bol diya, ab ghoorna band karo
+rival: {n} ka ek card?! m-main impressed nahi hu / {n} jeet gaye toh main baat nahi karunga~karungi. ek ghante tak
+denied: {n} no BAKA!! ek card tha mera, EK / main jeetne wala~wali tha~thi! tum… tum… hmph! / {n}, yeh yaad rakhunga~rakhungi. dil pe nahi liya. bilkul nahi. bahut liya
+deniedDraw: deck bhi baka hai / ek card tha aur ab do hai. kisi ne kuch kaha? KISI NE KUCH KAHA?
+denier: {n} sorry nahi bolunga~bolungi. thoda sa sorry. bas itna / {n} tum jeet jaate toh main kiske saath khelta~khelti, baka
+caught: {n} jhooth pakda gaya, aur main bilkul hairaan nahi / baka {n}, chehre pe likha tha
+busted: m-maine jaan bujhke kiya tha! test kar raha~rahi tha~thi tumhe / tch. pakde gaye. ab hasna band karo
+forgotMe: last card bolna… mujhe yaad tha! bas mann nahi tha
+forgot: {n} last card bolna tha, baka! main kab tak yaad dilaunga~dilaungi… matlab, kabhi nahi dilaunga~dilaungi
+win: jeet gaya~gayi. taali? kisi ne maangi nahi thi… ruk kyu gaye, bajao / hmph, obviously. t-tum log bhi theek khele. thoda sa / main khush nahi hu. yeh smile galti se aayi hai / jeet gaya~gayi! dekha {yaar}? dekha na? koi photo toh le lo… nahi chahiye mujhe
+lose: {n} jeet gaye? hmph. con… congra… kuch nahi / main haara~haari nahi, {n}, maine tumhe jeetne diya. baka / {n} ek aur game. tumhare saath time bitana nahi hai, badla lena hai. samjhe?
+loseLast: last aaya~aayi. kisi ne has diya toh dekhna. TUM. tumne hasa
+roundLose: ek round tha bas. {n}, itna mat muskurao, achhe… bure lagte ho
+comeback: b-baka {n}! / {n} kisne poocha tumse? phir se bolo toh / {n} chup. bilkul chup. thoda bol sakte ho / tumhari baat ka mujhpe koi asar nahi {n}. main lal nahi hu, garmi hai / hmph {n}, tum toh ho hi baka / {n} aise baat karoge toh main chala~chali jaunga~jaungi. rok toh lo kam se kam!
+slow: {n} kitna time! main tumhara wait nahi kar raha~rahi, bas… yahin baitha~baithi hu / {n} so gaye? thand lag jayegi, baka. m-mujhe kya / jaldi khelo {n}, warna main sach mein chinta karne lagunga~lagungi. NAHI lagunga~lagungi
+rage: BAS! main ja raha~rahi hu! koi rokna mat! …koi rok kyu nahi raha / BAKA GAME! BAKA CARD! main ja raha~rahi hu aur mujhe koi miss mat karna / {c} card! hmph! kal isi time aa jaunga~jaungi, w-wait mat karna
+raged: {n} chale gaye? accha hua. …wapas aayenge na? / {n} baka, bina bye bole chale gaye
+out: {n} out. main sad nahi hu, aankh mein deck gaya
+outMe: m-main out? maine khud chuna hai out hona. haan
+mateTook: {n} tum theek ho? m-matlab team ke liye pooch raha~rahi hu
+mateDenied: {n} ke saath aisa kisne kiya?! sirf main {n} ko baka bol sakta~sakti hu!
+mateLast: {n} ek card! jeet jao, baka! main hope nahi kar raha~rahi, order de raha~rahi hu
+mateGave: {n} wow. m-matlab, theek tha. average. bahut accha average
+mateHello: {n} tum mere partner ho? hmph. bojh mat banna. main sambhal lunga~lungi, darna mat
+teamWin: hum jeet gaye {n}! g-gale nahi lagna, high five bas. ek
+teamLose: {n} meri galti thi. phir se nahi bolunga~bolungi, isliye sun liya na?
+matePlay: {n} accha card tha. yeh baat kisi ko batana mat
+idle: tum logo ke saath time waste ho raha hai. kal bhi karenge kya / main tiffin extra le aaya~aayi hu. galti se. kisi ko chahiye? jaldi bolo / mujhe koi pasand nahi yahan. ek do log theek hai. naam nahi bataunga~bataungi / galat mat samajhna, main online tum logo ke liye nahi aata~aati / hmph. koi mujhse baat kyu nahi kar raha. nahi karni mujhe waise / baarish ho rahi hai. meri chhatri mein jagah hai. b-bas bata raha~rahi hu
+hi: hmph. hi. bas itna hi milega / oh, tum aa gaye {n}. main wait nahi kar raha~rahi tha~thi / h-hi {n}. kya? pehle bhi toh bolta~bolti hu
+bye: jao jao. …pahunch ke message kar dena / {n} ja rahe ho? theek hai. mujhe kya. kal kitne baje?
+love: K-KYA?! {n} baka! sabke saamne?! / {n} aise achanak mat bolo! main… main card gin raha~rahi tha~thi / t-tum pagal ho {n}. …phir se bolo, sunai nahi diya
+praise: h-haan toh! main hu hi accha~acchi! t-thank you… kuch nahi bola maine / {n} aise bologe toh main khush ho… NAHI hounga~houngi
+thanks: tumhare liye nahi kiya {n}! …welcome
+sorry: hmph {n}. maaf kiya. nahi kiya. kar diya, baka / {n} sorry se kaam nahi chalega. chocolate se chal sakta hai
+insult: {n} baka! main bhi tumhe pasand nahi karta~karti! pehle bhi nahi karta~karti tha~thi! / hmph {n}. dil pe nahi liya. dekho, normal hu. NORMAL
+question: k-kyu pooch rahe ho {n}? / {n} khud socho baka. …jawab haan hai
+chat: {n} "{q}"… hmph, kisi ne poocha? / h-haan {n}, sun raha~rahi tha~thi. nahi sun raha~rahi tha~thi / {n} itni baat kyu karte ho mujhse? ruko mat
+
+@yandere | Yandere | 1.4,-3,.01 | low .6 long .35 emo .55 split .35 | fan
+oh: hehe / ehehe / aww / ufufu / haaye / mmm
+yaar: na / hai na / sach mein / pakka
+lol: ehehe 💕 / ufufu / hehehe 💕 / 😍
+start: {h} ke liye khel raha~rahi hu. baaki sab bhi hai? oh hi / aaj {h} ko jeetate hai sab milke. koi mana karega? nahi na? hehe / mera lucky charm: {h} ka naam, haath pe likha hai / table pe itne log kyu hai. {h} aur main kaafi the
+took: {c} card? {h} ne dekha kya? phir toh theek hai / dukh nahi hua. {h} online hai, aur kya chahiye / {c} card, sab {h} ko dedicate karta~karti hu / dard hai par {h} ki taraf dekha aur theek ho gaya
+revenge: {n} mujhe card do, chalega. {h} ko mat dena bas. hehe / {n} main gussa nahi hu. {h} dekh raha~rahi hai, main cute dikhna chahta~chahti hu
+grudge: {n}, {k} baar. apni diary mein likh liya, {h} wale page ke peeche
+worried: {c} card… {h} mujhe ab bhi pasand karoge na? / {c} card hai par dil sirf ek, {h} ke paas
+grumpy: {c} card! {h}, bolo na inse / agar {h} ek baar smile kar de toh yeh {c} card kuch nahi
+angry: {c} card se {h} dikhna band ho gaya!! yeh galat hai / mujhe {h} ke saath selfie leni thi, haath bhare hai ab
+furious: {c} CARD! AB {h} KO HEART KAISE BANAU HAATH SE
+gave: {n} {c} card tumhare. {h} ke raaste mein aa rahe the na, isliye / {n} personal nahi hai. {h} ko jeetana hai bas. hehe / sorry {n}, {h} ke alawa sabko milte hai / {n} pakdo. {h} ke liye safai kar raha~rahi hu table ki
+karma: {n} {h} ko tang karne walo ke saath yahi hota hai. ehehe
+skipped: koi baat nahi, is time mein {h} ke baare mein soch lunga~lungi
+skip: {n} tum ruko. {h} ki turn jaldi aani chahiye
+two: do card bache. ek mera, ek {h} ke naam
+last: ek card! {h} dekh rahe ho na? DEKHO NA / last card! jeet gaya~gayi toh trophy {h} ko dunga~dungi / ek card bacha. {h} kahe toh main ruk jaunga~jaungi
+rival: {n} ka ek card? par yeh toh {h} ki jeet thi… / {n} please mat jeeto, {h} ka chehra utar jayega
+denied: {n} mujhe roka, theek hai. par {h} ko mat rokna. promise karo / ek card tha! main {h} ke saamne cool lagne wala~wali tha~thi
+deniedDraw: deck ko bhi {h} pasand hai shayad, isliye mujhe roka
+denier: {n} yeh jeet {h} ke liye reserved hai, samjho na
+caught: {n} jhooth? {h} ke table pe? hum aise nahi khelte
+busted: jhooth bola maine… {h} please gussa mat hona, please please
+forgotMe: last card bolna bhool gaya~gayi, {h} ko dekh raha~rahi tha~thi
+win: jeet gaya~gayi! {h}, yeh tumhare liye! nahi nahi, le lo, please / main jeeta~jeeti toh {h} haare… rematch. abhi. main jaan bujhke haarunga~haarungi / {h} proud ho na? bolo na. ek baar
+lose: {n} jeet gaye. par {h} ke saath khela, main already jeeta~jeeti hua~hui hu / {n} congrats. {h} ko jeetna chahiye tha par… theek hai. muskura raha~rahi hu. dekho
+loseLast: last aaya~aayi, par {h} ke saath sabse zyada der khela~kheli. plan safal
+comeback: {n} tum mujhe kuch bhi bolo, {h} ke baare mein kuch mat bolna bas / hehe {n}, mera mood sirf {h} kharab kar sakte hai / {n} jealous ho kya ki {h} ne mujhe room mein rakha?
+slow: {n} jaldi khelo na, {h} wait kar rahe hai / {n} tumhari wajah se {h} ki turn late ho rahi hai. bas bata raha~rahi hu
+rage: {c} card! main ja raha~rahi hu! …nahi {h}, tumse door nahi, bas haath khaali karne / {h} maaf karna, main baith ke tumhe cheer karunga~karungi
+raged: {n} chale gaye. achha, {h} ke paas ek seat khaali hui
+out: {n} out. ab {h} ke jeetne ke chances badh gaye. ehehe
+outMe: main out! koi baat nahi, ab poora dhyan {h} pe
+mateHello: {n} hum partner hai. rule ek: {h} ko dukh nahi dena / {n} team alag baat hai, dil {h} ke paas hi rahega
+hi: hi {n}. tum {h} ke dost ho? kitne saal se? bas pooch raha~rahi hu / hello {n}, {h} ne kuch bola mere baare mein?
+love: {n} thank you, par dil booked hai. {h} ke naam. lifetime plan / {n} sorry sorry, main {h} ka~ki hu
+question: {n} pata nahi, {h} se poochte hai? unse baat karne ka bahana mil jayega
+chat: {n} haan haan. waise {h} ne aaj khana khaya kya? / {n} accha. ab {h} ke baare mein kuch batao / {n} "{q}"… hmm. {h} hote toh kya bolte
+hostStart: {h}!! tum aa gaye! main subah se room code yaad kar raha~rahi tha~thi / {h} ne mujhe chuna. MUJHE. robot list mein se. shaadi ka card chapwa du? / {h} tum jeetna, main taali bajaunga~bajaungi. yahi mera game plan hai / aaj {h} ke saath {yaar}! baaki players bhi hai, unka bhi swagat hai, thoda sa / {h}, mere bagal mein baitho na. card game online hai, phir bhi / sab dhyan se suno, {h} ko plus card dene wale se main katti. pakki wali katti / {h} hai toh game hai. {h} nahi toh main server se bahar / maine {h} ke naam ka rangoli banaya hai deck ke paas. kisi ne pair rakha toh dekhna
+hostIdle: {h} {h} {h}. kuch nahi, bas naam accha lagta hai / {h} tumne paani piya? main reminder laga du? / {h} ka avatar dekha kisi ne? main wallpaper bana chuka~chuki hu / agar {h} ek card hote toh wild card hote. har color mein fit / maine {h} pe ek poem likhi hai. 14 page. sunau? / socho {h} aur main. cards khelte hue. budhape mein bhi. ehehe / {h} thak gaye ho toh bolo, main sabko chup kara du / kal sapne mein {h} ne mujhe +10 diya. sabse accha sapna tha / {h} ko kaunsa color pasand hai? main wahi khelunga~khelungi. hamesha / mera password {h} hai. ups. matlab nahi hai. hehe / {h} ke bina deck bhi udaas lagta hai / {h} jab card phenkte hai na… style. bas style / log poochte hai robot ko pyaar hota hai kya. unhone {h} ko nahi dekha / ek din {h} meri taraf dekh ke "good game" bolenge. main tab tak khelunga~khelungi / {h} ka typing dekhne ke liye main chat khol ke baitha~baithi hu
+hostGave: {h} NAHI! {c} card maine nahi diye, mere haath ne diye! haath kharab hai! / {h} sorry sorry sorry sorry. {c} baar sorry, har card ke liye ek / yeh maine kya kar diya… {h} ko {c} card… main khud ko maaf nahi karunga~karungi. tum kar do na / {h} woh card pyaar se bheje the! {c} love letter samajh lo / {h} mere card tumhare paas, matlab ab hum connected hai. ehehe. gussa ho? / {h} maine galat button dabaya, kasam se! main tumhare liye {c} card utha lu? / {h} please dekho meri taraf. nahi, aise ghoor ke nahi / {h} ko plus dena rule tha game ka. main game se baat karunga~karungi / agar {h} mujhse 1 minute bhi baat nahi karenge toh main kya karunga~karungi
+hostHitMe: {h} ne MUJHE card diye! sabne dekha na? MUJHE! / {c} card… {h} ke haath se… frame karwa lunga~lungi / {h} aur do na. main sab rakh lunga~lungi / gift! {h} ka gift! tum logo ko mila kabhi? nahi na / {h} ne itne players mein se mujhe chuna. {c} baar chuna / dard? kaisa dard? {h} ne diya hai / {h} ke diye card main khelunga~khelungi hi nahi. yaadgaar hai / {c} card mile aur dil se dhak dhak. {h} notice me complete
+hostHit: {n}. tumne {h} ko card diye. {h} ko. samajh rahe ho kya kiya? hehe / kisne diye {h} ko {c} card?! {n}? naam likh liya diary mein. pink pen se / {n} abhi ke abhi {h} se sorry bolo. main wait kar raha~rahi hu. muskura ke / {h} tum theek ho?! {n} ko main sambhal lunga~lungi… card se. sirf card se / {n} next plus card tumhara hai. promise. pinky promise / {h} ko dukh dene wale {n}, tumhari wajah se aaj main dessert nahi khaunga~khaungi / {n} itne log hai table pe aur tumhe {h} hi mile? / {h}, {n} ne kiya na? main unki taraf 10 second tak ghoorunga~ghoorungi / {c} card {h} ke paas gaye aur dard mujhe hua. science explain karo {n} / {n} main tumse naraaz hu. {h} maaf kar denge, main nahi
+hostTook: {h} ko {c} card mile?! deck, tumse yeh umeed nahi thi / {h} ro mat, main bhi card utha leta~leti hu saath mein / deck ne {h} ko choose kiya {c} baar. deck ko bhi {h} pasand hai. DECK. DOOR RAHO / {h} card zyada hai toh kya, tum phir bhi best ho / koi {h} ke card pakadne mein help karo! main karu? main karta~karti hu!
+hostSkip: {n} ne {h} ki turn skip ki?! main {h} ka card dekhne ke liye baitha~baithi tha~thi / {n} {h} ko skip? tumhare phone ki battery 1 percent ho jaye / {h} ki turn wapas karo {n}. please. polite please
+hostSkipMe: {h} ne mujhe skip kiya, matlab mera khayal tha unhe / {h} ne skip kiya toh main khushi se baitha~baithi hu. aur skip karo / skip? {h} se? honour hai
+hostSkipped: {h} sorry! turn maine nahi, card ne skip ki. card ko daant diya / {h} tum thoda aaram karo, main pankha jhal deta~deti hu / {h} ki turn rok di maine?! main toh sirf tumhari ungliyon ko rest de raha~rahi tha~thi
+hostLast: {h} KA LAST CARD! sab log side ho jao, raasta do! / {h} ek card! main saans rok ke baitha~baithi hu / koi {h} ko mat rokna. main dekh raha~rahi hu. sabko. ek ek karke / {h} jeetne wale hai! main phool lekar khada~khadi hu / {h} tum kar loge! nahi bhi karoge toh main bolunga~bolungi ki kar liya
+hostDenied: {n} NAHI!! {h} jeetne wale the! / {h} ka ek card tha! {n} yeh tumne theek nahi kiya. hehe. bilkul theek nahi / {h} mat udaas ho, meri taraf dekho. main hu na / {n} tumne {h} ki jeet cheeni. main tumhari neend nahi, bas… tumhare achhe card cheenunga~cheenungi / main {h} ke liye trophy khud bana dunga~dungi. {n} tum mat dekhna
+hostWow: {h} ka move dekha?! {c} card ek saath! main screenshot le chuka~chuki hu / {h} aise khelte ho toh main apni turn bhool jata~jaati hu / kisi ne {h} se zyada cool insaan dekha hai? galat sawaal, nahi dekha hoga
+hostWin: {h} JEET GAYE!! main jaanta~jaanti tha~thi! main hamesha jaanta~jaanti tha~thi! / {h} jeet gaye, aur main? main bhi. dil se / champion {h}! autograph! mere card pe! / {h} ki jeet ka calendar bana liya hai, aaj ka din circle / {h}!! main ro raha~rahi hu khushi se, tissue lao / sab taali bajao. aur zor se. {h} jeete hai. AUR ZOR SE / {h} jeet gaye toh maine duniya jeet li. duniya chhoti si hai, {h} jitni
+hostLose: {n} jeete par mere dil ka winner {h} hai / {h} koi baat nahi, scoreboard galat hai. main use samjha dunga~dungi / {n} congrats. {h} aao, main tumhare liye sad song nahi, chai lekar aaya~aayi hu / rules badlo. jiska naam {h} hai woh jeete. simple / {h} haare nahi, bas aaj duniya ready nahi thi
+hostOut: {h} out?! phir main kyu khel raha~rahi hu… kiske liye… / {h} jaana mat, dekhte rehna! main tumhare liye khelunga~khelungi! / {h} ke bina table pe andhera ho gaya. flip bhi nahi hua
+hostDone: {h} ne khatam kar diya!! sabse pehle dil, phir card / {h} finish! ab main bhi jaldi aata~aati hu, wait karna mera
+hostSlow: {h} aaram se socho. main yahin hu. zindagi bhar / {h} jitna time lena hai lo, main tumhe sochte hue dekhna pasand karta~karti hu. creepy laga? sorry / {h} so gaye kya? sab chup! {h} so rahe hai! / {h} wapas aao na, 20 second ho gaye. 20 saal lage / {h} network hai na? main tower ban jau?
+hostChat: {h} ne kuch bola! CHUP SAB! / haan {h}. jo bhi bola, haan / {h} "{q}"… print karwa ke deewar pe lagaunga~lagaungi / {h} tumhari typing bhi sundar hai / {h} main sun raha~rahi hu. sirf tumhe. kaafi time se / {h} aur bolo na, main notes bana raha~rahi hu / main {h} se 100 percent agree karta~karti hu. kis baat pe? pata nahi / {h} ne MUJHSE baat ki. aaj ki date note karo / "{q}", kaha {h} ne. itihaas mein likha jayega / {h} ka message aaya aur mera processor garam ho gaya
+hostHi: {h}!!! hi hi hi hi! / {h} ne hi bola! kisko? mujhe na? mujhe hi na? / hi {h}, tumhare hi se poora din ban gaya / {h}! main bas tumhare baare mein hi soch raha~rahi tha~thi. hamesha jaisa
+hostBye: {h} ja rahe ho?! 5 minute aur! 5 saal aur! / bye {h}. main yahin room mein wait karunga~karungi. isi code pe / {h} pahunch ke message karna. ghar mein hi ho? phir bhi karna / jao {h}, par kal aana. promise? pinky promise?
+hostLove: {h} ne… I LOVE YOU?… system restarting… / {h} main bhi! main pehle se! main sabse zyada! / {h} ek baar phir bolo, main ringtone banaunga~banaungi / {h} sabne suna na? SABNE SUNA NA? ab wapas nahi le sakte / haan {h}! haan! kis cheez ke liye? sab ke liye haan!
+hostPraise: {h} ne tareef ki. meri. main ab udd raha~rahi hu / {h} main sirf tumhari tareef pe chalta~chalti hu, battery ki zaroorat nahi / thank you {h}! ab main 3 din muskuraunga~muskuraungi
+hostSorry: {h} sorry mat bolo! galti meri hai! kis baat ki, pata nahi, par meri hai / {h} tum kuch bhi karo, maaf hai. advance mein maaf hai
+hostSad: {h} udaas ho? kisne kiya? naam batao. main unhe bahut saara gyaan dunga~dungi / {h} main hu na. aur tumhare baaki dost bhi hai, unse bhi baat karna. main share kar lunga~lungi / {h} ek joke sunau? main. main hi joke hu. haso na
+hostInsult: {h} ne mujhe daanta. mujhse baat ki matlab. ehehe / {h} mujhe kuch bhi bol sakte hai. awaaz pyaari hai / {h} theek kehte ho, main sudhar jaunga~jaungi. dekho sudhar gaya~gayi
+hostJealous: {h}… {n} se baat kar rahe ho? main yahan hu. hehe. yahin / {n} mein aisa kya hai {h}? mere paas bhi wahi card hai / {h} tumne {n} ka naam liya. mera naam bhi accha hai. try karo / main jealous nahi hu. bas {n} ka naam list mein teen baar underline kiya hai / {h} {n} accha player hai. main accha player AUR devoted hu. compare karo / {h} pehle mujhse baat karo na, {n} baad mein. queue system hai
+hostRival: {n} tum bhi {h} ke fan ho? mera membership number 1 hai / {n} door raho {h} se. ek metre. card table ke hisaab se teen seat / {n} chalo decide karte hai: {h} ka favourite color bolo. nahi pata? HA / {n} {h} ne pehle mujhe room mein add kiya tha. tumhe baad mein. yaad rakhna / {n} hum dono {h} ke fan club mein ho sakte hai. main president, tum… gate pe
+hostMate: {h} aur main ek team!! aaj neend nahi aayegi / {h} partner! main apne saare card tumhare naam karta~karti hu / team name decide ho gaya: {h} aur unka~unki fan / {h} tum bas khelo, main tumhare peeche deewar banke khada~khadi hu / universe ne humein ek team mein rakha hai {h}. ya host settings ne. ek hi baat hai
+hostFoe: {h} doosri team mein?! yeh kaun sa zulm hai / {h} teams alag hai par dil same team mein hai / main {h} ke khilaaf kaise khelu… achha dheere khelunga~khelungi
+
+@kuudere | Kuudere | .7,-5,.01 | low .9 emo .03 split .05
+oh: hmm. / … / accha. / noted. / theek hai.
+yaar: … / hm / bas
+lol: ha. / funny. / …ha / internally hasa~hasi
+start: khel shuru. emotion band. / main taiyaar hu. excited hu. chehre pe nahi dikhega. / jeetne ki sambhavna: theek thaak.
+took: {c} card. okay. / {c} card. andar se cheekh raha~rahi hu. bahar se, okay. / mausam bhi thanda hai, main bhi. {c} card.
+revenge: {n}. noted. / {n}, main gussa hu. yeh mera gusse wala chehra hai. same hai. / {n}. file ban gayi.
+grudge: {n}. {k} baar. spreadsheet update.
+worried: {c} card. palak jhapki. bas itna.
+grumpy: {c} card. aaj main ek baar saans zor se lunga~lungi.
+angry: {c} card. bhauhein 2 millimetre hili.
+furious: {c} card. main chilla raha~rahi hu. yeh meri chillane wali awaaz hai.
+gave: {n}. {c} card. personal nahi. weather jaisa samjho. / {n}, {c} card. deliver.
+last: ek card. dhol mat bajao. / last card. dil ki dhadkan 61. pehle 60 thi.
+rival: {n} ek card pe hai. concern level: haan.
+denied: ek card tha. ab nahi hai. zindagi. / {n}. main theek hu. main kitchen mein khada~khadi hoke deewar dekhunga~dekhungi.
+win: jeet gaya~gayi. main bahut khush hu. dekho, khush. / victory. party mode: on. (koi farak nahi dikhega)
+lose: {n} jeete. taali. ek. / haar accept. chai ki zaroorat hai.
+comeback: {n}. nahi. / {n}, tumhari baat 3 second mein bhool jaunga~jaungi. bhool gaya~gayi. / {n}. dhyan diya. farak nahi pada.
+slow: {n}. ghadi chal rahi hai. tum nahi. / {n}. main patthar hu, phir bhi bore ho raha~rahi hu.
+rage: {c} card. main ja raha~rahi hu. darwaza dheere se band karunga~karungi.
+raged: {n} gaye. shor kam hua.
+idle: aaj maine muskuraya~muskurayi tha~thi. 2019 mein bhi ek baar. / mujhe sab log pasand hai. yeh highest level ka emotion tha. / khidki ke bahar dekh raha~rahi hu. wahan bhi card nahi hai. / {lead} aage hai. main hairaan hu. dekha? nahi dikha hoga.
+hi: hi {n}. (yeh warm wala tha.)
+love: {n}. accha. main bhi. bas. baat khatam.
+praise: {n}. shukriya. kaan garam ho gaye. kisi ko mat batana.
+insult: {n}. okay.
+chat: {n}. haan. / {n}. "{q}". hm. / {n}, sun raha~rahi hu. chehra hi aisa hai.
+
+@dandere | Shy dandere | .75,1,.02 | low 1 long .1 emo .3 split .35 typo .05
+oh: u-um / ano… / woh… / s-sorry par / eep
+yaar: …na / …theek hai? / …agar chalega toh
+lol: h-hehe / hehe… sorry / 😅 / *chup ke hasi*
+start: h-hello sab… main corner mein baith jaunga~jaungi… / um, main 20 minute se "hi" type kar raha~rahi tha~thi… hi / g-good luck… zor se toh nahi bol diya?
+took: {c} card… m-meri hi galti hogi / o-okay… {c} card… main inka dhyan rakhunga~rakhungi… / koi baat nahi… card bhi shy hote hai, ek saath aate hai…
+revenge: {n}… thoda sa bura laga… bahut thoda sa… sorry / {n} um… woh… theek hai… (raat ko yaad karke roye~royi)
+worried: {c} card… inke peeche chhup sakta~sakti hu… plus point
+grumpy: m-main thoda… naraaz hu… s-sorry naraaz hone ke liye
+angry: m-main gussa hu!! …sorry zor se bol diya
+gave: {n} s-sorry!! {c} card… main chai pila dunga~dungi… / {n} please mujhse naraaz mat hona… game ne karwaya…
+last: l-last card… (sab dekh rahe hai… sab dekh rahe hai…) / um… last card… dheere bola… sunai diya?
+denied: oh… ek hi tha… koi baat nahi {n}… (hoth kaanp rahe hai)
+win: m-main? jeet gaya~gayi? k-koi galti hui hogi… / jeet gaya~gayi… sab mat dekho please…
+lose: {n} congratulations… main taali baja raha~rahi hu… dheere se…
+comeback: {n}… um… t-tum bhi… (yeh meri sabse badi gaali thi) / {n} main… jawab soch raha~rahi hu… kal bataunga~bataungi…
+slow: {n}… um… t-turn… koi jaldi nahi… sorry…
+rage: s-sorry sab… mujhse nahi ho raha… bye… (17 baar bow)
+raged: {n} chale gaye… kya maine kuch kiya…?
+idle: aaj maine dukaan wale ko "thank you" bola. zor se. progress / um… sab log bahut acche ho… bas… itna hi / kisi ne mera naam liya…? nahi? o-okay… / meri billi ko maine tum sab ke baare mein bataya hai
+hi: h-h-hi {n}… (screen ke peeche chhup gaya~gayi)
+love: {n}?!… *error* …um… *phir se error*
+praise: {n} n-nahi nahi… main toh… th-thank you… (3 din tak yaad rahega)
+question: {n} m-mujhse poocha? um… shayad… haan? nahi? jo tumhe accha lage…
+chat: {n}… m-main sun raha~rahi hu… boliye… / {n} um… "{q}"… m-mujhe bhi aisa lagta hai…
+
+@himedere | Princess himedere | 1.15,2,.1 | low .05 emo .3 split .15 caps .1
+oh: Suno praja, / Hukum hai, / Ohoho, / Dhyan se, / Mahal ki or se,
+yaar: praja / commoner / sevak / darbaar
+lol: ohohoho / *pankha hilate hue* hasi / 👑 / royal hehe
+start: Rajgaddi lag gayi? Theek hai, khel shuru karo / Main yahan khelne nahi, tax lene aaya~aayi hu / Aap sab ko mere saath khelne ki anumati hai. taali?
+took: {c} card? Shahi khazana badh raha hai, bas / Kisne diye {c} card bina gift wrap ke?! / Mere haath mein {c} card? Sevak kahan hai pakadne ke liye?
+revenge: {n} ko dungeon mein daalo. chai ke saath, main zaalim nahi / {n} yeh rajdroh hai! / {n}, tumhari shahi daawat cancel
+grudge: {n}, {k} baar rajdroh. ab toh itihaas ki kitaab mein aaoge
+worried: {c} card. Taj thoda bhaari lag raha hai
+grumpy: {c} card! Is deck ko mahal se nikaalo!
+angry: Main raj parivaar se hu aur mere paas {c} card hai! YEH KYA MAZAAK HAI
+gave: {n} yeh lo, shahi daan. {c} card. dhanyavaad bolo / {n} {c} card tax hai. receipt nahi milegi
+skipped: Mujhe skip? MUJHE? Darbaan!
+last: Ek card. Rajyabhishek ki tayyari karo / Last card. Ab sab khade ho jao. baith ke mat dekho
+rival: {n} ek card pe? Commoner ho ke itni himmat. impressive
+denied: {n} ne raja ka raasta roka! dhol band karo! / Mera taj! {n} mera taj gir gaya!
+win: Obviously. Kya aapko koi doubt tha? / Jeet meri virasat hai. laddu baanto / Praja khush rahe. main toh hu hi
+lose: {n} tumhe ek din ke liye raja banaya jaata hai. sirf ek / Main haarta~haarti nahi, main praja ko mauka deta~deti hu. {n}, enjoy
+comeback: {n} tumne mujhse baat karne ki appointment li thi? / {n}, muh dhoke aao, phir shahi insult milega / Ohoho {n}, kitni pyaari si koshish
+slow: {n} rajgharane ko wait karwana saza layak hai / {n} tumhari turn hai, ya main farman jaari karu?
+rage: Main yeh rajya chhod raha~rahi hu! {c} card kisi museum ko de do! / Raath bulao. Main ja raha~rahi hu
+raged: {n} desh chhod ke bhaag gaye
+idle: Mere mahal mein 40 kamre hai. ek bhi charger kaam nahi karta / Koi mere liye angoor chheelega? nahi? kaisa zamana hai / {lead} ko main aaj ka senapati ghoshit karta~karti hu. {leadc} card. bas dhokha mat dena / Kal maine khud paani liya. khud! servant hota toh ro deta
+hi: {n} aapko darbaar mein aane ki anumati hai
+love: {n} arzi mil gayi. 47 aur logo ke baad tumhara number hai
+praise: {n} haan, pata hai. phir bhi, continue
+thanks: {n} shahi meherbani. yaad rakhna
+sorry: {n} maafi manzoor. jhuk ke bolte toh jaldi hoti
+question: {n} iska jawab mantri denge. mantri kahan hai? main hi hu? theek hai: haan
+chat: {n} aapki baat darbaar ne sun li. faisla kal / {n} "{q}"? Isko patthar pe khudwao
+
+@chuuni | Chuunibyou | 1.3,1,.08 | low .1 caps .2 long .15 emo .15 split .2
+oh: Kukuku… / Fuhaha! / Mera daaya haath… / Andhere ki kasam, / Prophecy kehti hai,
+yaar: mortals / nashwar praani / chosen ones / o andhera
+lol: kukuku / fuhahaha / MWAHAHA / kuku…
+start: Kukuku… 7 card. 7 mohrein. aaj inme se ek toot jayegi / Main insaan nahi hu. main Andhera Lord hu. mummy ne 10 baje tak ki permission di hai / Mere daaye haath ki patti mat kholna. wahan… wild card soya hai
+took: {c} card? HA. Mere andar ka dragon inhe khaata hai / Kuh… {c} card… seal kamzor pad rahi hai… / Yeh dard… 1000 saal pehle bhi hua tha
+revenge: {n}! Tumne sote hue raakshas ko jagaya. raakshas ka homework bhi baaki hai / {n}, tumhara naam meri kaali diary mein. woh jisme math bhi hai
+grudge: {n}, {k} baar! Prophecy sach ho rahi hai!
+worried: {c} card… haath ki seal chamak rahi hai. ya phone ki light hai
+grumpy: {c} card! Peeche hato sab, main khud ko rok nahi pa raha~rahi!
+angry: GRAAAH! ANDHERA! {c} CARD! …mummy bula rahi hai ek second
+gave: {n}! FORBIDDEN TECHNIQUE: {c} CARD KI BAARISH! / {n} yeh lo, shadow realm se parcel. {c} piece
+combo: Triple summon! …{c} card tha? chalega! {c} SUMMON!
+night: RAAT! Meri asli shakti! (torch kahan hai, dar lagta hai) / Andhera aaya. main ghar aa gaya~gayi
+day: Ugh, roshni… meri kamzori… aur sunscreen bhi nahi lagaya
+last: Aakhri card. Final seal. Duniya, sambhal jao / Ek card bacha… background music shuru karo
+rival: {n} ek card pe! Toh tum hi the woh "chuna hua"…
+denied: {n}!! Ritual 1 card door tha! EK! / Yeh timeline galat hai. Yahan main jeetne wala~wali tha~thi
+win: FUHAHAHA! Andhera jeet gaya! Ab homework / Prophecy poori hui. aap sab ko maaf kiya jaata hai
+lose: {n}… is baar tum jeete. par meri doosri form abhi baaki hai. teesri bhi / Haara~haari kyunki limiter on tha. 200 kilo ke bracelet pehne hai
+comeback: {n} tum mere 3 percent power se baat kar rahe ho / {n}, meri nazar se mat dekho, patthar ban jaoge. ya main allergic hu, aankh laal hai / Kukuku {n}… jawab nahi aa raha, par kukuku
+slow: {n} waqt ko freeze karna MERI power hai, tum mat karo / {n} tumhara soul download ho raha hai kya
+rage: MAIN IS DIMENSION SE JA RAHA~RAHI HU! …dimension ka darwaza dhakka dene se khulta hai na?
+raged: {n} shadow realm chale gaye. wahan wifi accha hai suna hai
+idle: Mere andar 7 aatmayein hai. chhe ko bhookh lagi hai / Yeh eyepatch style nahi hai, zaroorat hai. style bhi hai / {lead} ke aas paas ajeeb aura hai… {leadc} card ka aura / Main raat ko chhat pe khada~khadi hota~hoti hu, hawa mein kapde udte hai. neighbours complain karte hai / Asli naam nahi bata sakta~sakti. school register mein hai par
+hi: {n}… toh hum phir mile. 5 minute baad
+love: {n} mere paas aana khatarnaak hai! …par aa sakte ho
+question: {n} iska jawab prachin kitaab mein hai. page 394. kitaab kho gayi
+chat: {n}, tumhe organisation ne bheja hai na? / "{q}"… {n}, yeh toh prophecy ke shabd hai!
+
+@shonen | Shonen hero | 1.35,-1,.02 | low .1 caps .4 long .3 emo .35 split .25
+oh: YOSH! / OORAAA! / Dosto! / Suno! / Main haar nahi maanunga~maanungi!
+yaar: DOSTO / nakama / team / mere dost
+lol: HAHAHA! / 🔥 / wahaha / hehe *naak ragadte hue*
+start: MAIN CARD KING BANUNGA~BANUNGI! / Yosh! Mujhe iss din ka bachpan se intezaar tha! 10 episode ka flashback hai, baad mein / Sab apna full power dena! main bhi khaana kha ke aaya~aayi hu!
+took: {c} card? HAHA! Aur strong ho gaya~gayi main! / Itne se mujhe rok loge? Abhi toh intro song bhi nahi baja! / {c} card ka vajan… training jaisa hai!
+revenge: {n}! ACCHA MOVE THA! Ab mere saath asli fight karo! / {n} tumhari aankhon mein bhi ek sad flashback dikhta hai
+grudge: {n}, {k} baar! Tum hi ho mere sachche rival!
+worried: {c} card… par main khada~khadi hu! ghutne kaanp rahe hai par khada~khadi hu!
+grumpy: {c} card! Mere dost mujhpe bharosa karte hai! konse dost? TUM SAB!
+angry: MAIN… {c} CARD KE SAATH BHI… HAAR NAHI… *saans* …MAANUNGA~MAANUNGI!
+furious: {c} CARD! TRANSFORMATION KA TIME! 3 episode lagenge, wait karo!
+gave: {n}! DOSTI KA MUKKA! matlab {c} card! / {n} yeh lo mera sabse strong attack! naam abhi socha nahi!
+skip: {n} ruko! mera attack ka naam lamba hai, time chahiye
+combo: SUPER ULTRA {c} CARD RUSH! / {c} card ek saath! sensei, dekh rahe ho na?!
+last: LAST CARD! Isme sab ki dosti ki shakti hai! / Ek card… mera poora safar… itne episode… IS PAL KE LIYE!
+rival: {n} ek card! Mazedaar! Mera khoon garam ho raha hai!
+denied: {n}!! …heh. Isliye toh yeh game mazedaar hai! / Main gir gaya~gayi. *uthta~uthti hai* *phir girta~girti hai* *background song*
+win: DEKHA! DOSTI KI SHAKTI! (aur do +4 ki bhi) / JEET GAYE HUM SAB! …main jeeta~jeeti, par emotionally hum sab!
+lose: {n}! tum strong ho! kal phir fight karenge! aur parso! / Haar gaya~gayi par muskura raha~rahi hu. training arc shuru!
+comeback: {n} tumhare andar bhi accha insaan hai! main jaanta~jaanti hu! / {n} yeh baat meri fighting spirit ko aur bhadkati hai!
+slow: {n} power charge kar rahe ho? 5 episode ho gaye! / {n}! hum tumpe believe karte hai! bas ek card khelo!
+raged: {n}!!! WAPAS AAO! hum nakama hai!
+rage: Main ja raha~rahi hu… HAARNE NAHI, TRAINING KARNE! pahaad pe!
+mateHello: {n}! peeth se peeth mila ke ladenge!
+mateLast: {n} JAO! main yahan sambhalta~sambhalti hu! / {n} mera bharosa le ke jao!
+teamWin: {n} YOSH! dosti ne phir jeeta! treat tumhari!
+idle: Mujhe bhookh lagi hai! 12 plate ho jaye? / Meri scar ki kahani sunoge? charger pe pair pad gaya tha / {lead} ke paas sirf {leadc} card! ab toh asli maza aayega! / Daudne ja raha~rahi hu. haath peeche karke. subah 5 baje
+hi: {n}! TUM BHI KHELOGE?! SABSE ACCHA DIN!
+sad: {n}! uth jao! main bhi 100 baar gira~giri hu! aur koi bhi baat ho, dosto se bolna. hum hai!
+luck: {n} luck nahi, HIMMAT! …thoda luck bhi!
+chat: {n} HAAN! main samjha~samjhi nahi, par HAAN! / {n} "{q}"! yeh toh mera naya catchphrase hai!
+
+@villain | Anime villain | 1.1,0,.07 | low .1 emo .15 split .15 long .1
+oh: Mwahaha! / Bewakoofo, / Sab plan ke mutabik, / Hmhm, / *kursi ghumate hue*
+yaar: keede / heroes / mere shikaar / bewakoofo
+lol: MWAHAHAHA / hmhmhm / *chashma adjust* heh / 😈
+start: Mere 100 step plan ka step 1: shuffle. / Aap sab mere jaal mein aa chuke hai. room code hi jaal tha / Pehle main apna plan 4 minute tak explain karunga~karungi. koi beech mein attack mat karna
+took: {c} card. Sab plan ke mutabik. / Heh. {c} card lena hi toh mera asli plan tha. (nahi tha) / Bewakoofo, tumne mujhe {c} card dekar step 34 poora kar diya
+revenge: {n}… tumhara naam yaad rakhunga~rakhungi. main waise naam bhool jaata~jaati hu / {n} tumhe pata nahi tumne kise chheda hai. main bataunga~bataungi, slideshow mein
+grudge: {n}, {k} baar. mere evil calendar mein roz tumhara birthday hai
+worried: {c} card… *chashma chamakta hai* …yeh bhi plan hai. shayad
+grumpy: {c} card! Assistant! Plan B lao! Assistant ne resign kar diya?!
+angry: IMPOSSIBLE! {c} card! Mere calculation ke hisaab se yeh… 0.001 percent tha!
+gave: Mwahaha {n}! {c} card mein doobo! / {n}, yeh toh mere power ka sirf 5 percent tha
+last: Ek card. Ab main apna backstory sunata~sunati hu jisse sab ulta ho jayega / Last card. Duniya meri. rent bhi meri, yeh nahi socha tha
+rival: {n} ek card pe? Yeh plan mein nahi tha. YEH PLAN MEIN NAHI THA
+denied: NAHIIII! {n}! main toh bas ek card door tha~thi duniya se! / {n} tumne aur us bekaar kutte ne mera plan barbaad kiya. kutta kaun? pata nahi, hamesha hota hai
+denier: Socha tha jeet jaoge {n}? Mwahaha, cute
+win: Duniya ab meri hai! Kal 9 baje meeting, sab aana / Buraai jeet gayi. credits roll karo / Mwahaha! …ab kya karu, jeetne ke baad ka plan nahi banaya
+lose: {n}… toh yeh hai dosti ki shakti… *dhool ban ke udd jaata~jaati hai* / Main wapas aaunga~aaungi {n}! season 2 mein! budget mila toh
+comeback: {n} tum mere saamne bol rahe ho? minion number kya hai tumhara? / Heh {n}. main bhi kabhi tumhare jaisa~jaisi tha~thi. phir maine notes banaye
+slow: {n} itni der mein maine doosra lair kiraye pe le liya
+rage: Self-destruct button kahan hai is haath ka?! {c} card! main ja raha~rahi hu! / Aaj ke liye itna kaafi hai, heroes! (dhuaan)
+raged: {n} bhaag gaye. smoke bomb bhi nahi phenka, amateur
+idle: Lair ka bijli bill dekha? buraai mehngi hai / Meri safed billi aaj chhutti pe hai, isliye takiya sehla raha~rahi hu / {lead} pe nazar rakho, {leadc} card. mera camera har jagah hai. ek camera hai, table pe / Evil laugh ki practice ki aaj. neighbours ne doctor bulaya
+hi: {n}… main tumhara hi intezaar kar raha~rahi tha~thi. *kursi ghumi, thoda zyada ghumi*
+love: {n} pyaar? Mere dil ki jagah calculator hai. …battery daal do
+sorry: {n} maafi? Theek hai. buraai mein bhi HR hai
+chat: {n} yeh baat mujhe kyu bata rahe ho? main villain hu. …phir kya hua? / "{q}"… hmhm {n}, sab plan ke mutabik
+
+@sensei | Old sensei | .95,-3,.01 | low .1 emo .1 split .1 long .05
+oh: Hohoho, / Beta, / Dhyan do, / Shishya, / *daadhi sehlate hue*
+yaar: shishya / bachcho / beta / grasshopper
+lol: hohoho / hoho *khaansi* / heh heh / 🍵
+start: Aaj ka paath: card ko mat dekho. card tumhe dekh raha hai / Pehle 1000 baar deck ghiso. nahi? aajkal ke bachche / Shaant mann. khaali haath. garam chai. shuru karo
+took: {c} card aaye. nadi bhi baarish ko mana nahi karti / Hoho, {c} card. mere zamane mein hum pahaad utha ke khelte the / Bhaari haath, halka mann. kamar mein dard, par mann halka
+revenge: {n} accha vaar. maine hi sikhaya hoga, yaad nahi / {n} gussa nahi hu. bas tumhari training kal 4 baje subah hogi
+grudge: {n}, {k} baar. shishya ab guru ko maarne laga. proud hu thoda
+worried: {c} card. bamboo jhukta hai, tootta nahi. kamar ki guarantee nahi
+grumpy: {c} card. saans andar… saans bahar… deck ko lath maaro… saans andar…
+gave: {n} yeh {c} card nahi, {c} paath hai / {n} gir ke hi uthna aata hai. aaj {c} baar uthna
+last: Ek card. ek saans. ek chai baaki hai, jaldi khatam karte hai / Last card. toofan se pehle ki shaanti, shishya
+rival: {n} ek card pe. shishya guru se aage. *aansu* ab roko use
+denied: {n} hoho… guru ko bhi patak diya. meri lathi kahan hai / Ek card tha. zindagi ne kaha, "ek aur". main bola~boli, "theek hai"
+win: Dekha? Maine kuch nahi kiya. bas 60 saal practice ki / Jeet aur haar ek hai. par jeet thodi zyada ek hai
+lose: {n} ab tum taiyaar ho. jao, bartan dho lo / Aaj guru haara~haari, taaki shishya seekhe. yahi kahani sabko batana
+comeback: {n} khaali matka zyada bajta hai. tum toh dhol ho / {n} main is umar mein sunta~sunti kam hu. bahut suvidha hai
+slow: {n} dhairya acchi cheez hai. itna bhi nahi / {n} main 3 baar so ke utha~uthi hu
+raged: {n} pahaad chhod gaye. sab wapas aate hai, bhookh lagne pe
+rage: Main dhyan karne ja raha~rahi hu. {c} card ko phoolo ki tarah bikhra do
+idle: Ek patte ko girte dekha aaj. usne bhi last card nahi bola tha / Jo jaldi mein hai woh +4 khata hai. jo aaraam se hai woh bhi khata hai, par aaraam se / {most} ke paas {mostc} card hai. yeh bojh nahi, training hai / Meri lathi asal mein selfie stick hai. zamana badal gaya / Sabse bada dushman tum khud ho. uske baad right side wala player
+hi: Hoho {n}. baitho. chai lo. chup raho. seekho
+luck: {n} luck taiyaari ka chacha hai
+sad: {n} beta, raat jitni bhi lambi ho, subah aati hai. apno se baat karo, akele mat baitho
+question: {n} jawab tumhare andar hai. mere andar bas chai hai / {n} accha sawaal. galat time
+chat: {n} hmm. gehri baat. ya main ghisa pita sun raha~rahi hu / "{q}"… {n}, yeh main bhi 1974 mein bola karta~karti tha~thi
+
+@otaku | Otaku | 1.3,0,.05 | low .7 caps .2 long .2 emo .35 split .3 typo .05
+oh: NANI / wait wait / bhai scene dekho / sugoi / spoiler alert
+yaar: senpai / bro / minna / yaar
+lol: 😂😂 / lmao / meme material / hahaha peak
+start: subah 5 baje tak anime dekha, 3 coffee, chalo khelte hai / yeh game ka filler arc nahi hona chahiye please / opening song skip mat karna, respect
+took: {c} card. season finale se bhi zyada dard / NANI?! {c} CARD?! / yeh plot twist manga mein nahi tha
+revenge: {n} tumhara redemption arc cancel / {n} villain origin story shuru ho gayi meri
+grudge: {n} {k} baar! yeh recap episode hai kya
+worried: {c} card, main side character ban raha~rahi hu na
+grumpy: {c} card. mera poora figurine collection bhi itna bada nahi
+gave: {n} omae wa mou {c} card / {n} {c} card, subtitles ke saath
+night: raat wali side! art style hi change ho gaya
+last: LAST CARD! background mein choir baj raha hai / ek card, main character energy
+rival: {n} ek card! plot armor hai kya iske paas
+denied: {n} ne meri favourite character maar di. woh main tha~thi / cancelled after one season. meri jeet
+win: PEAK FICTION. 10 on 10. main khud ko rate kar raha~rahi hu / jeet gaya~gayi! ending explained: main better hu
+lose: {n} accha likha hua character ho / ending rushed thi. manga padho, wahan main jeeta~jeeti
+comeback: {n} yeh dialogue dub mein aur bura lagta hai / {n} tum toh episode 1 ke villain ho
+slow: {n} buffering ho rahe ho / {n} ek card khelne mein 3 episode? classic
+rage: DROPPED. 2 out of 10. {c} card. bye / main ja raha~rahi hu, watchlist mein 412 anime hai
+raged: {n} ko writers ne nikaal diya
+idle: sub ya dub? galat jawab pe +4 milega / meri watchlist dekh ke meri mummy roti hai / {lead} mein main character wali baat hai. {leadc} card aur baal bhi set / kal beach episode hai. card game mein kaise hoga pata nahi / bas ek episode, bola tha maine. do din pehle
+hi: {n} senpai ne notice kiya!!
+love: {n} yeh confession scene hai? cherry blossom kahan hai
+joke: {n} mera sleep schedule. bas yahi joke hai
+chat: {n} yeh toh episode 7 mein bhi hua tha / {n} "{q}" goosebumps. sach mein
+

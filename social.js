@@ -9,7 +9,7 @@
  * A friendship counts only when both players have each other on their list.
  */
 const crypto = require('crypto');
-const { RuleError, MAX_PLAYERS } = require('./game');
+const { RuleError } = require('./game');
 
 const stop = (msg) => { throw new RuleError(msg); };
 const SECRET = /^[A-HJ-NP-Z2-9]{16}$/;
@@ -27,7 +27,7 @@ const codeFor = (secret) => [...crypto.createHash('sha256').update(`code:${secre
 const pairId = (a, b) => [a, b].sort().join('-');
 const cleanSecret = (raw) => String(raw ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 
-module.exports = function createSocial({ send, cleanName, cleanAvatar, onIdentity }) {
+module.exports = function createSocial({ send, maxOf, cleanName, cleanAvatar, onIdentity }) {
   const online = new Map(); // profile id -> open connections
   const users = new Map();  // profile id -> profile
   const codes = new Map();  // friend code -> profile id
@@ -276,7 +276,7 @@ module.exports = function createSocial({ send, cleanName, cleanAvatar, onIdentit
       const { room } = ws.seat;
       if (!other || !online.has(other.id)) stop(`${other ? other.name : 'That player'} is offline right now.`);
       if (room.players.some((p) => p.uid === other.id)) stop(`${other.name} is already in this room.`);
-      if (room.players.length >= MAX_PLAYERS) stop('This room is full.');
+      if (room.players.length >= maxOf(room)) stop('This room is full.');
       limit(ws, `invite-${other.id}`, 3, 60_000);
       sendTo(other.id, { t: 'invite', from: card(user), code: room.code, playing: room.phase === 'playing' });
       send(ws, { t: 'note', msg: `Invite sent to ${other.name}.` });

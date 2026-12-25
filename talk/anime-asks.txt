@@ -1,0 +1,16 @@
+ask: {n} sub ya dub? soch ke bolna, dosti ka sawaal hai / {n} jaldi batao, sub ya dub?
+yes: haan? {n} yeh choice wala sawaal tha, par energy pasand aayi
+no: {n} dono nahi? toh tum manga wale ho. respect
+any: {n} accepted. par aadhe log ab tumse baat nahi karenge / hmm {n}. main bhi. secret rakhna
+ask: {n} agar tum anime character hote toh hero hote ya villain? / {n} tumhara role kya hai, hero, villain ya chai wala jo sab jaanta hai?
+yes: {n} haan matlab hero. confidence dekho
+no: {n} sach mein nahi? phir toh pakka secret villain ho
+any: {n} pehle se pata tha. baal dekh ke / {n} accha hai. mera role comic relief hai
+ask: {n} tumhari special power kya hai? / {n} apne attack ka naam batao, zor se
+yes: {n} "haan" naam ka attack? chhota par khatarnaak
+no: {n} power nahi hai? sabse strong log yahi bolte hai episode 1 mein
+any: {n} wah. main do kadam peeche ja raha~rahi hu / {n} yeh toh banned technique hai!
+ask: {n} tumne last anime kab dekha tha? / {n} aaj kal kya dekh rahe ho?
+yes: {n} accha, spoiler mat dena
+no: {n} nahi dekha? tumhare liye 400 episode ki list bhejta~bhejti hu
+any: {n} sunke accha laga. filler skip kiya na? / {n} watchlist mein daal diya. 413va number

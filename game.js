@@ -15,7 +15,8 @@ const MIN_HAND = 3;
 const MAX_HAND = 15;
 const CHANCES = 3;        // timed games: missed turns before a player is out
 const MIN_PLAYERS = 2;
-const MAX_PLAYERS = 4;
+const MAX_PLAYERS = 8;
+const ONE_DECK = 4;          // with more players than this, two decks are used
 
 const POINTS = {
   draw1: 10, draw5: 20, reverse: 20, skip: 20, skipall: 30, flip: 20,
@@ -67,9 +68,11 @@ function facesFor(side, mercy) {
   return out;
 }
 
-function buildDeck(int, mercy) {
-  const light = shuffle(facesFor('light', mercy), int);
-  const dark = shuffle(facesFor('dark', mercy), int);
+// More than four players share two decks shuffled together.
+function buildDeck(int, mercy, decks = 1) {
+  const all = (side) => Array.from({ length: decks }, () => facesFor(side, mercy)).flat();
+  const light = shuffle(all('light'), int);
+  const dark = shuffle(all('dark'), int);
   const deck = light.map((face, i) => ({ light: face, dark: dark[i] }));
   shuffle(deck, int);
   // Ids are handed out after shuffling, so an id says nothing about its card.
@@ -101,7 +104,7 @@ class Game {
     this.order = [...playerIds];
     this.turn = first % playerIds.length;
     this.dir = 1;
-    this.draw = buildDeck(int, mercy);
+    this.draw = buildDeck(int, mercy, playerIds.length > ONE_DECK ? 2 : 1);
     this.discard = [];
     this.hands = new Map(this.order.map((id) => [id, []]));
     this.pending = null;     // a +4 waiting for accept / challenge
@@ -577,9 +580,12 @@ class Game {
 
   // ---------- what one player is allowed to see ----------
   // Partners see each other's cards, but only the side that is up right now.
-  partnerCards(id) {
-    if (!this.teams || this.over || !this.order.includes(id)) return null;
-    const mate = this.playing.find((p) => p !== id && this.teams.get(p) === this.teams.get(id));
+  partnerCards(id) { return this.mateCards(id)[0] || null; }
+  mateCards(id) {
+    if (!this.teams || this.over || !this.order.includes(id)) return [];
+    return this.playing.filter((p) => p !== id && this.teams.get(p) === this.teams.get(id)).map((mate) => this.cardsOf(mate)).filter(Boolean);
+  }
+  cardsOf(mate) {
     return mate ? { id: mate, cards: this.hands.get(mate).map((c) => ({ id: c.id, face: c[this.side] })) } : null;
   }
 
@@ -623,6 +629,7 @@ class Game {
       })),
       chances: this.timed ? CHANCES : 0,
       partner: this.partnerCards(id),
+      partners: this.mateCards(id), // all of them, as a large room has bigger teams
       // Players who have finished, or are out, may watch everyone's cards. In teams
       // they only see their partner's, so nobody can pass on what the others hold.
       hands: watcher || (!this.over && this.order.includes(id) && this.isOut(id))
@@ -633,8 +640,8 @@ class Game {
 }
 
 // ---------- computer players ----------
-// How many cards of each color a robot wants to steer the game towards. In a 2 vs 2
-// game that is its partner's hand, which partners can see anyway. Otherwise, and to
+// How many cards of each color a robot wants to steer the game towards. In a team
+// game that is its partners' hands, which partners can see anyway. Otherwise, and to
 // settle ties, it is its own.
 function botTally(game, id, exceptId) {
   const count = (cards) => {
@@ -643,7 +650,7 @@ function botTally(game, id, exceptId) {
     return tally;
   };
   const own = count(game.hands.get(id).filter((c) => c.id !== exceptId).map((c) => c[game.side]));
-  const mate = game.partnerCards(id), theirs = mate && count(mate.cards.map((c) => c.face));
+  const mates = game.mateCards(id), theirs = mates.length ? count(mates.flatMap((m) => m.cards).map((c) => c.face)) : null;
   const helping = !!theirs && Object.values(theirs).some((n) => n > 0);
   return { helping, wanted: helping ? theirs : own, own };
 }

@@ -35,9 +35,10 @@ const BOT_AVATAR = 100;               // robots use 100 to 103
 const APP_VERSION = 2;                // apps older than this can't show these rules
 const FAST = Boolean(process.env.FAST_STAGES); // tests skip the waiting below
 const READ_RULES_MS = FAST ? 0 : 5000; // time to read the points rules before it can stop
+const SMALL_ROOM = 4;                 // a normal room; the host can switch to a large one
 const MAX_WATCHERS = 10;              // people in a room where only robots play
 const GATHER_MS = 2300;               // cards gather after the shuffle
-const DEAL_STEP_MS = (total) => (total > 32 ? 105 : 125); // one card at a time
+const DEAL_STEP_MS = (total) => (total > 60 ? 62 : total > 48 ? 80 : total > 32 ? 105 : 125); // one card at a time
 const CHAT_KEEP = 100;                // messages a room remembers
 const CHAT_LENGTH = 200;
 
@@ -128,7 +129,7 @@ function broadcast(room) {
     watch: room.watch,
     settings: room.settings,
     round: room.round,
-    max: MAX_PLAYERS,
+    max: maxOf(room),
     players: room.players.map((p) => ({
       id: p.id, name: p.name, avatar: p.avatar, bot: p.bot, online: online(p), status: statusOf(p),
       waiting: isWaiting(room, p), uid: p.uid, rid: p.rid, score: p.score, team: p.team,
@@ -337,18 +338,23 @@ function settle(room) {
   broadcast(room);
 }
 
-// ---------- 2 vs 2 ----------
+// ---------- room size and teams ----------
+const maxOf = (room) => (room.settings.big ? MAX_PLAYERS : SMALL_ROOM);
 const sideOf = (room, team) => seated(room).filter((p) => p.team === team);
-const teamsReady = (room) => !room.settings.teams || (sideOf(room, 0).length === 2 && sideOf(room, 1).length === 2);
-// Partners sit opposite each other, so the two teams take turns.
+// Equal sides of at least two: 2 vs 2, and in a large room also 3 vs 3 or 4 vs 4.
+const teamsReady = (room) => {
+  const [a, b] = [sideOf(room, 0).length, sideOf(room, 1).length];
+  return !room.settings.teams || (a === b && a >= 2);
+};
+// The two teams take turns. In 2 vs 2 that puts partners opposite each other.
 function seating(room) {
   if (!room.settings.teams) return seated(room);
   const [a, b] = [sideOf(room, 0), sideOf(room, 1)];
-  return [a[0], b[0], a[1], b[1]];
+  return a.flatMap((p, i) => [p, b[i]]);
 }
 
 const cantStart = (room) => (seated(room).length < MIN_PLAYERS ? (room.watch ? 'Choose at least 2 robots to watch.' : 'You need at least 2 players. Invite someone or add a robot.')
-  : !teamsReady(room) ? room.watch ? 'Teams need 4 robots, with 2 on each side.' : 'Teams need 4 players, with 2 on each side.' : null);
+  : !teamsReady(room) ? `Teams need the same number of ${room.watch ? 'robots' : 'players'} on each side, and at least 2.` : null);
 
 function startGame(room) {
   room.games++;
@@ -545,9 +551,9 @@ const outside = {
       code: newCode(), phase: 'lobby', watch: m.watch === true, host: null, players: [], game: null, results: null, round: 0,
       // time: minutes until the game ends, 0 for no limit.
       // mercy: "No Mercy", with +6 and +10 cards and plus cards that pile up.
-      // teams: 2 vs 2, with sides chosen by the host.
+      // teams: two sides chosen by the host. big: a large room, for up to 8 players.
       // single: one card per turn. hard: draw until a card fits. playOn: go on after someone wins.
-      settings: { target: 0, bestOf: 0, single: false, hand: HAND_SIZE, hard: false, playOn: true, time: 0, mercy: false, teams: false, lively: true, tongue: 'hinglish' },
+      settings: { target: 0, bestOf: 0, single: false, hand: HAND_SIZE, hard: false, playOn: true, time: 0, mercy: false, teams: false, big: false, lively: true, tongue: 'hinglish' },
       chat: [], shuffle: null, stageTimer: null, shownAt: 0, timer: null, deadline: null, turnMs: 0, turnKey: null, emptyTimer: null,
       clockLeft: null, clockEnd: null, clockTimer: null, timeUp: false, games: 0, wins: new Map(), stats: new Map(), lastPlay: null, thinking: null, thinkingSince: 0, picked: false, pickMoves: null, readyMoves: null,
     };
@@ -563,9 +569,10 @@ const outside = {
     if (room.watch) {
       if (!ws.knowsWatch) stop('In this room people watch robots play. Install the latest app, or refresh the page, to join.');
       if (humans(room).length >= MAX_WATCHERS) stop(`That room is full (${MAX_WATCHERS} people watching).`);
-    } else if (room.players.length >= MAX_PLAYERS) stop(`That room is full (${MAX_PLAYERS} players).`);
+    } else if (room.players.length >= maxOf(room)) stop(`That room is full (${maxOf(room)} players).${room.settings.big ? '' : ' The host can turn on Large room in the lobby.'}`);
+    if (room.settings.big && !ws.knowsLarge) stop('This is a large room. Install the latest app, or refresh the page, to join.');
     if (room.settings.mercy && !ws.knowsMercy) stop('This room plays No Mercy. Install the latest app, or refresh the page, to join.');
-    if (room.settings.teams && !ws.knowsTeams) stop('This room plays 2 vs 2. Install the latest app, or refresh the page, to join.');
+    if (room.settings.teams && !ws.knowsTeams) stop('This room plays in teams. Install the latest app, or refresh the page, to join.');
     const player = addPlayer(room, { name: cleanName(m.name), avatar: cleanAvatar(m.avatar), ws });
     // Mid-round joiners watch, and are dealt in when the next round starts.
     if (inRound(room)) room.game.log({ t: 'joined', name: player.name, watch: player.watch });
@@ -583,7 +590,7 @@ const outside = {
 const hostOnly = {
   addBot(room, m) {
     if (isBusy(room)) stop('Wait for the round to end.');
-    if (seated(room).length >= MAX_PLAYERS) stop(`A room holds ${MAX_PLAYERS} ${room.watch ? 'robots' : 'players'}.`);
+    if (seated(room).length >= maxOf(room)) stop(`This room holds ${maxOf(room)} ${room.watch ? 'robots' : 'players'}.${room.settings.big ? '' : ' Turn on Large room for up to 8.'}`);
     // The host picks robots from a list kept on their own device; rid is its place there.
     const rid = cleanRid(m.rid);
     if (rid && room.players.some((p) => p.rid === rid)) return;
@@ -628,9 +635,14 @@ const hostOnly = {
     }
     if (m.teams === true && !room.settings.teams) {
       const old = humans(room).find((p) => p.ws && !p.ws.knowsTeams);
-      if (old) stop(`${old.name} needs the latest app before you can play 2 vs 2.`);
+      if (old) stop(`${old.name} needs the latest app before you can play in teams.`);
     }
-    for (const key of ['single', 'hard', 'playOn', 'mercy', 'teams', 'lively']) if (typeof m[key] === 'boolean') room.settings[key] = m[key];
+    if (m.big === true && !room.settings.big) {
+      const old = humans(room).find((p) => p.ws && !p.ws.knowsLarge);
+      if (old) stop(`${old.name} needs the latest app before you can turn on Large room.`);
+    }
+    if (m.big === false && room.settings.big && (room.watch ? seated(room) : room.players).length > SMALL_ROOM) stop(`Remove ${room.watch ? 'robots' : 'players'} until ${SMALL_ROOM} are left, then turn off Large room.`);
+    for (const key of ['single', 'hard', 'playOn', 'mercy', 'teams', 'big', 'lively']) if (typeof m[key] === 'boolean') room.settings[key] = m[key];
     if (m.tongue === 'hinglish' || m.tongue === 'english') room.settings.tongue = m.tongue;
   },
   team(room, m) {
@@ -786,6 +798,7 @@ function onMessage(ws, raw) {
   if (m.nm === true) ws.knowsMercy = true;
   if (m.tm === true) ws.knowsTeams = true;
   if (m.wr === true) ws.knowsWatch = true;
+  if (m.lg === true) ws.knowsLarge = true;
   try {
     if (!ws.seat) {
       if (has(outside, m.t)) outside[m.t](ws, m);
@@ -826,7 +839,7 @@ function onIdentity(ws) {
   broadcast(room);
 }
 
-const social = createSocial({ send, cleanName, cleanAvatar, onIdentity });
+const social = createSocial({ send, maxOf, cleanName, cleanAvatar, onIdentity });
 
 const wss = new WebSocketServer({ server, maxPayload: 16 * 1024 });
 wss.on('connection', (ws) => {
@@ -835,6 +848,7 @@ wss.on('connection', (ws) => {
   ws.away = false;
   ws.knowsTeams = false; // and 2 vs 2
   ws.knowsWatch = false; // and rooms where only robots play
+  ws.knowsLarge = false; // and large rooms, with up to 8 players
   ws.knowsMercy = false; // this app can show the +6 and +10 cards
   ws.tellsReady = false; // this app reports when its animations are done
   ws.alive = true;

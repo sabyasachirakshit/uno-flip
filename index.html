@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>DuskTurn</title>
-<meta name="description" content="A two-sided card game for 2 to 4 players.">
+<meta name="description" content="A two-sided card game for 2 to 8 players.">
 <meta name="theme-color" content="#bfe3f0">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.png">
@@ -19,7 +19,7 @@
   --disc: #ffffff; --disc-ink: #12304a;
   --red: #e2413b; --yellow: #f5b81c; --green: #2e9e5b; --blue: #2672d9;
   --pink: #f0569b; --teal: #16b5a8; --orange: #f47b2a; --purple: #8a5cf0;
-  --cw: 66px;
+  --cw: 66px; --orb: 228px; --pile: 74px;
 }
 body.dark {
   --sky: #1d1a47; --land: #0f0d2c; --land-ink: #f0edff; --ink: #f0edff; --soft: #b9b3e6;
@@ -260,6 +260,26 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
 .msg.secret { font-family: ui-monospace, Menlo, Consolas, monospace; letter-spacing: .04em; word-break: break-all; opacity: .75; }
 .msg small { display: block; font: 600 12px/1.4 system-ui, sans-serif; letter-spacing: 0; color: var(--soft); }
 .chatnote { font-size: 13px; font-weight: 600; color: var(--soft); padding: 0 20px 6px; } .chatnote[hidden] { display: none; }
+/* ---------- five to eight players ---------- */
+/* Small seats around the circle: two on a side, the rest along the top. */
+.rim { display: flex; min-width: 0; min-height: 0; }
+.rim-t { grid-area: top; justify-content: center; gap: 6px; padding: 2px 0 4px; }
+.rim-t .seat { flex: 1 1 0; max-width: 118px; }
+.rim-l { grid-area: left; flex-direction: column-reverse; } .rim-r { grid-area: right; flex-direction: column; }
+.rim-l, .rim-r { width: 80px; justify-content: space-evenly; }
+.seat.mini { --cw: 19px; gap: 4px; flex-shrink: 0; }
+.seat.mini .who { flex-direction: column; gap: 4px; width: 100%; padding: 6px 4px 4px; border-radius: 16px; font-size: 13px; }
+.seat.mini .av { --s: 34px; }
+.seat.mini .nm { max-width: 100%; } .seat.mini .n { right: -17px; }
+.seat.mini .fanned { width: 100%; height: calc(var(--cw) * 1.46); justify-content: center; padding: 0 12px 0 2px; }
+.seat.mini .fanned i { flex: 0 1 8px; }
+.seat.mini .fanned.medal { padding: 0; font-size: 24px; height: 28px; }
+.seat.mini .gone-tag { padding: 3px 8px; border-radius: 9px; font-size: 12px; }
+.seat.mini .lives { gap: 4px; flex-direction: row; } .seat.mini .lives i { width: 8px; height: 8px; }
+.tight .rim-l .fanned:not(.medal), .tight .rim-r .fanned:not(.medal) { height: 0; visibility: hidden; margin-top: -4px; }
+.tight .rim-l .medal, .tight .rim-r .medal { height: 22px; font-size: 18px; margin-top: -3px; }
+.tighter .rim .mini .who { padding: 4px 4px 2px; font-size: 12px; gap: 2px; } .tighter .rim .mini .av { --s: 27px; } .tighter .rim .mini .n { height: 19px; min-width: 21px; font-size: 12px; }
+.slim .rim-l .mini .nm, .slim .rim-r .mini .nm, .slim .rim-l .lives, .slim .rim-r .lives { display: none; } .slim .rim-l .mini .who, .slim .rim-r .mini .who { padding: 1px; } .slim .rim-l .mini .av, .slim .rim-r .mini .av { --s: 23px; } .slim .rim .mini { gap: 0; }
 .gone-tag { padding: 5px 12px; border-radius: 11px; background: #d3222f; color: #fff; font-weight: 700; font-size: 14px; }
 .seat.out .n { background: var(--glow); color: var(--glow-ink); }
 .medal { font: 34px/1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
@@ -270,7 +290,7 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
 
 #mid { grid-area: mid; min-width: 0; min-height: 0; position: relative; display: grid; place-items: center; overflow: hidden; }
 .orb {
-  --c: var(--line); position: absolute; top: 50%; left: 50%; width: min(228px, 92%, calc(100cqh - 24px)); aspect-ratio: 1; translate: -50% -50%;
+  --c: var(--line); position: absolute; top: 50%; left: 50%; width: min(var(--orb), 92%, calc(100cqh - 24px)); aspect-ratio: 1; translate: -50% -50%;
   border-radius: 50%; background: var(--c); transition: background-color .3s;
 }
 .orb::before {
@@ -283,7 +303,7 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
 .orb.any { background: conic-gradient(var(--a) 25%, var(--b) 0 50%, var(--d) 0 75%, var(--e) 0); }
 .flipping .orb { animation: setrise .7s ease-in-out; }
 @keyframes setrise { 45% { transform: translateY(130%); } 46% { transform: translateY(-130%); } }
-.piles { position: relative; display: flex; gap: 12px; align-items: center; --cw: min(74px, 29cqw, 30cqh); }
+.piles { position: relative; display: flex; gap: 12px; align-items: center; --cw: min(var(--pile), 29cqw, 30cqh); }
 /* Arrows around the piles show which way play is going. */
 .dirs { position: absolute; inset: 4%; width: 92%; height: 92%; color: #fff; opacity: .9; transition: transform .4s; }
 .dirs.back { transform: scaleX(-1); }
@@ -459,11 +479,11 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
 .targets button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 14px 4px 6px; border-radius: 22px; background: var(--sky); font-weight: 700; }
 .targets button:first-child { padding-left: 14px; } .targets .av { --s: 32px; }
 .targets [aria-pressed="true"] { background: var(--ink); color: var(--paper); }
-.emojis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
-.emojis button { height: 52px; border-radius: 14px; background: var(--sky); font: 28px/1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
-.lines { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.emojis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.emojis button { height: 52px; padding: 0; border-radius: 14px; background: var(--sky); font: 28px/1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
+.lines { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
 .lines button { min-height: 50px; padding: 8px 12px; border-radius: 14px; background: var(--sky); font-weight: 600; font-size: 15px; line-height: 1.25; text-align: left; }
-.rightnow { display: grid; gap: 10px; padding: 12px; border-radius: 18px; background: var(--glow); color: var(--glow-ink); }
+.rightnow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px; border-radius: 18px; background: var(--glow); color: var(--glow-ink); }
 .rightnow h3 { margin: 0; } .rightnow .emojis button, .rightnow .lines button { background: #fff; color: #12304a; }
 .av .mood { position: absolute; left: -11px; top: -11px; z-index: 2; font: 25px/1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; font-style: normal; filter: drop-shadow(0 2px 2px #0006); }
 .robot .rn { min-width: 0; display: grid; gap: 1px; } .robot .rn small { font-size: 13px; font-weight: 600; opacity: .8; }
@@ -565,14 +585,60 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
 #lobby:not([hidden]) ~ #toast, #table:not([hidden]) ~ #toast { top: calc(4px + env(safe-area-inset-top)); padding-block: 9px; }
 #net { position: fixed; inset: 0 0 auto; z-index: 30; background: #a3271f; color: #fff; text-align: center; font-weight: 600; padding: calc(8px + env(safe-area-inset-top)) 16px 8px; }
 
-@media (max-height: 640px) { :root { --cw: 58px; } .seat .av { --s: 34px; } .seat { --cw: 28px; } #hand { padding-top: 18px; padding-bottom: 8px; } .hrow + .hrow { margin-top: 14px; } }
+@media (max-height: 640px) { :root { --cw: 58px; } .seat .av { --s: 34px; } .seat { --cw: 28px; } .seat.mini { --cw: 16px; } .seat.mini .av { --s: 31px; } #hand { padding-top: 18px; padding-bottom: 8px; } .hrow + .hrow { margin-top: 14px; } }
+/* Tablets and computers: the table uses the whole screen and everything on it grows. */
+@media (min-width: 700px) and (min-height: 481px) {
+  :root { --orb: 330px; --pile: 104px; --cw: 66px; }
+  #table { max-width: none; }
+  .bar, #board { width: 100%; max-width: 1240px; margin: 0 auto; }
+  .bar { padding: 10px 28px 4px; font-size: 18px; } #board { padding: 0 24px; }
+  .under, .turnrow, .acts { width: 100%; max-width: 640px; margin-inline: auto; }
+  #board:not(.many) { max-width: 960px; }
+  #ticker { font-size: 16px; } #status { font-size: 20px; }
+  .seat { --cw: 44px; } .seat.left, .seat.right { width: 112px; }
+  .seat .who { font-size: 18px; } .seat.left .who, .seat.right .who { font-size: 16px; padding: 9px 6px; }
+  .seat .av { --s: 48px; } .top .fanned { width: 460px; } .seat.top.partner { --cw: 56px; }
+  .rim-t { gap: 16px; } .rim-t .seat { max-width: 190px; } .rim-l, .rim-r { width: 150px; }
+  .seat.mini { --cw: 34px; gap: 8px; } .seat.mini .av { --s: 44px; }
+  .seat.mini .who { flex-direction: row; gap: 14px; width: auto; padding: 5px 14px 5px 6px; border-radius: 28px; font-size: 16px; }
+  .seat.mini .fanned { padding-right: 22px; } .seat.mini .fanned i { flex-basis: 13px; }
+  .seat.mini .fanned.medal { height: 44px; font-size: 36px; } .seat.mini .gone-tag { font-size: 14px; padding: 5px 12px; }
+  .seat.mini .lives { flex-direction: column; } .seat.mini.partner, .seat.mini.open { --cw: 40px; }
+  .shelf { padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
+}
+@media (min-width: 700px) and (min-height: 760px) { :root { --cw: 74px; } }
+@media (min-width: 700px) and (min-height: 860px) { :root { --cw: 88px; } }
+@media (min-width: 1000px) and (min-height: 481px) { .rim-l, .rim-r { width: 190px; } }
+@media (min-width: 760px) and (min-height: 1000px) {
+  :root { --orb: 420px; --pile: 128px; }
+  .rim-l, .rim-r { width: 172px; } .rim-t .seat { max-width: 220px; }
+  .seat.mini, .seat.mini.partner, .seat.mini.open { --cw: 48px; } .seat.mini .av { --s: 52px; } .seat.mini .who { font-size: 18px; }
+  .seat.mini .fanned { padding-right: 30px; } .seat.mini .fanned i { flex-basis: 17px; }
+}
+@media (max-width: 559px) and (min-height: 760px) {
+  .seat.mini { --cw: 23px; gap: 6px; } .seat.mini .av { --s: 42px; } .seat.mini .who { font-size: 14px; padding: 7px 4px 5px; } .rim-l, .rim-r { width: 86px; }
+}
+/* A phone on its side: the table on the left, your cards on the right. */
+@media (min-width: 560px) and (max-height: 480px) {
+  #table { max-width: none; display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1.2fr) minmax(0, 1fr); padding-left: env(safe-area-inset-left); }
+  .shelf { grid-area: 1 / 2 / -1 / 3; display: flex; flex-direction: column; justify-content: center; min-width: 0; padding-right: env(safe-area-inset-right); }
+  .bar { padding-top: 2px; min-height: 40px; } .under { min-height: 44px; }
+  .rim-t .fanned:not(.medal) { height: 0; visibility: hidden; margin-top: -4px; }
+  .top .fanned { width: 240px; }
+}
+/* The lobby fits next to its settings on a wide screen. */
+.lcol { display: contents; }
+@media (min-width: 900px) and (min-height: 481px) {
+  #lobby:not([hidden]) { max-width: 1040px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 44px; align-content: start; }
+  .lcol { display: flex; flex-direction: column; gap: 18px; min-width: 0; padding-top: 22px; } .lcol .codebox { padding-top: 0; }
+}
 /* Older phones, whose browser lacks some newer CSS. */
 @supports not (background: color-mix(in srgb, red, blue)) {
   .card { background: linear-gradient(transparent 68%, #06142b59 0), var(--c); }
 }
 @supports not (width: 1cqw) {
-  .orb { width: min(228px, 88%, 25.5vh); }
-  .piles { --cw: min(74px, 17vw, 8.8vh); }
+  .orb { width: min(var(--orb), 88%, 25.5vh); }
+  .piles { --cw: min(var(--pile), 17vw, 8.8vh); }
 }
 @supports not (translate: 0 0) {
   .orb, #choosing { transform: translate(-50%, -50%); }
@@ -611,6 +677,7 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
 </main>
 
 <main id="lobby" class="screen" hidden>
+  <div class="lcol">
   <div class="codebox">
     <button class="chatbtn" data-chat aria-label="Open room chat"><svg aria-hidden="true"><use href="#k-chat"/></svg><span class="badge" hidden></span></button>
     <p>Room code</p>
@@ -620,10 +687,13 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
   <ul class="people" id="people"></ul>
   <div class="sides" id="sides" hidden></div>
   <button class="btn quiet" id="addbot">Choose robot players</button>
+  </div>
+  <div class="lcol">
   <div class="opts">
+    <label class="full">Room size<select id="size"><option value="small">Up to 4 players</option><option value="big">Large room, up to 8 players</option></select></label>
     <label>Starting cards<select id="handsize"><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option></select></label>
     <label>Play to<select id="target"><option value="0">One round</option><option value="200">200 points</option><option value="500">500 points</option><option value="b3">Best of 3 (first to 3 wins)</option><option value="b5">Best of 5 (first to 5 wins)</option></select></label>
-    <label class="full">Teams<select id="teams"><option value="off">Off, everyone for themselves</option><option value="on">2 vs 2</option></select></label>
+    <label class="full">Teams<select id="teams"><option value="off">Off, everyone for themselves</option><option value="on" id="teamson">2 vs 2</option></select></label>
     <label class="full">When someone wins<select id="playon"><option value="on">Keep playing until one player is left</option><option value="off">End the game</option></select><small id="playonnote"></small></label>
     <label class="full">1 card per turn<select id="single"><option value="off">Off, play all matching cards together</option><option value="on">On</option></select></label>
     <label class="full">Hard mode<select id="hard"><option value="off">Off, draw one card if nothing matches</option><option value="on">On, keep drawing until a card matches</option></select></label>
@@ -639,6 +709,7 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
   </div>
   <div class="row"><button class="btn quiet" data-settings>Settings</button><button class="btn quiet" data-rules>How to play</button></div>
   <button class="btn quiet" data-leave>Leave room</button>
+  </div>
 </main>
 
 <main id="shuffle" class="screen" hidden>
@@ -829,9 +900,9 @@ const STATUS = { online: 'Online', away: 'Away', offline: 'Offline' };
 // How a robot feels, shown on its picture during a game.
 const MOODS = { smug: ['😏', 'smug'], worried: ['😟', 'worried'], grumpy: ['😤', 'grumpy'], angry: ['😡', 'angry'], furious: ['🤬', 'furious'], quit: ['🙄', 'sulking'], happy: ['😎', 'happy'], sad: ['😭', 'sad'] };
 const moodEl = (p) => (p && MOODS[p.mood] ? el('i', { class: 'mood', title: `Feeling ${MOODS[p.mood][1]}` }, MOODS[p.mood][0]) : null);
-const PERSONAS = [['joker', 'Joker'], ['hothead', 'Hothead'], ['cool', 'Cool and calm'], ['drama', 'Drama star'], ['sweet', 'Sweetheart'], ['smug', 'Show-off'], ['bhai', 'Mumbai bhai'], ['delhi', 'Delhi wala'], ['aunty', 'Nosy aunty'], ['uncle', 'Uncle ji'], ['gamer', 'Gamer'], ['filmy', 'Filmy'], ['student', 'Engineering student'], ['corporate', 'Office guy'], ['foodie', 'Foodie'], ['cricket', 'Cricket fan'], ['shayar', 'Shayar'], ['gyaani', 'Gyaani baba'], ['lover', 'Hopeless romantic'], ['genz', 'Gen Z'], ['sleepy', 'Sleepy'], ['kanjoos', 'Kanjoos'], ['detective', 'Detective'], ['mummy', 'Strict mummy'], ['newbie', 'First-timer'], ['neta', 'Neta ji'], ['anchor', 'News anchor'], ['logic', 'Logician'], ['deduce', 'Deductive thinker'], ['induce', 'Inductive thinker'], ['abduct', 'Abductive thinker'], ['fallacy', 'Fallacy spotter'], ['paradox', 'Paradox lover'], ['socrates', 'Socratic thinker'], ['sceptic', 'Skeptic'], ['stoic', 'Stoic'], ['exist', 'Existentialist'], ['nihil', 'Nihilist'], ['absurd', 'Absurdist'], ['kant', 'Kantian'], ['utility', 'Utilitarian'], ['fate', 'Determinist'], ['tapri', 'Chai philosopher']];
+const PERSONAS = [['joker', 'Joker'], ['hothead', 'Hothead'], ['cool', 'Cool and calm'], ['drama', 'Drama star'], ['sweet', 'Sweetheart'], ['smug', 'Show-off'], ['bhai', 'Mumbai bhai'], ['delhi', 'Delhi wala'], ['aunty', 'Nosy aunty'], ['uncle', 'Uncle ji'], ['gamer', 'Gamer'], ['filmy', 'Filmy'], ['student', 'Engineering student'], ['corporate', 'Office guy'], ['foodie', 'Foodie'], ['cricket', 'Cricket fan'], ['shayar', 'Shayar'], ['gyaani', 'Gyaani baba'], ['lover', 'Hopeless romantic'], ['genz', 'Gen Z'], ['sleepy', 'Sleepy'], ['kanjoos', 'Kanjoos'], ['detective', 'Detective'], ['mummy', 'Strict mummy'], ['newbie', 'First-timer'], ['neta', 'Neta ji'], ['anchor', 'News anchor'], ['logic', 'Logician'], ['deduce', 'Deductive thinker'], ['induce', 'Inductive thinker'], ['abduct', 'Abductive thinker'], ['fallacy', 'Fallacy spotter'], ['paradox', 'Paradox lover'], ['socrates', 'Socratic thinker'], ['sceptic', 'Skeptic'], ['stoic', 'Stoic'], ['exist', 'Existentialist'], ['nihil', 'Nihilist'], ['absurd', 'Absurdist'], ['kant', 'Kantian'], ['utility', 'Utilitarian'], ['fate', 'Determinist'], ['tapri', 'Chai philosopher'], ['tsundere', 'Tsundere'], ['yandere', 'Yandere'], ['kuudere', 'Kuudere'], ['dandere', 'Shy dandere'], ['himedere', 'Princess himedere'], ['chuuni', 'Chuunibyou'], ['shonen', 'Shonen hero'], ['villain', 'Anime villain'], ['sensei', 'Old sensei'], ['otaku', 'Otaku']];
 // The same list, in groups, for the drop-down.
-const PERSONA_GROUPS = [['Philosophers', ['logic', 'deduce', 'induce', 'abduct', 'fallacy', 'paradox', 'socrates', 'sceptic', 'stoic', 'exist', 'nihil', 'absurd', 'kant', 'utility', 'fate', 'tapri']], ['Desi', ['bhai', 'delhi', 'aunty', 'uncle', 'filmy', 'cricket', 'shayar', 'gyaani', 'kanjoos', 'mummy', 'neta', 'anchor']]];
+const PERSONA_GROUPS = [['Anime', ['tsundere', 'yandere', 'kuudere', 'dandere', 'himedere', 'chuuni', 'shonen', 'villain', 'sensei', 'otaku']], ['Philosophers', ['logic', 'deduce', 'induce', 'abduct', 'fallacy', 'paradox', 'socrates', 'sceptic', 'stoic', 'exist', 'nihil', 'absurd', 'kant', 'utility', 'fate', 'tapri']], ['Desi', ['bhai', 'delhi', 'aunty', 'uncle', 'filmy', 'cricket', 'shayar', 'gyaani', 'kanjoos', 'mummy', 'neta', 'anchor']]];
 PERSONA_GROUPS.unshift(['Everyday', PERSONAS.map(([id]) => id).filter((id) => !PERSONA_GROUPS.some(([, ids]) => ids.includes(id)))]);
 const personaName = (id) => (PERSONAS.find(([x]) => x === id) || ['', ''])[1];
 const dotFor = (p) => (p && p.bot ? el('i', { class: 'dot bot', title: 'Robot' }, '🤖') : dot(p && p.status));
@@ -876,7 +947,8 @@ function say(t, extra) {
 }
 function enter(msg) {
   msg.v = 2; // these rules need a server and app of the same age
-  msg.tm = true; // and 2 vs 2 teams
+  msg.tm = true; // and teams
+  msg.lg = true; // and large rooms, with up to 8 players
   msg.tz = new Date().getTimezoneOffset(); // robots know when it is late
   msg.wr = true; // and rooms where only robots play
   msg.nm = true; // this app can show the No Mercy cards
@@ -1606,11 +1678,14 @@ const seatOf = (id) => document.querySelector(`.seat[data-id="${id}"]`);
 let watching = null, dealing = false;
 const isWatching = () => !!(state && state.game && state.game.hands);
 const bottomId = () => (isWatching() && state.game.hands[watching] ? watching : state.you);
-const handOf = (st, id) => (st.game.hands && st.game.hands[id]) || (st.game.partner && st.game.partner.id === id && st.game.partner.cards) || (id === st.you ? st.game.hand : []);
+// Partners whose cards you can see: one in 2 vs 2, more in a large room.
+const matesIn = (g) => (g && (g.partners || (g.partner ? [g.partner] : []))) || [];
+const mateIn = (g, id) => matesIn(g).find((x) => x.id === id);
+const handOf = (st, id) => (st.game.hands && st.game.hands[id]) || (mateIn(st.game, id) || {}).cards || (id === st.you ? st.game.hand : []);
 const spotOf = (id) => {
   if (id === bottomId()) return { ...middle($('hand')), turn: 0, size: 0.9 };
   const seat = seatOf(id); if (!seat) return null;
-  return { ...middle(seat.querySelector('.fanned')), turn: seat.classList.contains('left') ? 90 : seat.classList.contains('right') ? -90 : 0, size: 0.46 };
+  return { ...middle(seat.querySelector('.fanned')), turn: seat.classList.contains('left') ? 90 : seat.classList.contains('right') ? -90 : 0, size: seat.classList.contains('mini') ? 0.32 : 0.46 };
 };
 const done = (anim, ms) => Promise.race([anim.finished.catch(() => {}), wait(ms + 150)]);
 
@@ -1803,7 +1878,7 @@ async function dealOut(m) {
   const mine = g.hands ? watching : state.you;
   state = { ...m, events: [], game: { ...g, hands: g.hands ? Object.fromEntries(ids.map((id) => [id, []])) : null, hand: [], turn: null, next: null, drawCount: left, seats: g.seats.map((x) => ({ ...x, count: 0 })) } };
   // Room for the finished hand from the start, so nothing jumps while dealing.
-  const rows = g.hand.length > 9 ? 2 : 1, cw = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cw'));
+  const rows = g.hand.length > perRow() ? 2 : 1, cw = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cw'));
   $('hand').style.minHeight = rows === 2 ? `${cw * twoRows() * 1.46 * 2 + 52}px` : '';
   renderTable(null);
   $('shuffle').hidden = false; $('stop').parentNode.style.visibility = 'hidden';
@@ -1813,7 +1888,7 @@ async function dealOut(m) {
   $('shuffle').hidden = true; $('stop').parentNode.style.visibility = ''; shuffleShow.stop();
   if (gone()) return;
 
-  const step = total > 32 ? 95 : 115, flights = [], counts = {};
+  const step = total > 60 ? 54 : total > 48 ? 70 : total > 32 ? 95 : 115, flights = [], counts = {};
   for (let k = 0; k < total; k++) {
     const id = ids[k % ids.length], card = id === mine ? g.hand[Math.floor(k / ids.length)] : null;
     const deck = middle(pack), from = { x: deck.x, y: deck.y }, to = spotOf(id);
@@ -1900,10 +1975,12 @@ function rulesText() {
     el('dl', {}, el('dt', {}, cardEl({ kind: 'wild6', color: null }, 'light')), el('dd', {}, 'Adds 6 cards to the pile.'), el('dt', {}, cardEl({ kind: 'wild10', color: null }, 'dark')), el('dd', {}, 'Adds 10 cards. The highest plus card there is.')),
     p('When someone plays a plus card on you, answer with an equal or higher one of any color. The pile grows and moves to the next player. A lower card won’t work: no +2 on a +4, and no +4 on a +6. If you can’t answer, you take the whole pile and miss your turn.'),
     p('In No Mercy, a +4 can be played at any time and can’t be challenged. Everyone starts with at least one +4, +6 or +10. “Draw until color” cards can’t be used to answer.'),
-    p('The Mercy rule: if you ever have 25 cards or more, you’re out of the game. You can keep watching. In a 2 vs 2 game, your whole team loses right away, so look after your partner.'),
-    el('h3', {}, '2 vs 2 teams'),
-    p('With 4 players, the host can turn on teams and pick who plays together. Partners sit opposite each other, and the team wins as soon as either partner finishes. In a points match, both partners score the cards left in the other team’s hands. If one partner is out, the other plays on alone, except in No Mercy, where the team loses right away.'),
-    p('You can see your partner’s cards during the game, but only the side that is up. Tap your partner for a bigger look. The room chat becomes a team chat: only your partner can read it, and the other team sees scrambled text.'),
+    p('The Mercy rule: if you ever have 25 cards or more, you’re out of the game. You can keep watching. In a team game, your whole team loses right away, so look after your partners.'),
+    el('h3', {}, 'Large room'),
+    p('A normal room holds 4 players. In the lobby, the host can turn on Large room for up to 8. With more than 4 players, two decks are shuffled together so the cards last.'),
+    el('h3', {}, 'Teams'),
+    p('With 4 players, the host can turn on 2 vs 2 and pick who plays together. Partners sit opposite each other, and the team wins as soon as either partner finishes. In a large room, teams can also be 3 vs 3 or 4 vs 4, and everyone in the winning team wins. In a points match, all partners score the cards left in the other team’s hands. If one partner is out, the rest of the team plays on, except in No Mercy, where the team loses right away.'),
+    p('You can see your partner’s cards during the game, but only the side that is up. Tap your partner for a bigger look. The room chat becomes a team chat: only your team can read it, and the other team sees scrambled text.'),
     el('h3', {}, 'Best of 3 and best of 5'),
     p('In a best of 3, the first to win 3 rounds wins the match. In a best of 5, it’s the first to win 5 rounds. The room also counts how many games each player has won.'),
     el('h3', {}, 'Time limit'),
@@ -1913,9 +1990,9 @@ function rulesText() {
     p('In a one-round game, the others can keep playing until one player is left. Once you finish, you can watch everyone’s cards and switch between players.'),
     el('h3', {}, 'Robots'),
     p('In the lobby, the host can choose which robots play. In Settings you can rename them, change their faces, and keep up to 20.'),
-    p('On the first screen, tap “Watch robots play” for a game with robots only. Choose 2 to 4 robots, set the rules, and watch everyone’s cards. Friends can join with the room code and watch with you.'),
+    p('On the first screen, tap “Watch robots play” for a game with robots only. Choose 2 to 4 robots, or up to 8 in a large room, set the rules, and watch everyone’s cards. Friends can join with the room code and watch with you.'),
     el('h3', {}, 'Teasing and friends'),
-    p('Robots have personalities, 43 to choose from, with 16 philosophers among them. Ask those about modus ponens, free will or the trolley problem. They chat, tease, answer back, hold grudges, and get upset when their cards pile up. Pick each robot’s personality in Settings. In the lobby, choose Hinglish or English, or switch the talking off.'),
+    p('Robots have personalities, 53 to choose from. A yandere is hopelessly in love with whoever made the room, and says so by name. Ask the 16 philosophers about modus ponens, free will or the trolley problem. They chat, tease, answer back, hold grudges, and get upset when their cards pile up. Pick each robot’s personality in Settings. In the lobby, choose Hinglish or English, or switch the talking off.'),
     p('Holding 25 cards or more? You can rage quit: you finish last, but stay and watch. Robots do it too, once in a while. In No Mercy, 25 cards means you’re out anyway.'),
     p('Tap 😜 to throw an emoji or a cheeky line at someone. The ones that fit the moment come first. Tap a player’s avatar to add them as a friend. You can chat with friends and invite them to your room from the menu.'),
     el('h3', {}, 'Points'),
@@ -1993,11 +2070,11 @@ function receiveChat(m) {
 const teamChat = () => !!(state && state.settings.teams && !state.watch && state.phase !== 'lobby');
 function nameChat() {
   if (!roomChatOpen()) { $('chatnote').hidden = true; return; }
-  const team = teamChat(), mate = team && partnerOf(state.you);
+  const team = teamChat(), mates = team ? state.players.filter((p) => p.id !== state.you && teamOf(p.id) === teamOf(state.you)) : [], mate = mates.length === 1 && mates[0];
   $('chattitle').textContent = team ? '🔒 Team chat' : 'Room chat';
-  $('chattext').placeholder = team ? `Message ${mate ? mate.name : 'your partner'}` : 'Message the room';
+  $('chattext').placeholder = team ? `Message ${mate ? mate.name : 'your team'}` : 'Message the room';
   $('chatnote').hidden = !team;
-  $('chatnote').textContent = !team ? '' : mate && mate.bot ? `${state.settings.lively === false ? `${mate.name} is a robot, so nobody will read this.` : `Only ${mate.name} can read this, and robots like to answer.`} The other team only sees scrambled text.` : 'Only your partner can read this. The other team sees scrambled text.';
+  $('chatnote').textContent = !team ? '' : mate && mate.bot ? `${state.settings.lively === false ? `${mate.name} is a robot, so nobody will read this.` : `Only ${mate.name} can read this, and robots like to answer.`} The other team only sees scrambled text.` : 'Only your team can read this. The other team sees scrambled text.';
 }
 function drawChat() {
   for (const b of document.querySelectorAll('.badge')) { b.hidden = !unread; b.textContent = unread > 9 ? '9+' : unread; }
@@ -2009,7 +2086,7 @@ function drawChat() {
   log.replaceChildren(...(chatLog.length ? chatLog.map((x) => (x.from === myId
     ? el('div', { class: 'msg mine' }, x.text, x.team ? el('small', {}, '🔒 Team only') : null)
     : el('div', { class: 'line' }, avatarEl(x.avatar), el('div', { class: `msg${x.secret ? ' secret' : ''}` }, el('b', {}, x.name), x.text, x.secret ? el('small', {}, '🔒 Encrypted') : x.team ? el('small', {}, '🔒 Team only') : null))))
-    : [el('p', { class: 'none' }, teamChat() ? 'No messages yet. Plan something with your partner.' : 'No messages yet. Say hi to the room.')]));
+    : [el('p', { class: 'none' }, teamChat() ? 'No messages yet. Plan something with your team.' : 'No messages yet. Say hi to the room.')]));
   log.scrollTop = log.scrollHeight;
 }
 function openChat(friend) {
@@ -2178,7 +2255,7 @@ document.querySelectorAll('[data-friends]').forEach((b) => b.addEventListener('c
 // Tapping a player's avatar.
 // In the partner's player card: their hand again, big enough to read easily.
 function drawMateHand() {
-  const box = $('matehand'), mate = state && state.game && state.phase === 'playing' && state.game.partner;
+  const box = $('matehand'), mate = box && state && state.phase === 'playing' && mateIn(state.game, box.dataset.of);
   if (box && mate) box.replaceChildren(...sortHand(mate.cards).map((c) => cardEl(c.face, state.game.side)));
 }
 function openPlayer(id) {
@@ -2189,7 +2266,7 @@ function openPlayer(id) {
   sheet('player', el('div', { class: 'who-card' }, avatarEl(p.avatar, '', dotFor(p)), el('div', {}, el('b', {}, p.name), p.bot ? `Robot player. ${personaName(p.persona)}${MOODS[p.mood] ? `, feeling ${MOODS[p.mood][1]}` : ''}.` : known ? `Your friend. ${STATUS[p.status]}.` : STATUS[p.status])),
     p.wins ? el('p', {}, `Won ${p.wins} game${p.wins === 1 ? '' : 's'} in this room.`) : null,
     state.settings.bestOf && state.phase !== 'lobby' ? el('p', {}, `Rounds won: ${p.rounds || 0} of ${state.settings.bestOf}.`) : null,
-    ...(state.phase === 'playing' && state.game && state.game.partner && state.game.partner.id === id ? [el('h3', {}, 'Your partner’s cards'), el('div', { class: 'matehand', id: 'matehand' })] : []),
+    ...(state.phase === 'playing' && mateIn(state.game, id) ? [el('h3', {}, 'Your partner’s cards'), el('div', { class: 'matehand', id: 'matehand', 'data-of': id })] : []),
     mine ? btn('Change avatar', openFaces) : null,
     p.bot && state.host === state.you && robots.some((x) => x.id === p.rid) ? btn('Edit robots', openSettings) : null,
     mine ? btn('My profile', openProfile) : null,
@@ -2532,6 +2609,7 @@ $('minutes').addEventListener('change', () => {
 $('minutes').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('minutes').blur(); });
 
 $('teams').onchange = () => { say('settings', { teams: $('teams').value === 'on' }); $('teams').value = state.settings.teams ? 'on' : 'off'; };
+$('size').onchange = () => { say('settings', { big: $('size').value === 'big' }); $('size').value = state.settings.big ? 'big' : 'small'; };
 $('mercy').onchange = () => { say('settings', { mercy: $('mercy').value === 'on' }); $('mercy').value = state.settings.mercy ? 'on' : 'off'; };
 // "Play to" is one list: a round, a number of points, or a number of rounds won.
 const playTo = () => { const v = $('target').value; return v[0] === 'b' ? { target: 0, bestOf: +v.slice(1) } : { target: +v, bestOf: 0 }; };
@@ -2545,19 +2623,18 @@ const winsEl = (p) => (p && p.wins ? el('span', { class: 'wins', role: 'img', 'a
 const TEAMS = ['Day team', 'Night team'];
 const teamOf = (id) => { const p = state.players.find((x) => x.id === id); return state.settings.teams && p && !p.watch ? p.team : null; };
 const teamTag = (team, text = TEAMS[team]) => el('span', { class: `teamtag t${team}` }, text);
-const partnerOf = (id) => state.players.find((p) => p.id !== id && p.team === teamOf(id));
 // Two boxes, one for each team. The host taps a player to move them across.
 function renderSides(host) {
   const box = $('sides'); box.hidden = !state.settings.teams;
   if (box.hidden) return false;
   const side = (team) => seated().filter((p) => p.team === team);
   box.replaceChildren(...[0, 1].map((team) => el('section', { class: `side t${team}` },
-    el('h3', {}, TEAMS[team], el('span', {}, `${side(team).length} of 2`)),
+    el('h3', {}, TEAMS[team], el('span', {}, state.settings.big ? String(side(team).length) : `${side(team).length} of 2`)),
     ...side(team).map((p) => el('button', {
       disabled: !host, 'aria-label': host ? `Move ${p.name} to the ${TEAMS[1 - team].toLowerCase()}` : p.name, onclick: () => say('team', { id: p.id, team: 1 - team }),
     }, avatarEl(p.avatar), el('span', { class: 'nm' }, who(p.id)), host ? icon('k-move') : null)))),
-  el('p', { class: 'note' }, host ? 'Tap a player to move them to the other team. Partners sit opposite each other.' : 'The host picks the teams. Partners sit opposite each other.'));
-  return side(0).length !== 2 || side(1).length !== 2;
+  el('p', { class: 'note' }, `${host ? 'Tap a player to move them to the other team.' : 'The host picks the teams.'} ${state.settings.big ? 'The teams take turns around the table.' : 'Partners sit opposite each other.'}`));
+  return side(0).length !== side(1).length || side(0).length < 2;
 }
 
 function renderLobby() {
@@ -2594,10 +2671,12 @@ function renderLobby() {
   $('timenote').textContent = robotsOnly ? 'When time is up, the robot with the fewest cards wins.' : 'Each turn lasts 5 seconds. Anyone who runs out of time 3 times is out, but can keep watching.';
   if (document.activeElement !== $('minutes')) $('minutes').value = time || '';
   $('teams').value = state.settings.teams ? 'on' : 'off'; $('teams').disabled = !host;
-  if (state.settings.teams) { $('playon').value = 'off'; $('playon').disabled = true; $('playonnote').textContent = 'With teams, a round ends when either partner finishes.'; }
+  $('size').value = state.settings.big ? 'big' : 'small'; $('size').disabled = !host;
+  $('teamson').textContent = state.settings.big ? 'On, 2 vs 2 up to 4 vs 4' : '2 vs 2';
+  if (state.settings.teams) { $('playon').value = 'off'; $('playon').disabled = true; $('playonnote').textContent = 'With teams, a round ends as soon as one player of a team finishes.'; }
   const uneven = renderSides(host);
   $('start').hidden = !host; $('start').disabled = n < 2 || uneven;
-  $('lnote').textContent = !host ? 'Waiting for the host to start.' : n < 2 ? (robotsOnly ? 'Choose at least 2 robots to watch.' : 'You need at least 2 players.') : uneven ? (n < 4 ? `2 vs 2 needs 4 ${robotsOnly ? 'robots' : 'players'}. You have ${n}.` : `Put 2 ${robotsOnly ? 'robots' : 'players'} on each team.`) : robotsOnly ? `${n} robots are ready. You just watch.` : `${n} of ${state.max} players are in.`;
+  $('lnote').textContent = !host ? 'Waiting for the host to start.' : n < 2 ? (robotsOnly ? 'Choose at least 2 robots to watch.' : 'You need at least 2 players.') : uneven ? (n < 4 ? `Teams need at least 4 ${robotsOnly ? 'robots' : 'players'}. You have ${n}.` : n % 2 ? `Teams need an even number of ${robotsOnly ? 'robots' : 'players'}. You have ${n}.` : `Put ${n / 2} ${robotsOnly ? 'robots' : 'players'} on each team.`) : robotsOnly ? `${n} robots are ready. You just watch.` : `${n} of ${state.max} players are in.`;
 }
 
 // ---------- table ----------
@@ -2707,14 +2786,16 @@ function playCard(card) {
   if (card.face.color || state.game.run) { say('play', { card: card.id }); moveSent(card.face, card.id); } else if (card.bluff) openWarn(card); else openPick(card);
 }
 
+// How many cards fit in one row before a second one is needed.
+const perRow = () => { const cw = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cw')); return Math.max(9, Math.floor(($('hand').clientWidth - 32 - cw) / (cw * 0.72)) + 1); };
 const twoRows = () => (innerHeight < 660 ? 0.74 : 0.88); // two rows of cards need to be smaller
 // Older browsers can't size the circle from the space it has, so measure it here.
 const measures = !(window.CSS && CSS.supports && CSS.supports('width', '1cqh'));
 function fitCircle() {
   if (!measures) return;
-  const { width, height } = $('mid').getBoundingClientRect(), size = Math.max(90, Math.min(228, width * 0.92, height - 24));
+  const { width, height } = $('mid').getBoundingClientRect(), css = getComputedStyle($('mid')), cap = (name) => parseFloat(css.getPropertyValue(name)), size = Math.max(90, Math.min(cap('--orb'), width * 0.92, height - 24));
   $('orb').style.width = $('orb').style.height = `${size}px`;
-  $('orb').nextElementSibling.style.setProperty('--cw', `${Math.min(74, width * 0.29, height * 0.3)}px`);
+  $('orb').nextElementSibling.style.setProperty('--cw', `${Math.min(cap('--pile'), width * 0.29, height * 0.3)}px`);
 }
 
 // ---------- scrollbar under the hand ----------
@@ -2756,7 +2837,7 @@ $('hand').addEventListener('wheel', (e) => {
 function renderHand(g, myTurn) {
   const sorted = sortHand(g.hand);
   const n = sorted.length, box = $('hand');
-  const rows = n > 9 ? 2 : 1, per = Math.ceil(n / rows);
+  const rows = n > perRow() ? 2 : 1, per = Math.ceil(n / rows);
   const order = `${rows}|${box.clientWidth}|${sorted.map((c) => `${c.id}${g.side}${faceName(c.face)}`)}`;
   const next = new Map();
   // Reuse card elements so an update from another player never swallows a tap.
@@ -2790,6 +2871,18 @@ function showPile(total) { $('pileup').hidden = !total; $('pileup').textContent 
 const livesEl = (g, s) => (g.chances && s && !state.watch ? el('span', { class: 'lives', role: 'img', 'aria-label': `${g.chances - s.missed} of ${g.chances} chances left` },
   ...Array.from({ length: g.chances }, (_, i) => el('i', { class: i < s.missed ? 'gone' : '' }))) : null);
 
+// How many sit on the left and along the top. Wide screens have room for a longer top row.
+const sidesFor = (n) => (innerWidth > innerHeight && innerWidth >= 900 && innerHeight > 480 ? [1, n - 2] : n > 5 ? [2, n - 4] : [1, n - 2]);
+// Two seats above each other need height. When a big hand takes it, first their little
+// cards go, then the seats shrink, and on the smallest phones the names go too.
+function fitSeats() {
+  const board = $('board'), rims = [...board.querySelectorAll('.rim-l, .rim-r')];
+  if (!rims.length) return;
+  const over = () => rims.some((x) => [...x.children].reduce((sum, c) => sum + c.offsetHeight + 5, 0) > x.clientHeight);
+  board.classList.remove('tight', 'tighter', 'slim');
+  for (const step of ['tight', 'tighter', 'slim']) if (over()) board.classList.add(step);
+}
+
 function renderTable(before) {
   show('table');
   const me = state.you, old = before && before.game;
@@ -2810,21 +2903,26 @@ function renderTable(before) {
   // rivals, in seating order starting after the hand at the bottom
   const at = g.seats.findIndex((s) => s.id === base);
   const rivals = [...g.seats.slice(at + 1), ...g.seats.slice(0, Math.max(0, at))];
-  // Clockwise from you: left, top, right.
-  const places = [[], ['top'], ['left', 'right'], ['left', 'top', 'right']][rivals.length] || [];
-  $('seats').replaceChildren(...rivals.slice(0, 3).map((s, i) => {
+  // Clockwise from you: left, top, right. From five players on, seats are smaller and share a side.
+  const many = rivals.length > 3, places = [[], ['top'], ['left', 'right'], ['left', 'top', 'right']][rivals.length] || [];
+  const seats = rivals.map((s, i) => {
     const p = state.players.find((x) => x.id === s.id) || { name: '?', online: true, status: 'online' };
-    const seen = spectate && g.hands[s.id], mate = !spectate && state.phase !== 'dealing' && g.partner && g.partner.id === s.id;
-    const faces = seen || (mate && g.partner.cards);
+    const seen = spectate && g.hands[s.id], mate = !spectate && state.phase !== 'dealing' && mateIn(g, s.id);
+    const faces = seen || (mate && mate.cards);
     return el('button', {
-      class: `seat ${places[i]}${g.turn === s.id ? ' now' : ''}${p.online ? '' : ' away'}${s.place || s.eliminated ? ' out' : ''}${seen ? ' open' : ''}${mate ? ' partner' : ''}`,
+      class: `seat ${many ? 'mini' : places[i]}${g.turn === s.id ? ' now' : ''}${p.online ? '' : ' away'}${s.place || s.eliminated ? ' out' : ''}${seen ? ' open' : ''}${mate ? ' partner' : ''}`,
       'aria-label': seen ? `Watch ${p.name}, ${cards(s.count)}` : `${p.name}, ${s.eliminated ? 'out of the game' : s.place ? `finished ${ordinal(s.place)}` : cards(s.count)}, ${STATUS[p.status] || ''}`,
       'data-id': s.id, type: 'button', onclick: () => { if (seen && !dealing) { watching = s.id; render(state); } else openPlayer(s.id); },
     },
     el('span', { class: 'who' }, avatarEl(p.avatar, g.turn === s.id ? 'on' : '', dotFor(p), moodEl(p), el('span', { class: 'n' }, s.place ? ordinal(s.place) : String(s.count))), el('span', { class: `nm${state.settings.teams ? ` t${p.team}` : ''}` }, s.id === me ? 'You' : p.name), livesEl(g, s)),
-    s.eliminated ? el('span', { class: 'gone-tag' }, s.quit ? 'Rage quit' : 'Out') : s.place ? el('span', { class: 'fanned medal' }, ['', '🥇', '🥈', '🥉', '🏁'][s.place])
+    s.eliminated ? el('span', { class: 'gone-tag' }, s.quit ? 'Rage quit' : 'Out') : s.place ? el('span', { class: 'fanned medal' }, ['', '🥇', '🥈', '🥉'][s.place] || '🏁')
       : el('span', { class: 'fanned' }, ...(faces ? sortHand(faces).slice(0, 30).map((c) => el('i', { 'data-card': c.id }, cardEl(c.face, g.side))) : Array.from({ length: Math.min(s.count, 30) }, () => el('i', {}, backEl())))));
-  }));
+  });
+  if (many) {
+    const [l, t] = sidesFor(rivals.length);
+    $('seats').replaceChildren(el('div', { class: 'rim rim-l' }, ...seats.slice(0, l)), el('div', { class: 'rim rim-t' }, ...seats.slice(l, l + t)), el('div', { class: 'rim rim-r' }, ...seats.slice(l + t)));
+  } else $('seats').replaceChildren(...seats);
+  $('board').className = many ? 'many' : '';
   $('dirs').classList.toggle('back', g.dir < 0);
 
   $('nextup').textContent = g.next ? `Next: ${who(g.next)}` : '';
@@ -2867,7 +2965,7 @@ function renderTable(before) {
   $('chatturn').textContent = g.turn === me ? 'Your turn' : '';
   if (!spectate && !g.seats.some((x) => x.id === me) && state.phase === 'playing') $('status').textContent = 'You’re in! You’ll get cards when this round ends.';
   renderHand(spectate ? { ...g, hand: g.hands[base].map((c) => ({ ...c, ok: false, bluff: false })) } : g, myTurn);
-  fitCircle();
+  fitSeats(); fitCircle();
   drawMateHand();
   const mine = g.seats.find((s) => s.id === me);
   const count = g.hand.length;
@@ -3060,7 +3158,7 @@ const RAGE_CARDS = 25;
 $('rage').onclick = () => {
   const more = state.settings.target > 0 || state.settings.bestOf > 0;
   sheet('rage', el('h2', {}, 'Rage quit?'),
-    el('p', {}, `You’ll throw all ${state.game.hand.length} cards in the air and finish last. You stay in the room and can watch ${state.settings.teams ? 'your partner play on alone' : 'everyone’s cards'}.`),
+    el('p', {}, `You’ll throw all ${state.game.hand.length} cards in the air and finish last. You stay in the room and can watch ${!state.settings.teams ? 'everyone’s cards' : matesIn(state.game).length > 1 ? 'your team play on' : 'your partner play on alone'}.`),
     el('p', {}, `You’re back in when the next ${more ? 'round' : 'game'} starts.`),
     btn('Rage quit', () => { say('rageQuit'); closeSheet(); render(state); }, 'main'), btn('Keep playing', () => { closeSheet(); render(state); }, 'quiet'));
 };
@@ -3102,7 +3200,8 @@ function renderShuffle() {
   show('shuffle');
   toldReady = ''; myClock = {};
   if (!shuffleShow.running || shuffleSeed !== seed) { shuffleSeed = seed; shuffleShow.start(seed, ms); }
-  $('deckcount').textContent = `Shuffling all ${fullDeck('light', !!state.settings.mercy).length} cards`;
+  const deckSize = fullDeck('light', !!state.settings.mercy).length, two = seated().length > 4; // more than 4 players need two decks
+  $('deckcount').textContent = two ? `Shuffling two decks, ${deckSize * 2} cards` : `Shuffling all ${deckSize} cards`;
   $('stop').classList.remove('pressed');
   $('stop').disabled = !host || left > 0;
   $('stopnote').textContent = !host ? `Only ${nameOf(state.host)} can stop the shuffle` : left > 0 ? 'Give everyone a moment to read the rules' : '';

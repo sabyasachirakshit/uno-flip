@@ -4,6 +4,7 @@
 // The words live in talk/: common.txt (anyone), people.txt (each personality),
 // replies.txt (answers in the chat), banter.txt (small talk) and asks.txt (questions).
 // Philosophers have their own: philosophers.txt, and what they share in philosophy*.txt.
+// So do the anime personalities, in anime*.txt.
 const fs = require('fs');
 const path = require('path');
 const ENGLISH = require('./talk/english.js');
@@ -24,13 +25,13 @@ const PERSONAS = {};
 {
   let block = null, school = null;
   const close = () => { if (block) { const { oh, yaar, lol, ...lines } = moments(block.body); PERSONAS[block.id] = { ...block.head, oh, yaar, lol, lines }; } };
-  for (const line of [...read('people.txt'), '@@philosophy', ...read('philosophers.txt')]) {
+  for (const line of [...read('people.txt'), '@@philosophy', ...read('philosophers.txt'), '@@anime', ...read('anime.txt')]) {
     if (line.startsWith('@@')) { close(); block = null; school = line.slice(2); continue; }
     if (!line.startsWith('@')) { block.body.push(line); continue; }
     close();
     const [id, name, rates, habits, gender = ''] = line.slice(1).split(' | '), [talk, early, rage] = rates.split(',').map(Number), words = habits.split(' '), habit = {};
     for (let i = 0; i < words.length; i += 2) habit[words[i]] = Number(words[i + 1]);
-    block = { id, body: [], head: { name, school, talk, early, rage, habit, she: gender === 'she' ? true : gender === 'he' ? false : null } };
+    block = { id, body: [], head: { name, school, talk, early, rage, habit, she: gender === 'she' ? true : gender === 'he' ? false : null, fan: gender === 'fan' } };
   }
   close();
 }
@@ -48,7 +49,7 @@ const talks = (name) => read(name).map((x) => { const both = x.startsWith('>> ')
 const questions = (name) => { const out = []; for (const line of read(name)) { const at = line.indexOf(':'), key = line.slice(0, at); if (key === 'ask') out.push({}); out[out.length - 1][key] = list(line.slice(at + 1)); } return out; };
 const BANTER = talks('banter.txt'), ASKS = questions('asks.txt');
 // What a group of personalities shares.
-const SCHOOLS = { philosophy: { lines: moments(read('philosophy.txt')), banter: talks('philosophy-talk.txt'), asks: questions('philosophy-asks.txt') } };
+const SCHOOLS = { philosophy: { lines: moments(read('philosophy.txt')), banter: talks('philosophy-talk.txt'), asks: questions('philosophy-asks.txt') }, anime: { lines: moments(read('anime-shared.txt')), banter: talks('anime-talk.txt'), asks: questions('anime-asks.txt') } };
 const PHILOSOPHY = ['ponens', 'tollens', 'deduct', 'induct', 'abduct', 'fallacy', 'paradox', 'freewill', 'meaning', 'egg', 'trolley', 'logic', 'philo']; // things to ask a philosopher
 
 // The same emoji, in the same order, as the app's tease sheet.
@@ -65,6 +66,7 @@ const THROW = {
 };
 // An emoji to end a message with, by how the moment feels.
 const TAILS = {
+  love: ['💕', '😍', '😊', '😘', '💖'],
   bad: ['😭', '😤', '🤦', '😩', '💀', '😒', '😫'], mad: ['😡', '😤', '🤬', '😠'], fun: ['😂', '😜', '😏', '🤣', '😈'], good: ['😎', '🔥', '🎉', '💪', '😁', '🙌'], soft: ['🙏', '😇', '😅', '😊', '👀'], any: ['😂', '😅', '👀', '🙄', '😬', '🤔', '😁'],
 };
 const FEEL = { took: 'bad', revenge: 'mad', grudge: 'mad', denied: 'bad', deniedDraw: 'bad', worried: 'bad', grumpy: 'mad', angry: 'mad', furious: 'mad', rage: 'mad', skipped: 'bad', busted: 'soft', forgotMe: 'bad', lose: 'bad', loseLast: 'bad', roundLose: 'bad', teamLose: 'bad', mateDenied: 'bad', outMe: 'bad', danger: 'bad', insult: 'mad',
@@ -75,8 +77,20 @@ const CHANCE = {
   raged: 0.9, out: 0.6, outMe: 0.8, mateOut: 0.8, furious: 0.85, angry: 0.75, grumpy: 0.65, worried: 0.5, danger: 0.6, dangerOther: 0.35,
   denied: 0.95, deniedDraw: 0.85, denier: 0.8, deniedOther: 0.55, deniedDrawOther: 0.45, grudge: 0.8, karma: 0.6, revenge: 0.6, took: 0.5, gave: 0.45, bigpile: 0.6, stack: 0.4, dodge: 0.55,
   caught: 0.65, busted: 0.65, honest: 0.65, forgot: 0.55, forgotMe: 0.75, last: 0.6, two: 0.15, rival: 0.45, skipped: 0.28, skip: 0.18, night: 0.2, day: 0.15, wow: 0.6, combo: 0.45, miss: 0.5, clock: 0.9, finished: 0.85, finisher: 0.6,
+  hostHit: 0.95, hostGave: 0.95, hostTook: 0.6, hostDenied: 1, hostSkip: 0.55, hostLast: 0.85, hostDone: 0.95, hostOut: 0.95,
   mateTook: 0.65, mateDenied: 0.95, mateLast: 0.75, mateGave: 0.6, matePlay: 0.05, teamHit: 0.4, teamLast: 0.85, selfPity: 0.4, watching: 0.08,
 };
+// A fan (the yandere) adores whoever made the room. What it would say to anyone else turns
+// into something for the host. Only words: it plays the same cards as every other robot.
+const FOR_HOST = {
+  gave: 'hostGave', denier: 'hostGave', teamHit: 'hostGave', karma: 'hostTook', bigpile: 'hostTook', dangerOther: 'hostTook', mateTook: 'hostTook', revenge: 'hostHitMe', took: 'hostHitMe', grudge: 'hostHitMe', denied: 'hostHitMe',
+  skipped: 'hostSkipMe', rival: 'hostLast', mateLast: 'hostLast', deniedOther: 'hostTook', mateDenied: 'hostTook', deniedDrawOther: 'hostTook', caught: 'hostSorry', honest: 'hostWow', skip: 'hostSkipped', forgot: 'hostTook', wow: 'hostWow', matePlay: 'hostWow', mateGave: 'hostWow', finisher: 'hostDone',
+  out: 'hostOut', raged: 'hostOut', mateOut: 'hostOut', slow: 'hostSlow', mateSlow: 'hostSlow', miss: 'hostSlow', comeback: 'hostChat', lose: 'hostWin', roundLose: 'hostWin', loseLast: 'hostWin', champ: 'hostWin', streak: 'hostWin', mateHello: 'hostMate', teamWin: 'hostWin', teamLose: 'hostLose',
+};
+// The same for what the host writes in the chat.
+const HOST_SAYS = { hi: 'hostHi', morning: 'hostHi', bye: 'hostBye', sleep: 'hostBye', love: 'hostLove', marry: 'hostLove', age: 'hostChat', praise: 'hostPraise', thanks: 'hostPraise', gg: 'hostPraise', sorry: 'hostSorry', sad: 'hostSad', insult: 'hostInsult' };
+for (const kind of [...Object.values(FOR_HOST), ...Object.values(HOST_SAYS), 'hostStart', 'hostIdle', 'hostMate']) FEEL[kind] = 'love';
+Object.assign(FEEL, { hostGave: 'bad', hostTook: 'bad', hostOut: 'bad', hostDenied: 'bad', hostFoe: 'bad', hostLose: 'bad', hostHit: 'mad', hostSkip: 'mad', hostRival: 'mad', hostJealous: 'mad', hostSad: 'soft', hostSorry: 'soft' });
 const LEVELS = ['worried', 'grumpy', 'angry', 'furious'], STEPS = [11, 15, 19, 23];
 const ORDINAL = { hinglish: ['', 'pehli', 'doosri', 'teesri', 'chauthi', 'paanchvi', 'chhathi', 'saatvi'], english: ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh'] };
 
@@ -122,7 +136,10 @@ function makeChatter(host, { rnd = Math.random, pace = 1 } = {}) {
   const on = (room) => room.settings.lively !== false;
   const tongue = (room) => (room.settings.tongue === 'english' ? 'english' : 'hinglish');
   const she = (bot) => PERSONAS[bot.persona].she ?? bot.she ?? soundsShe(bot.name);
-  const partnerOf = (room, id) => room.game && room.game.teams && room.players.find((p) => p.id !== id && room.game.teams.has(p.id) && room.game.teams.get(p.id) === room.game.teams.get(id));
+  // The partner a robot talks to. Bigger teams have several, and a person comes first.
+  const matesOf = (room, id) => (room.game && room.game.teams ? room.players.filter((p) => p.id !== id && room.game.teams.has(p.id) && room.game.teams.get(p.id) === room.game.teams.get(id)) : []);
+  const fan = (bot) => !!bot && bot.bot && PERSONAS[bot.persona].fan, hostOf = (room) => person(room, room.host);
+  const partnerOf = (room, id) => { const all = matesOf(room, id); return all.find((p) => !p.bot) || all[0]; };
 
   // ---------- choosing words ----------
   // The line this room heard longest ago, or never. A robot's own lines come up more often.
@@ -139,7 +156,7 @@ function makeChatter(host, { rnd = Math.random, pace = 1 } = {}) {
     const p = PERSONAS[bot.persona], female = she(bot), last = story(room).last;
     const word = (kind) => { const key = `${bot.id}${kind}`, from = p[kind].filter((x) => x !== last.get(key)), x = pick(from.length ? from : p[kind]); last.set(key, x); return x; };
     return line.replace(/\{(oh|yaar|lol)\}/g, (_, kind) => word(kind)).replace(/([\p{L}\p{N}-]+)~([\p{L}\p{N}-]+)/gu, (_, he, her) => (female ? her : he))
-      .replace(/([:,.?!…])\s*,/g, '$1').replace(/\{(n|a|c|k|q|lead|leadc|most|mostc)\}/g, (_, key) => String(data[key] ?? ''));
+      .replace(/([:,.?!…])\s*,/g, '$1').replace(/\{(n|a|c|h|k|q|lead|leadc|most|mostc)\}/g, (_, key) => String(data[key] ?? ''));
   }
   // Who has the fewest cards and who has the most, if one player clearly does. Everyone can
   // see these numbers. A robot doesn't talk about itself this way.
@@ -192,13 +209,13 @@ function makeChatter(host, { rnd = Math.random, pace = 1 } = {}) {
   }
 
   function compose(room, bot, kind, given) {
-    const data = { ...table(room, bot), ...given }, { school } = PERSONAS[bot.persona];
+    const data = { ...table(room, bot), ...(fan(bot) && hostOf(room) ? { h: hostOf(room).name } : {}), ...given }, { school } = PERSONAS[bot.persona];
     if (tongue(room) === 'english') {
       const bank = ENGLISH[kind]; if (!bank) return null;
       const line = choose(room, bank[bot.persona], bank.any, data);
       return line && [line.replace(/\{(\w+)\}/g, (_, key) => String(data[key] ?? ''))];
     }
-    let line = choose(room, PERSONAS[bot.persona].lines[kind], COMMON[kind], data, school && SCHOOLS[school].lines[kind]);
+    let line = choose(room, PERSONAS[bot.persona].lines[kind], COMMON[kind], data, school && !kind.startsWith('host') && SCHOOLS[school].lines[kind]);
     if (!line) return null;
     // Now and then they start or end with their own pet word, even in a plain line.
     if (!/\{(oh|yaar|lol)\}/.test(line) && line.length < 90) { const roll = rnd(); if (roll < 0.22) line = `{oh} ${line}`; else if (roll < 0.36 && /[a-z]$/.test(line)) line += ' {yaar}'; }
@@ -206,8 +223,9 @@ function makeChatter(host, { rnd = Math.random, pace = 1 } = {}) {
     return asTyped(bot, fill(room, bot, line, data), kind, heat);
   }
 
-  function speak(room, bot, kind, { to = null, c, k, wait = 0, mate = false, loud = false } = {}) {
+  function speak(room, bot, kind, { to = null, c, k, q, wait = 0, mate = false, loud = false } = {}) {
     const other = to && person(room, to);
+    if (fan(bot) && to === room.host && FOR_HOST[kind]) { kind = FOR_HOST[kind]; loud = true; }
     // Words for a partner only make sense privately when that partner is a person.
     const secret = mate && !!other && !other.bot;
     if (!mate && !loud && THROW[kind] && maybe(0.26)) {
@@ -215,7 +233,7 @@ function makeChatter(host, { rnd = Math.random, pace = 1 } = {}) {
       later(room, wait, () => { if (host.alive(room, bot) && on(room)) host.send(room, bot, { emoji: EMOJI.indexOf(pick(THROW[kind])), to }); });
       return wait;
     }
-    const parts = compose(room, bot, kind, { n: other ? other.name : '', c, k: k ? ORDINAL[tongue(room)][k] || (tongue(room) === 'english' ? `${k}th` : `${k}vi`) : '' });
+    const parts = compose(room, bot, kind, { n: other && !(to === room.host && kind.startsWith('host')) ? other.name : '', c, ...(q ? { q } : {}), k: k ? ORDINAL[tongue(room)][k] || (tongue(room) === 'english' ? `${k}th` : `${k}vi`) : '' });
     if (!parts) return wait;
     // Another robot at the receiving end may answer back.
     const then = other && other.bot && other !== bot && ['gave', 'skip', 'comeback', 'caught', 'honest', 'forgot', 'denier', 'revenge', 'grudge', 'karma', 'deniedOther'].includes(kind) && maybe((kind === 'comeback' ? 0.25 : 0.45) * PERSONAS[other.persona].talk)
@@ -286,6 +304,23 @@ function makeChatter(host, { rnd = Math.random, pace = 1 } = {}) {
         for (const b of others(e.who)) if (mates(b.id, e.who)) wish(b, 'matePlay', { to: e.who, mate: true });
       }
     }
+    // Fans never miss anything that happens to the host.
+    const star = room.host, fans = bots.filter(fan);
+    if (fans.length && game.order.includes(star)) {
+      const b = pick(fans), dare = events.find((x) => x.t === 'challenge');
+      for (const e of events) {
+        if (e.t === 'penalty' && e.who === star && e.n >= 2) {
+          const by = dare ? (dare.caught ? null : dare.by) : room.lastPlay, giver = by && by !== star && person(room, by);
+          if (giver && giver !== b) wish(b, had(star) === 1 ? 'hostDenied' : 'hostHit', { to: giver.id, c: e.n });
+          else if (giver) wish(b, 'hostGave', { to: star, c: e.n });
+          else wish(b, 'hostTook', { to: star, c: e.n });
+        } else if (e.t === 'draw' && e.who === star && e.n >= 3) wish(b, 'hostTook', { to: star, c: e.n });
+        else if (e.t === 'skip' && e.by !== star && e.by !== b.id && e.who.length === 1 && e.who[0] === star) wish(b, 'hostSkip', { to: e.by });
+        else if (e.t === 'play' && e.who === star && !game.over && count(star) === 1) wish(b, 'hostLast', { to: star });
+        else if (e.t === 'out' && e.who === star) wish(b, 'hostDone', { to: star });
+        else if (e.t === 'eliminated' && e.who === star) wish(b, 'hostOut', { to: star });
+      }
+    }
     for (const id of game.order) talk.count.set(id, count(id));
     if (game.over) return; // ended() takes it from here
 
@@ -322,13 +357,16 @@ function makeChatter(host, { rnd = Math.random, pace = 1 } = {}) {
     const champion = person(room, game.winner);
     if (final && champion) { s.streak = s.champ === champion.id ? s.streak + 1 : 1; s.champ = champion.id; s.hits.clear(); }
     if (!on(room)) return;
-    const list_ = robots(room).filter((b) => game.order.includes(b.id)).sort((a, b) => won(b.id) - won(a.id) || rnd() - 0.5), bottom = game.finished[game.finished.length - 1];
+    const list_ = robots(room).filter((b) => game.order.includes(b.id)).sort((a, b) => won(b.id) - won(a.id) || rnd() - 0.5), bottom = game.finished[game.finished.length - 1], star = game.order.includes(room.host);
     let at = wait + 900;
+    // A fan always has something to say about how it went for the host.
+    if (star) { const k = list_.findIndex(fan); if (k > 1) list_.splice(1, 0, ...list_.splice(k, 1)); }
     list_.slice(0, final ? 3 : 2).forEach((b, i) => {
-      if (i && !maybe(0.7)) return;
+      if (i && !fan(b) && !maybe(0.7)) return;
       const m = partnerOf(room, b.id), up = won(b.id), more = { to: up || !champion ? null : champion.id };
       let kind = up ? (final ? 'win' : 'roundWin') : final ? (b.id === bottom && !game.teams && maybe(0.5) ? 'loseLast' : 'lose') : 'roundLose';
       if (m && final) { kind = up ? 'teamWin' : 'teamLose'; more.to = m.id; more.mate = !m.bot; }
+      if (star && fan(b) && !up) { kind = won(room.host) ? 'hostWin' : 'hostLose'; more.to = won(room.host) ? room.host : champion ? champion.id : null; more.mate = false; }
       at = speak(room, b, kind, { ...more, wait: at + 400 + rnd() * 900 });
     });
     talk.level.clear(); talk.count.clear();
@@ -336,8 +374,14 @@ function makeChatter(host, { rnd = Math.random, pace = 1 } = {}) {
 
   // ---------- when nothing much is happening ----------
   function smallTalk(room, wait) {
-    const { talk, game } = room, free = robots(room), thinkers = free.filter((x) => PERSONAS[x.persona].school);
+    const { talk, game } = room, free = robots(room), thinkers = free.filter((x) => PERSONAS[x.persona].school === 'philosophy');
+    const fans = free.filter(fan);
     talk.quietTill = (14_000 + rnd() * (thinkers.length ? 14_000 : 26_000)) * pace; // philosophers can't stay quiet
+    if (fans.length && hostOf(room) && maybe(0.4)) {
+      const [one, two] = [...fans].sort(() => rnd() - 0.5);
+      if (two && maybe(0.45)) speak(room, one, 'hostRival', { to: two.id, wait: wait + 500, loud: true }); else speak(room, one, 'hostIdle', { to: room.host, wait: wait + 500, loud: true });
+      return;
+    }
     const a = pick(thinkers.length && maybe(0.6) ? thinkers : free), club = SCHOOLS[PERSONAS[a.persona].school], b = pick(free.filter((x) => x !== a).concat(null)), roll = rnd();
     if (tongue(room) === 'english') { if (roll < 0.4) speak(room, a, 'idle', { wait: wait + 500, loud: true }); return; }
     // In teams only a partner can write back, so only a partner is asked.
@@ -411,11 +455,14 @@ function makeChatter(host, { rnd = Math.random, pace = 1 } = {}) {
     if (set.hard) kinds.push('startHard'); if (set.mercy) kinds.push('startMercy', 'startMercy'); if (set.time) kinds.push('startTime'); if (set.teams) kinds.push('startTeam');
     if (set.hand >= 12) kinds.push('startBig'); if (set.hand <= 4) kinds.push('startSmall'); if (set.bestOf || set.target) kinds.push('startBest'); if (room.watch) kinds.push('startWatch');
     const today = dayKind(room); if (today && tongue(room) === 'hinglish') kinds.push(today);
+    const star = bots.find(fan), host_ = hostOf(room), teams = game.teams && game.teams.has(room.host);
     let at;
-    if (m && !m.bot && maybe(0.5)) at = speak(room, b, 'mateHello', { to: m.id, mate: true, wait });
+    // Fans greet the host first.
+    if (star && host_ && maybe(0.85)) at = speak(room, star, !teams || maybe(0.3) ? 'hostStart' : game.teams.get(star.id) === game.teams.get(room.host) ? 'hostMate' : 'hostFoe', { to: room.host, wait, loud: true });
+    else if (m && !m.bot && maybe(0.5)) at = speak(room, b, 'mateHello', { to: m.id, mate: true, wait });
     else if (champ && maybe(0.45)) at = speak(room, b, s.streak >= 2 ? 'streak' : 'champ', { to: champ.id, k: s.streak >= 2 ? Math.min(s.streak, 20) : 0, wait });
     else at = speak(room, b, pick(kinds), { wait });
-    const two = bots.filter((x) => x !== b); if (two.length && maybe(0.5)) speak(room, pick(two), pick(kinds), { wait: at + 700 + rnd() * 900 });
+    const two = bots.filter((x) => x !== b && x !== star); if (two.length && maybe(0.5)) speak(room, pick(two), pick(kinds), { wait: at + 700 + rnd() * 900 });
     talk.seen = Date.now();
   }
 
@@ -424,6 +471,9 @@ function makeChatter(host, { rnd = Math.random, pace = 1 } = {}) {
     ready(room);
     if (!on(room) || !robots(room).length) return;
     const target = to && person(room, to), bot = target ? (target.bot ? target : null) : maybe(0.45) ? pick(robots(room)) : null;
+    // The host is teasing somebody else, and a fan sees it.
+    const hurt = player.id === room.host && target && !fan(target) && pick(robots(room).filter(fan));
+    if (hurt && maybe(0.6)) { speak(room, hurt, 'hostJealous', { to: target.id, wait: 900 + rnd() * 1200, loud: true }); return; }
     if (bot && maybe(0.85)) speak(room, bot, 'comeback', { to: player.id, wait: 600 + rnd() * 1000 });
   }
 
@@ -443,16 +493,22 @@ function makeChatter(host, { rnd = Math.random, pace = 1 } = {}) {
     // Whoever is in the conversation already keeps answering.
     const before = talk.chatting && Date.now() < talk.chatting.until && can.find((b) => b.id === talk.chatting.bot);
     const chance = named || mateOnly ? 1 : before ? 0.85 : { chat: 0.45, yes: 0.3, no: 0.35, laugh: 0.45, question: 0.8, bye: 0.85 }[kind] || 0.92;
-    const wise = PHILOSOPHY.includes(kind) ? can.filter((b) => PERSONAS[b.persona].school) : [];
-    if (!wise.length && !maybe(chance)) return; // no philosopher ever let that go
-    const first = named || (wise.length ? (wise.includes(before) ? before : pick(wise)) : before && maybe(0.8) ? before : pick(can)); talk.chatting = { bot: first.id, until: Date.now() + 45_000 * pace };
+    const wise = PHILOSOPHY.includes(kind) ? can.filter((b) => PERSONAS[b.persona].school === 'philosophy') : [];
+    // Fans answer the host almost every time.
+    const star = player.id === room.host && !wise.length && (!named || fan(named)) && maybe(0.8) ? (fan(named) ? named : pick(can.filter(fan))) : null;
+    if (!wise.length && !star && !maybe(chance)) return; // no philosopher ever let that go
+    const first = named || star || (wise.length ? (wise.includes(before) ? before : pick(wise)) : before && maybe(0.8) ? before : pick(can)); talk.chatting = { bot: first.id, until: Date.now() + 45_000 * pace };
     const quote = text.trim().replace(/[{}"“”]/g, ''), about = { n: player.name, ...(quote.length > 3 && quote.length <= 42 ? { q: quote } : {}) };
     const say = (bot, wait) => {
+      if (fan(bot) && player.id === room.host) return speak(room, bot, HOST_SAYS[kind] || 'hostChat', { ...reply, q: about.q, wait, loud: true });
       if (tongue(room) === 'english') return speak(room, bot, EN_REPLY[kind] || 'chat', { ...reply, wait, loud: true });
       const own = PERSONAS[bot.persona].lines[kind === 'insult' ? 'comeback' : kind], line = choose(room, own, REPLIES.find((x) => x.id === kind).lines, about);
       return type(room, bot, asTyped(bot, fill(room, bot, line, about), kind, 0), { ...reply, wait });
     };
     const ends = say(first, reply.wait), second = can.find((b) => b !== first);
+    // Somebody else's name out of the host's mouth?
+    const hurt = named && !fan(named) && player.id === room.host && pick(can.filter(fan));
+    if (hurt && maybe(0.7)) { speak(room, hurt, 'hostJealous', { to: named.id, wait: ends + 600 + rnd() * 1000, loud: true }); return; }
     if (second && !named && ['hi', 'gg', 'luck', 'bye', 'xmas', 'food', 'joke', 'whowin', 'insult', 'happy', ...PHILOSOPHY].includes(kind) && maybe(0.5)) say(second, ends + 600 + rnd() * 1200);
   }
 
@@ -472,4 +528,4 @@ function makeChatter(host, { rnd = Math.random, pace = 1 } = {}) {
   return { react: safe(react), ended: safe(ended), greet: safe(greet), teased: safe(teased), answer: safe(answer), moodOf, reset, mayQuit, fill, asTyped };
 }
 
-module.exports = { SCHOOLS, PHILOSOPHY, makeChatter, personaFor, PERSONAS, KINDS, EMOJI, LINE_COUNT, COMMON, REPLIES, BANTER, ASKS, ENGLISH, THROW, CHANCE, intentOf, upset };
+module.exports = { FOR_HOST, HOST_SAYS, SCHOOLS, PHILOSOPHY, makeChatter, personaFor, PERSONAS, KINDS, EMOJI, LINE_COUNT, COMMON, REPLIES, BANTER, ASKS, ENGLISH, THROW, CHANCE, intentOf, upset };
