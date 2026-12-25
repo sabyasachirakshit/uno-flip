@@ -38,7 +38,7 @@ const READ_RULES_MS = FAST ? 0 : 5000; // time to read the points rules before i
 const MAX_WATCHERS = 10;              // people in a room where only robots play
 const GATHER_MS = 2300;               // cards gather after the shuffle
 const DEAL_STEP_MS = (total) => (total > 32 ? 105 : 125); // one card at a time
-const CHAT_KEEP = 50;                 // messages a room remembers
+const CHAT_KEEP = 100;                // messages a room remembers
 const CHAT_LENGTH = 200;
 
 // ---------- app files ----------
@@ -434,6 +434,7 @@ function endRound(room) {
     social.record(uids, champions.map((p) => p.uid).filter(Boolean));
   }
   clearTurn(room);
+  chatter.ended(room, done, process.env.BOT_DELAY_MS ? 0 : room.shownAt - Date.now());
 }
 
 function backToLobby(room) {
@@ -482,10 +483,10 @@ function removePlayer(room, id) {
   settle(room);
 }
 
-function addPlayer(room, { name, avatar, bot = false, rid = null, persona = null, ws = null }) {
+function addPlayer(room, { name, avatar, bot = false, rid = null, persona = null, she = undefined, ws = null }) {
   const player = {
     id: newId(), token: bot ? null : crypto.randomBytes(18).toString('base64url'),
-    name: uniqueName(room, name), avatar, bot, rid, persona: bot ? persona || personaFor(rid || name) : null, watch: room.watch && !bot, uid: null, ws: null, score: 0, rounds: 0, team: sideOf(room, 0).length > sideOf(room, 1).length ? 1 : 0, awayTimer: null, hostTimer: null,
+    name: uniqueName(room, name), avatar, bot, rid, persona: bot ? persona || personaFor(rid || name) : null, she: bot ? she : undefined, watch: room.watch && !bot, uid: null, ws: null, score: 0, rounds: 0, team: sideOf(room, 0).length > sideOf(room, 1).length ? 1 : 0, awayTimer: null, hostTimer: null,
   };
   room.players.push(player);
   if (ws) seat(room, player, ws);
@@ -546,10 +547,11 @@ const outside = {
       // mercy: "No Mercy", with +6 and +10 cards and plus cards that pile up.
       // teams: 2 vs 2, with sides chosen by the host.
       // single: one card per turn. hard: draw until a card fits. playOn: go on after someone wins.
-      settings: { target: 0, bestOf: 0, single: false, hand: HAND_SIZE, hard: false, playOn: true, time: 0, mercy: false, teams: false, lively: true },
+      settings: { target: 0, bestOf: 0, single: false, hand: HAND_SIZE, hard: false, playOn: true, time: 0, mercy: false, teams: false, lively: true, tongue: 'hinglish' },
       chat: [], shuffle: null, stageTimer: null, shownAt: 0, timer: null, deadline: null, turnMs: 0, turnKey: null, emptyTimer: null,
       clockLeft: null, clockEnd: null, clockTimer: null, timeUp: false, games: 0, wins: new Map(), stats: new Map(), lastPlay: null, thinking: null, thinkingSince: 0, picked: false, pickMoves: null, readyMoves: null,
     };
+    if (Number.isInteger(m.tz) && Math.abs(m.tz) <= 900) room.tz = m.tz; // so robots know when it is late
     rooms.set(room.code, room);
     room.host = addPlayer(room, { name: cleanName(m.name), avatar: cleanAvatar(m.avatar), ws }).id;
     broadcast(room);
@@ -586,7 +588,7 @@ const hostOnly = {
     const rid = cleanRid(m.rid);
     if (rid && room.players.some((p) => p.rid === rid)) return;
     if (typeof m.name === 'string' && m.name.trim()) {
-      addPlayer(room, { name: cleanName(m.name), avatar: cleanBotAvatar(m.avatar), bot: true, rid, persona: cleanPersona(m.persona) });
+      addPlayer(room, { name: cleanName(m.name), avatar: cleanBotAvatar(m.avatar), bot: true, rid, persona: cleanPersona(m.persona), she: typeof m.she === 'boolean' ? m.she : undefined });
       return;
     }
     const used = new Set(room.players.map((p) => p.name));
@@ -603,6 +605,7 @@ const hostOnly = {
     }
     if (m.avatar !== undefined) robot.avatar = cleanBotAvatar(m.avatar);
     robot.persona = cleanPersona(m.persona) || robot.persona;
+    if (typeof m.she === 'boolean') robot.she = m.she;
   },
   kick(room, m) {
     if (isBusy(room)) stop('Wait for the round to end.');
@@ -628,6 +631,7 @@ const hostOnly = {
       if (old) stop(`${old.name} needs the latest app before you can play 2 vs 2.`);
     }
     for (const key of ['single', 'hard', 'playOn', 'mercy', 'teams', 'lively']) if (typeof m[key] === 'boolean') room.settings[key] = m[key];
+    if (m.tongue === 'hinglish' || m.tongue === 'english') room.settings.tongue = m.tongue;
   },
   team(room, m) {
     if (room.phase !== 'lobby') stop('Teams can only change in the lobby.');
@@ -738,6 +742,11 @@ const chatter = makeChatter({
     }
     post(room, bot, text, teamTalk(room));
   },
+  typing(room, bot, on, mate) {
+    for (const p of humans(room)) if (!mate || !teamTalk(room) || p.team === bot.team) send(p.ws, { t: 'typing', from: bot.id, on });
+  },
+  clock: (room) => clockLeft(room),
+  now: (room) => (Number.isInteger(room.tz) ? new Date(Date.now() - room.tz * 60_000) : null),
   quit(room, bot) {
     if (room.phase !== 'playing') return false;
     act(room, () => room.game.rageQuit(bot.id));

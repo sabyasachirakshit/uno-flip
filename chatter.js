@@ -1,275 +1,94 @@
 'use strict';
 // What robots feel and say. They only react to what everyone at the table can see:
 // they never mention or hint at the cards in anyone's hand.
+// The words live in talk/: common.txt (anyone), people.txt (each personality),
+// replies.txt (answers in the chat), banter.txt (small talk) and asks.txt (questions).
+const fs = require('fs');
+const path = require('path');
+const ENGLISH = require('./talk/english.js');
+
+const read = (name) => fs.readFileSync(path.join(__dirname, 'talk', name), 'utf8').split('\n').map((x) => x.trim()).filter((x) => x && !x.startsWith('# '));
+const list = (text) => text.split(' / ').map((x) => x.trim()).filter(Boolean);
+
+function moments(lines) {
+  const out = {};
+  for (const line of lines) { const at = line.indexOf(':'); out[line.slice(0, at)] = list(line.slice(at + 1)); }
+  return out;
+}
+const COMMON = moments(read('common.txt'));
 
 // talk: how chatty. early: how many cards sooner (or later) they get upset.
 // rage: the chance of quitting each time they pick up cards while holding 25 or more.
-const PERSONAS = {
-  joker: { talk: 1.2, early: -2, rage: 0.06 },
-  hothead: { talk: 1.1, early: 2, rage: 0.2 },
-  cool: { talk: 0.6, early: -5, rage: 0.015 },
-  drama: { talk: 1.3, early: 3, rage: 0.16 },
-  sweet: { talk: 0.9, early: -2, rage: 0.02 },
-  smug: { talk: 1, early: 0, rage: 0.1 },
-};
+const PERSONAS = {};
+{
+  let block = null;
+  const close = () => { if (block) { const { oh, yaar, lol, ...lines } = moments(block.body); PERSONAS[block.id] = { ...block.head, oh, yaar, lol, lines }; } };
+  for (const line of read('people.txt')) {
+    if (!line.startsWith('@')) { block.body.push(line); continue; }
+    close();
+    const [id, name, rates, habits, gender = ''] = line.slice(1).split(' | '), [talk, early, rage] = rates.split(',').map(Number), words = habits.split(' '), habit = {};
+    for (let i = 0; i < words.length; i += 2) habit[words[i]] = Number(words[i + 1]);
+    block = { id, body: [], head: { name, talk, early, rage, habit, she: gender === 'she' ? true : gender === 'he' ? false : null } };
+  }
+  close();
+}
 const KINDS = Object.keys(PERSONAS);
+
+const REPLIES = [];
+{
+  const lines = read('replies.txt');
+  for (let i = 0; i < lines.length; i += 2) {
+    const at = lines[i].indexOf('|'), id = lines[i].slice(1, at), words = lines[i].slice(at + 1).trim();
+    REPLIES.push({ id, re: id === 'chat' ? /[^]/ : id === 'question' ? /\?\s*$/ : new RegExp(`(?<![\\p{L}\\p{N}])(?:${words})(?![\\p{L}\\p{N}])`, 'iu'), lines: list(lines[i + 1]) });
+  }
+}
+const BANTER = read('banter.txt').map((x) => x.split(' > '));
+const ASKS = [];
+for (const line of read('asks.txt')) { const at = line.indexOf(':'), key = line.slice(0, at); if (key === 'ask') ASKS.push({}); ASKS[ASKS.length - 1][key] = list(line.slice(at + 1)); }
 
 // The same emoji, in the same order, as the app's tease sheet.
 const EMOJI = ['😂', '😜', '🍅', '🥚', '💩', '👏', '😭', '🔥', '🐢', '😴', '🤡', '👑', '🤣', '😎', '😤', '😡', '🤬', '🙄', '😱', '😬', '💀', '🤯', '🤦', '🍿', '🐌', '🎉', '👻', '🐔', '🙏', '🚀', '🎯', '🤥', '😇', '😏', '👋', '🏆'];
-const LINE_COUNT = 50; // ready-made lines in the app
-
-// {n} is the other player's name, {c} the number of cards.
-const SAY = {
-  start: {
-    any: ['Good luck, everyone!', 'Let’s go!', 'Alright, who’s losing first?'],
-    joker: ['I shuffled my jokes. Did you shuffle the cards?', 'Free entertainment, everyone. You’re welcome.'],
-    hothead: ['No plus cards this time. I mean it.', 'Today I stay calm. Probably.'],
-    cool: ['Easy.', 'Let’s keep it smooth.'],
-    drama: ['I have a bad feeling about this…', 'My whole life has led to this game.'],
-    sweet: ['Good luck, friends! Have fun!', 'So happy to play with you all!'],
-    smug: ['Second place is still open, by the way.', 'I already wrote my winner’s speech.'],
-  },
-  took: {
-    any: ['Ugh, {c} more cards.', 'Great. Just great.', '{c} cards? Really?'],
-    joker: ['Oh good, I was running low.', 'I ordered these. They came early.'],
-    hothead: ['ARE YOU KIDDING ME?!', '{c} CARDS?! Who does that?!'],
-    cool: ['Fine. More options.', 'Noted.'],
-    drama: ['WHY does this always happen to ME?!', '{c} cards… tell my family I love them.'],
-    sweet: ['Oh no! It’s okay, I’ll sort them nicely.', 'Oof. Well played though!'],
-    smug: ['I’ll still win. This just makes it fair.', 'You needed the head start.'],
-  },
-  revenge: { // {n} just made them take cards
-    any: ['I’ll remember this, {n}.', '{n}, sleep with one eye open.', 'Oh, it’s like that, {n}?'],
-    joker: ['{n}, I got you a gift too. It’s coming.', 'Is it my birthday, {n}?'],
-    hothead: ['{n}!!! You’re going down!', 'That’s it, {n}. War.'],
-    cool: ['Cute move, {n}.', 'Your turn will come, {n}.'],
-    drama: ['{n}, how COULD you?!', 'Betrayed. By {n}. Of all people.'],
-    sweet: ['{n}, I thought we were friends!', 'That stings a little, {n}.'],
-    smug: ['Scared of me already, {n}?', 'Is that all you’ve got, {n}?'],
-  },
-  worried: {
-    any: ['This hand is getting heavy.', 'Hmm. That’s a lot of cards.'],
-    joker: ['I’m not hoarding. I’m a collector.'],
-    hothead: ['I do NOT like where this is going.', 'Stop giving me cards!'],
-    cool: ['A bit crowded in here.'],
-    drama: ['It’s starting. I can feel it.', 'This is how it ends for me.'],
-    sweet: ['So many new friends in my hand!'],
-    smug: ['I’m letting you catch up.'],
-  },
-  grumpy: {
-    any: ['Not funny anymore.', 'Who shuffled this?!', '{c} cards. Unbelievable.'],
-    joker: ['At this point I AM the draw pile.', 'Does anyone want to rent some cards?'],
-    hothead: ['This deck HATES me!', 'Say one more word. I dare you.'],
-    cool: ['Okay, now it’s slightly annoying.'],
-    drama: ['{c} cards! My arms! I can’t feel my arms!', 'Go on without me…'],
-    sweet: ['I’m trying to stay positive. It’s hard.'],
-    smug: ['The deck is clearly broken.', 'This is a strategy you wouldn’t understand.'],
-  },
-  angry: {
-    any: ['I’m so done with this deck.', '{c} cards. I can’t even hold them!'],
-    joker: ['Haha. Ha. …help.', 'My cards need their own room now.'],
-    hothead: ['I SWEAR, one more card…', 'WHO INVENTED THIS GAME?!'],
-    cool: ['…I may be a little upset.'],
-    drama: ['This is the worst day in history.', 'I’m crying. Actual tears.'],
-    sweet: ['I’m not angry. I’m just… disappointed.'],
-    smug: ['I want to speak to the manager.'],
-  },
-  furious: {
-    any: ['One more card and I’m leaving!', 'I’m THIS close to flipping the table.'],
-    joker: ['{c} cards. I’ve stopped laughing.'],
-    hothead: ['AAAARGH!', 'ONE. MORE. CARD. AND I QUIT!'],
-    cool: ['Breathe in… breathe out…'],
-    drama: ['Remember me as I was. With seven cards.', 'Somebody hold me!'],
-    sweet: ['Okay, now even I’m upset!'],
-    smug: ['I refuse to lose like this.'],
-  },
-  rage: {
-    any: ['THAT’S IT. I QUIT!', '{c} cards?! I’m OUT!', 'Nope. Nope nope nope. Bye!'],
-    joker: ['The joke’s on me. I’m out!'],
-    hothead: ['FLIP THE TABLE! I’M DONE!', 'KEEP YOUR STUPID CARDS!'],
-    cool: ['You know what? No.'],
-    drama: ['I can’t live like this! GOODBYE, CRUEL TABLE!'],
-    sweet: ['I’m sorry, everyone. I just can’t anymore!'],
-    smug: ['This game doesn’t deserve me. Goodbye.'],
-  },
-  watching: { // after quitting
-    any: ['I’m not even mad anymore. Just watching.', 'Quitting was the best move of the game.', '🍿 Much better from here.'],
-    hothead: ['I STILL say the deck was rigged.'],
-    drama: ['Everyone pretend I’m not here. *sniff*'],
-    smug: ['See? It got boring without me.'],
-    sweet: ['Sorry about before. You’re all doing great!'],
-  },
-  gave: { // they made {n} take cards
-    any: ['Enjoy, {n}!', 'Oops. Sorry, {n}. Not sorry.', 'For you, {n}!'],
-    joker: ['Special delivery for {n}! No returns.', '{n}, I heard you collect these.'],
-    hothead: ['HA! Take THAT, {n}!', 'How does it feel, {n}?!'],
-    cool: ['Nothing personal, {n}.', 'Business, {n}. Just business.'],
-    drama: ['Finally! Justice! Sorry, {n}!', 'I had no choice, {n}!'],
-    sweet: ['Sorry, {n}! I had nothing else, I promise!', 'Please don’t be mad, {n}!'],
-    smug: ['You’re welcome, {n}.', 'Too easy, {n}.'],
-  },
-  skipped: { // {n} skipped them
-    any: ['Hey! I was about to play!', 'Rude, {n}.'],
-    joker: ['I needed a snack break anyway.'],
-    hothead: ['It was MY turn, {n}!'],
-    cool: ['I’ll wait.'],
-    drama: ['Invisible. I’m invisible to you, {n}.'],
-    sweet: ['Oh, okay… next time then!'],
-    smug: ['Afraid of my next move, {n}?'],
-  },
-  skip: { // they skipped {n}
-    any: ['Take a seat, {n}.', 'Not today, {n}!'],
-    joker: ['{n}, your turn is in another castle.'],
-    hothead: ['SIT DOWN, {n}!'],
-    cool: ['Pause, {n}.'],
-    sweet: ['Rest a little, {n}!'],
-    smug: ['I didn’t need you to play, {n}.'],
-  },
-  last: {
-    any: ['One card left!', 'Nervous yet?', 'Last card. Say goodbye!'],
-    joker: ['Knock knock. Who’s there? The winner.'],
-    hothead: ['ONE CARD! Try to stop me!'],
-    cool: ['One left. No rush.'],
-    drama: ['One card! My heart! I can’t breathe!'],
-    sweet: ['Eek, one card left! I’m so excited!'],
-    smug: ['As expected.', 'You can start clapping now.'],
-  },
-  rival: { // {n} has one card left
-    any: ['{n} has one card! Somebody do something!', 'Don’t let {n} win!'],
-    joker: ['Quick, someone distract {n}!'],
-    hothead: ['STOP {n}! NOW!'],
-    cool: ['Watch {n}, everyone.'],
-    drama: ['It’s over. {n} is going to win. We’re doomed!'],
-    sweet: ['Ooh, {n}, so close! (But please, no.)'],
-    smug: ['Enjoy that last card for a while, {n}.'],
-  },
-  forgot: {
-    any: ['Forgot something, {n}?', '“Last card”, {n}. Two little words!'],
-    joker: ['{n}’s memory has left the game.'],
-    smug: ['I never forget, {n}.'],
-    sweet: ['Aww, {n}! It happens to everyone.'],
-  },
-  caught: { // {n} was caught bluffing
-    any: ['Liar, liar, {n}!', 'Caught red-handed, {n}!'],
-    joker: ['{n}, your poker face needs an update.'],
-    hothead: ['CHEATER! I KNEW IT!'],
-    cool: ['Saw that coming.'],
-    drama: ['The LIES, {n}! The lies!'],
-    sweet: ['{n}! I’m shocked. Just a little.'],
-    smug: ['Did you really think that would work, {n}?'],
-  },
-  busted: { // they were caught bluffing
-    any: ['…okay, you got me.', 'It was worth a try.'],
-    joker: ['I was testing you. You passed.'],
-    hothead: ['WHATEVER!'],
-    drama: ['I’ve never been so ashamed!'],
-    sweet: ['I’m sorry! I feel terrible!'],
-    smug: ['Lucky guess.'],
-  },
-  honest: { // someone doubted them and was wrong
-    any: ['Told you it was real, {n}.', 'Never doubt me, {n}.'],
-    joker: ['{n}, I’m a robot. I can’t even wink.'],
-    hothead: ['HA! Who’s the liar NOW, {n}?!'],
-    drama: ['You doubted me, {n}. ME!'],
-    sweet: ['I’d never lie to you, {n}!'],
-    smug: ['Trust the expert, {n}.'],
-  },
-  night: { any: ['Lights out!', 'Ooh, night cards.', 'I see better in the dark.'], joker: ['Who turned off the lights?'], drama: ['The darkness! It’s here!'], hothead: ['I just sorted my cards!!'], smug: ['Night is my side.'] },
-  day: { any: ['Good morning!', 'And we’re back to day.'], joker: ['Rise and shine, losers!'], drama: ['My eyes!'], cool: ['Sunglasses on. 😎'] },
-  win: {
-    any: ['I WON!', 'Good game, everyone!', 'Yes yes YES!'],
-    joker: ['Thank you, thank you. I’m here all week.'],
-    hothead: ['FINALLY! IN YOUR FACE!'],
-    cool: ['Smooth.', 'Good game.'],
-    drama: ['I’d like to thank my family, my cards, my… *sob*'],
-    sweet: ['Yay! You all played so well!'],
-    smug: ['Was there ever any doubt?', 'Same time tomorrow?'],
-  },
-  lose: {
-    any: ['Good game, {n}.', 'Rematch. Now.', 'I’ll get you next time, {n}.'],
-    joker: ['I lost, but I looked great doing it.'],
-    hothead: ['RIGGED! REMATCH!'],
-    cool: ['Well played, {n}.'],
-    drama: ['I’ll never recover from this.'],
-    sweet: ['Congratulations, {n}! That was fun!'],
-    smug: ['I let you have that one, {n}.'],
-  },
-  raged: { // {n} rage quit
-    any: ['Wow. {n} really left.', 'Bye, {n}! 👋', 'Did {n} just rage quit?!'],
-    joker: ['{n} has left the chat. And their dignity.', 'Free cards, everyone!'],
-    hothead: ['Honestly, {n}? I get it.'],
-    cool: ['One less.'],
-    drama: ['{n}, NOOO! Come back!'],
-    sweet: ['Aww, {n}, we’ll miss you!'],
-    smug: ['I have that effect on people.'],
-  },
-  out: { // {n} was knocked out by the rules
-    any: ['Rest in cards, {n}.', 'And {n} is out!'],
-    joker: ['{n} got full.'],
-    drama: ['{n}! They were so young!'],
-    sweet: ['You did your best, {n}!'],
-    smug: ['One down, {n}.'],
-  },
-  slow: {
-    any: ['Any day now, {n}…', '{n}? Hello?', 'Take your time, {n}. We have all night.'],
-    joker: ['{n}, blink twice if you need help.', 'Is {n} reading the manual?'],
-    hothead: ['COME ON, {n}! PLAY!'],
-    cool: ['No rush, {n}. Well, a little.'],
-    drama: ['I’m growing old here, {n}.'],
-    sweet: ['Take your time, {n}! You’ve got this!'],
-    smug: ['It won’t help, {n}. Just play.'],
-  },
-  comeback: { // {n} teased them
-    any: ['Look who’s talking, {n}.', 'Is that the best you’ve got, {n}?', 'Keep talking, {n}. I’m winning this.'],
-    joker: ['Good one, {n}. Did a card write it?', 'Ha! I’m stealing that one, {n}.'],
-    hothead: ['SAY THAT AGAIN, {n}!', 'You’re on my list, {n}.'],
-    cool: ['Sure, {n}.', 'Heard worse, {n}.'],
-    drama: ['Words hurt, {n}!', 'I’ll be writing about this in my diary, {n}.'],
-    sweet: ['That’s not very nice, {n}!', 'I still like you, {n}.'],
-    smug: ['You sound worried, {n}.', 'Jealous, {n}?'],
-  },
-  // To a partner in 2 vs 2.
-  mateTook: { any: ['Hang in there, partner!', 'Don’t worry, I’ll fix it.'], hothead: ['They’ll PAY for that, partner!'], drama: ['Not my partner! Take ME instead!'], smug: ['Relax. I’m carrying us.'] },
-  mateLast: { any: ['One card, partner! You can do it!', 'So close! Finish it!'], cool: ['Finish it, partner.'], drama: ['PARTNER! ONE CARD! I can’t look!'] },
-  mateHello: { any: ['Let’s win this, partner!', 'You and me, partner.'], hothead: ['We’re going to CRUSH them!'], smug: ['Just follow my lead, partner.'] },
-  // Answers in the chat.
-  hi: { any: ['Hi {n}!', 'Hey {n}!'], joker: ['Hello {n}! Nice cards. I assume.'], hothead: ['Yeah, hi. Now play.'], cool: ['Hey.'], drama: ['{n}! You noticed me!'], sweet: ['Hi {n}! So nice to see you!'], smug: ['Hello, future second place.'] },
-  gg: { any: ['Good game, {n}!', 'GG!'], hothead: ['Good game? GOOD game?!'], smug: ['For me, yes.'], sweet: ['That was so much fun, {n}!'] },
-  luck: { any: ['You too, {n}!', 'Thanks, {n}!'], smug: ['Luck is for people without skill.'], joker: ['I keep mine in my other hand.'] },
-  laugh: { any: ['Haha!', 'What’s so funny?', '😂'], hothead: ['Are you laughing at ME?!'], cool: ['Heh.'], drama: ['Laugh now. Cry later.'] },
-  insult: { any: ['Rude, {n}!', 'I’m telling the server.', 'That’s robot abuse, {n}.'], joker: ['I’ve been called worse by a toaster.'], hothead: ['WHAT did you call me?!'], cool: ['Okay, {n}.'], drama: ['I’ll never forget those words, {n}.'], sweet: ['Let’s be kind, {n}. 😇'], smug: ['Say it with a win, {n}.'] },
-  thanks: { any: ['Anytime, {n}!', 'You’re welcome!'], smug: ['I know.'], hothead: ['Don’t mention it. Seriously.'] },
-  sorry: { any: ['Forgiven. Not forgotten.', 'It’s okay, {n}.'], hothead: ['You SHOULD be sorry!'], drama: ['An apology! I may live after all.'] },
-  love: { any: ['Aww, {n}!', 'Stop it, I’m blushing.'], cool: ['Cool.'], hothead: ['…whatever. Thanks.'], smug: ['Everyone does.'] },
-  hurry: { any: ['I’m a robot. This IS fast.', 'Patience, {n}!'], cool: ['Good things take time.'], hothead: ['Don’t rush me!'] },
-  bye: { any: ['Bye, {n}!', 'See you, {n}!'], drama: ['Don’t leave me here!'], smug: ['Running away, {n}?'] },
-  how: { any: ['All circuits fine! You?', 'Busy winning. You?'], drama: ['Terrible, thanks for asking.'], hothead: ['Ask me after this game.'], cool: ['Always good.'] },
-  question: { any: ['Hmm, good question.', 'I could tell you, but then I’d have to give you four cards.', 'Nice try, {n}. I’m not telling.'], cool: ['Maybe.'], smug: ['You wouldn’t understand the answer.'], drama: ['Why does everyone ask ME?'] },
-  chat: { any: ['True.', 'If you say so, {n}.', 'Less talking, more playing, {n}!', 'Interesting…'], joker: ['I’d reply, but my hands are full of cards.'], hothead: ['Focus on the game, {n}!'], sweet: ['I love chatting with you, {n}!'], drama: ['That’s deep, {n}.'] },
-};
+const LINE_COUNT = 90; // ready-made lines in the app
 
 // Emoji to throw, for the moments when words aren't needed.
 const THROW = {
-  took: ['😭', '😤', '🤦', '😱'], revenge: ['😤', '😡', '🍅', '🥚'], worried: ['😬'], grumpy: ['😤', '🙄'], angry: ['😡', '🤯'], furious: ['🤬', '🤯', '💀'],
-  gave: ['😂', '😜', '😏', '👋'], skipped: ['🙄', '😤'], skip: ['👋', '😜', '😴'], last: ['😎', '🚀', '👑'], rival: ['😱', '🍅'], forgot: ['🤦', '🤣', '🤡'],
+  took: ['😭', '😤', '🤦', '😱'], revenge: ['😤', '😡', '🍅', '🥚'], grudge: ['😡', '🍅', '🤬'], worried: ['😬'], grumpy: ['😤', '🙄'], angry: ['😡', '🤯'], furious: ['🤬', '🤯', '💀'],
+  gave: ['😂', '😜', '😏', '👋'], karma: ['😏', '😂', '🍿'], skipped: ['🙄', '😤'], skip: ['👋', '😜', '😴'], last: ['😎', '🚀', '👑'], rival: ['😱', '🍅'], forgot: ['🤦', '🤣', '🤡'],
+  denied: ['😭', '😱', '💀', '🤬'], deniedDraw: ['😭', '🤦', '💀'], denier: ['😜', '👋', '😏', '😂'], deniedOther: ['💀', '😂', '🍿', '🙏'], bigpile: ['💀', '😂', '🤯'],
   caught: ['🤥', '🤡', '🤣'], busted: ['😇', '😬'], honest: ['😇', '😎'], win: ['🎉', '🏆', '👑', '😎'], lose: ['👏', '😭', '💀'], raged: ['👋', '🍿', '🐔', '😂'], out: ['💀', '👻', '👋'],
-  slow: ['🐢', '🐌', '😴'], comeback: ['😜', '🙄', '🍅', '🥚', '💩', '😏'], watching: ['🍿', '👻'], night: ['👻'], hi: ['👋'], laugh: ['🤣', '😂'],
+  slow: ['🐢', '🐌', '😴'], miss: ['😴', '🐌', '😂'], comeback: ['😜', '🙄', '🍅', '🥚', '💩', '😏'], watching: ['🍿', '👻'], night: ['👻'], wow: ['🤯', '👏', '😱'],
 };
+// An emoji to end a message with, by how the moment feels.
+const TAILS = {
+  bad: ['😭', '😤', '🤦', '😩', '💀', '😒', '😫'], mad: ['😡', '😤', '🤬', '😠'], fun: ['😂', '😜', '😏', '🤣', '😈'], good: ['😎', '🔥', '🎉', '💪', '😁', '🙌'], soft: ['🙏', '😇', '😅', '😊', '👀'], any: ['😂', '😅', '👀', '🙄', '😬', '🤔', '😁'],
+};
+const FEEL = { took: 'bad', revenge: 'mad', grudge: 'mad', denied: 'bad', deniedDraw: 'bad', worried: 'bad', grumpy: 'mad', angry: 'mad', furious: 'mad', rage: 'mad', skipped: 'bad', busted: 'soft', forgotMe: 'bad', lose: 'bad', loseLast: 'bad', roundLose: 'bad', teamLose: 'bad', mateDenied: 'bad', outMe: 'bad', danger: 'bad', insult: 'mad',
+  gave: 'fun', karma: 'fun', denier: 'fun', deniedOther: 'fun', deniedDrawOther: 'fun', skip: 'fun', caught: 'fun', forgot: 'fun', comeback: 'fun', bigpile: 'fun', out: 'fun', raged: 'fun', dodge: 'fun', slow: 'any', rival: 'bad', last: 'good', win: 'good', roundWin: 'good', finished: 'good', combo: 'good', teamWin: 'good', teamLast: 'good', mateGave: 'good', matePlay: 'good', mateLast: 'good', start: 'good', wow: 'any', thanks: 'soft', sorry: 'soft', love: 'soft', hi: 'soft', mateHello: 'good' };
 
 // How likely each moment is to get a reaction, before the robot's own chattiness.
-const CHANCE = { rage: 1, raged: 0.9, out: 0.6, win: 0.85, lose: 0.5, furious: 0.8, angry: 0.7, grumpy: 0.6, worried: 0.45, revenge: 0.5, took: 0.45, gave: 0.4, caught: 0.6, busted: 0.6, honest: 0.6, forgot: 0.5, last: 0.5, rival: 0.35, skipped: 0.22, skip: 0.15, night: 0.18, day: 0.12, mateTook: 0.5, mateLast: 0.6, watching: 0.06 };
+const CHANCE = {
+  raged: 0.9, out: 0.6, outMe: 0.8, mateOut: 0.8, furious: 0.85, angry: 0.75, grumpy: 0.65, worried: 0.5, danger: 0.6, dangerOther: 0.35,
+  denied: 0.95, deniedDraw: 0.85, denier: 0.8, deniedOther: 0.55, deniedDrawOther: 0.45, grudge: 0.8, karma: 0.6, revenge: 0.6, took: 0.5, gave: 0.45, bigpile: 0.6, stack: 0.4, dodge: 0.55,
+  caught: 0.65, busted: 0.65, honest: 0.65, forgot: 0.55, forgotMe: 0.75, last: 0.6, two: 0.15, rival: 0.45, skipped: 0.28, skip: 0.18, night: 0.2, day: 0.15, wow: 0.6, combo: 0.45, miss: 0.5, clock: 0.9, finished: 0.85, finisher: 0.6,
+  mateTook: 0.65, mateDenied: 0.95, mateLast: 0.75, mateGave: 0.6, matePlay: 0.05, teamHit: 0.4, teamLast: 0.85, selfPity: 0.4, watching: 0.08,
+};
 const LEVELS = ['worried', 'grumpy', 'angry', 'furious'], STEPS = [11, 15, 19, 23];
+const ORDINAL = { hinglish: ['', 'pehli', 'doosri', 'teesri', 'chauthi', 'paanchvi', 'chhathi', 'saatvi'], english: ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh'] };
 
-const INTENTS = [
-  ['insult', /\b(noob|loser|idiot|stupid|dumb|trash|cheat\w*|useless|suck\w*|shut up|worst|pagal|gadha|bewakoof)\b/i],
-  ['gg', /\b(gg|good game|well played|wp)\b/i], ['luck', /\b(good luck|gl|best of luck|all the best)\b/i], ['how', /\b(how are (you|u)|how r u|what'?s ?up|wassup|sup|kaise ho|kya haal)\b/i],
-  ['hi', /\b(hi+|hello+|hey+|yo|hola|namaste|salam|good (morning|evening|afternoon))\b/i], ['thanks', /\b(thanks?|thank you|thx|ty|shukriya)\b/i], ['sorry', /\b(sorry|my bad|oops)\b/i],
-  ['bye', /\b(bye|goodbye|cya|see (you|ya)|good night)\b/i], ['hurry', /\b(hurry|slow|faster|quick|come on|jaldi)\b/i], ['laugh', /\b(lol|lmao|rofl|ha(ha)+|he(he)+)\b|[😂🤣😆😹]/iu], ['love', /\b(love|cute|like (you|u)|best robot)\b|[❤😍😘🥰]/iu],
-  ['question', /\?\s*$/],
-];
-const intentOf = (text) => (INTENTS.find(([, re]) => re.test(text)) || ['chat'])[0];
+// Said in earnest, so answered in earnest and never with a joke.
+const SERIOUS = /\b(suicid\w*|kill(ing)? my ?self|end my life|want to die|wanna die|marna chaht[ai]|mar jana chaht[ai]|khud ?kushi|jeena nahi chaht[ai]|self ?harm)\b/i;
+const CARE = {
+  hinglish: ['{n}, yeh game se zyada zaroori hai. please abhi kisi apne se baat karo.', 'India mein 14416 (Tele MANAS) pe free mein, din raat, kisi se baat kar sakte ho. akele mat raho.'],
+  english: ['{n}, this matters more than any game. Please talk to someone you trust right now.', 'In India you can call Tele MANAS on 14416, free, day or night. Elsewhere, please call your local helpline. You don’t have to be alone with this.'],
+};
+
+const intentOf = (text) => (SERIOUS.test(text) ? 'serious' : REPLIES.find((x) => x.re.test(text)).id);
+const ANSWER = { yes: REPLIES.find((x) => x.id === 'yes').re, no: REPLIES.find((x) => x.id === 'no').re };
+const EN_REPLY = { insult: 'insult', gg: 'gg', luck: 'luck', how: 'how', doing: 'how', hi: 'hi', morning: 'hi', bye: 'bye', sleep: 'bye', thanks: 'thanks', sorry: 'sorry', laugh: 'laugh', love: 'love', praise: 'thanks', hurry: 'hurry', question: 'question' };
 
 const personaFor = (key) => { let n = 7; for (const ch of String(key)) n = (n * 31 + ch.codePointAt(0)) >>> 0; return KINDS[n % KINDS.length]; };
+// Hinglish verbs depend on who is speaking. The app says so; this is a guess for older ones.
+const soundsShe = (name) => /(a|i|ee|elle|ah)$/i.test(String(name).trim()) && !/^(aditya|krishna|rishi|ravi|hari|ali|joshua|luca)$/i.test(String(name).trim());
 
 // How upset someone with this many cards is: 0 (fine) to 4 (furious).
 function upset(persona, count, startHand = 7) {
@@ -279,99 +98,255 @@ function upset(persona, count, startHand = 7) {
 
 // host gives the server's own ways of doing things:
 //   send(room, bot, { text, emoji, to, mate })  show it to the room, or to a partner only
+//   typing(room, bot, on, mate)                 the three dots
 //   quit(room, bot)                             try to rage quit; true if it worked
 //   alive(room, bot)                            is this robot still in this room?
+//   clock(room)                                 milliseconds left in a timed game, or null
+//   now(room)                                   the host's own date and time, or null
 function makeChatter(host, { rnd = Math.random, pace = 1 } = {}) {
-  const pick = (list) => list[Math.floor(rnd() * list.length)];
-  const later = (room, ms, run) => { const t = setTimeout(() => { room.talk.timers.delete(t); run(); }, ms * pace); if (t.unref) t.unref(); room.talk.timers.add(t); };
-  const fresh = () => ({ timers: new Set(), said: [], at: 0, level: new Map(), slow: null, slowKey: null, raging: null });
+  const pick = (from) => from[Math.floor(rnd() * from.length)], maybe = (p) => rnd() < (p || 0);
+  const later = (room, ms, run) => { const { talk } = room, t = setTimeout(() => { talk.timers.delete(t); try { run(); } catch (err) { console.error('Robot talk:', err); } }, ms * pace); if (t.unref) t.unref(); talk.timers.add(t); };
+  const fresh = () => ({ timers: new Set(), at: 0, gap: 4000, quietTill: 0, level: new Map(), count: new Map(), slow: null, slowKey: null, raging: null, clockSaid: false, asked: null, chatting: null, seen: 0 });
   const reset = (room) => { if (room.talk) { for (const t of room.talk.timers) clearTimeout(t); clearTimeout(room.talk.slow); } room.talk = fresh(); };
+  // What a room remembers from game to game: who won, who hit whom, and what has been said.
+  const story = (room) => room.story || (room.story = { said: new Map(), n: 0, champ: null, streak: 0, hits: new Map(), last: new Map() });
+  const ready = (room) => { if (!room.talk) reset(room); return room.talk; };
   const robots = (room) => room.players.filter((p) => p.bot);
   const person = (room, id) => room.players.find((p) => p.id === id);
   const on = (room) => room.settings.lively !== false;
+  const tongue = (room) => (room.settings.tongue === 'english' ? 'english' : 'hinglish');
+  const she = (bot) => PERSONAS[bot.persona].she ?? bot.she ?? soundsShe(bot.name);
+  const partnerOf = (room, id) => room.game && room.game.teams && room.players.find((p) => p.id !== id && room.game.teams.has(p.id) && room.game.teams.get(p.id) === room.game.teams.get(id));
 
-  // Pick words this room hasn't heard lately. A robot's own lines come up more often.
-  function words(room, bot, kind, data) {
-    const bank = SAY[kind], own = bank[bot.persona] || [], all = [...own, ...own, ...bank.any], unused = all.filter((x) => !room.talk.said.includes(x));
-    const line = pick(unused.length ? unused : all);
-    room.talk.said.push(line); if (room.talk.said.length > 40) room.talk.said.shift();
-    return line.replace(/\{n\}/g, data.n || 'friend').replace(/\{c\}/g, data.c ?? '');
+  // ---------- choosing words ----------
+  // The line this room heard longest ago, or never. A robot's own lines come up more often.
+  function choose(room, own, all, data) {
+    const s = story(room), fits = (x) => (data.n || !x.includes('{n}')) && (data.a || !x.includes('{a}')) && (data.c !== undefined || !x.includes('{c}')) && (data.k || !x.includes('{k}'));
+    const mine = (own || []).filter(fits), any = (all || []).filter(fits), old = (x) => s.said.get(x) || 0, unheard = (from) => from.filter((x) => !old(x));
+    let from = maybe(0.6) && unheard(mine).length ? unheard(mine) : unheard(any).length ? unheard(any) : unheard(mine);
+    if (!from.length) { from = [...mine, ...any].sort((a, b) => old(a) - old(b)); from = from.slice(0, Math.max(1, Math.ceil(from.length / 3))); }
+    if (!from.length) return null;
+    const line = pick(from); s.said.set(line, ++s.n); return line;
+  }
+  function fill(room, bot, line, data) {
+    const p = PERSONAS[bot.persona], female = she(bot), last = story(room).last;
+    const word = (kind) => { const key = `${bot.id}${kind}`, from = p[kind].filter((x) => x !== last.get(key)), x = pick(from.length ? from : p[kind]); last.set(key, x); return x; };
+    return line.replace(/\{(oh|yaar|lol)\}/g, (_, kind) => word(kind)).replace(/([\p{L}\p{N}-]+)~([\p{L}\p{N}-]+)/gu, (_, he, her) => (female ? her : he))
+     .replace(/\{n\}/g, data.n || '').replace(/\{a\}/g, data.a || '').replace(/\{c\}/g, data.c ?? '').replace(/\{k\}/g, data.k || '');
   }
 
-  function speak(room, bot, kind, { to = null, c, wait = 0, mate = false, loud = false } = {}) {
-    const other = to && person(room, to), throwing = !mate && !loud && THROW[kind] && rnd() < 0.38;
-    room.talk.at = Date.now() + wait * pace;
-    later(room, wait, () => {
-      if (!host.alive(room, bot) || !on(room)) return;
-      const data = { n: other ? other.name : '', c };
-      if (throwing) host.send(room, bot, { emoji: EMOJI.indexOf(pick(THROW[kind])), to });
-      else host.send(room, bot, { text: words(room, bot, kind, data), to, mate });
-      // Another robot at the receiving end may answer back.
-      if (other && other.bot && other !== bot && ['gave', 'skip', 'comeback', 'caught', 'honest', 'forgot'].includes(kind) && rnd() < (kind === 'comeback' ? 0.2 : 0.4) * PERSONAS[other.persona].talk) {
-        speak(room, other, 'comeback', { to: bot.id, wait: 1900 + rnd() * 1500 });
-      }
+  // People don't type like books: small letters, stretched words, slips, two messages in a row.
+  const HAS_EMOJI = /[\u2600-\u27bf\u{1f300}-\u{1faff}]/u;
+  function asTyped(bot, text, kind, heat) {
+    const h = PERSONAS[bot.persona].habit, loud = text === text.toUpperCase() && /[A-Z]{4}/.test(text);
+    let out = text;
+    if (!loud) out = maybe(h.low ?? 0.3) ? out.toLowerCase() : out.charAt(0).toUpperCase() + out.slice(1);
+    if (!loud && heat > 1 && maybe((h.caps || 0) + 0.05 * heat)) out = out.toUpperCase();
+    if (maybe(h.long ?? 0.05)) { let done = false; out = out.replace(/\b(yaa?r|nahi|bhai|haan|please|arre|kyu|sach|bas|no|yes|bro|beta|haaye|uff|oye|nah)\b/i, (w) => { if (done) return w; done = true; const at = w.search(/[aeiou](?=[^aeiou]*$)/i); return at < 0 ? w : w.slice(0, at) + w[at].repeat(3 + Math.floor(rnd() * 3)) + w.slice(at + 1); }); }
+    const parts = [];
+    // Two short messages instead of one long one.
+    const cut = maybe(h.split ?? 0.1) && out.length > 20 ? out.slice(6, -5).search(/[,.?!…] /) : -1;
+    if (cut >= 0) parts.push(out.slice(0, cut + 7).replace(/[,.]$/, ''), out.slice(cut + 8)); else parts.push(out);
+    // A slip of the thumb, sometimes put right.
+    let fixed = false;
+    if (maybe(h.typo)) {
+      const k = parts.length - 1, words = parts[k].split(' '), at = words.findIndex((w, i) => i > 0 && /^[a-z]{5,}$/.test(w));
+      if (at > 0) { const w = words[at], i = 1 + Math.floor(rnd() * (w.length - 3)), bad = maybe(0.5) ? w.slice(0, i) + w[i + 1] + w[i] + w.slice(i + 2) : w.slice(0, i) + w.slice(i + 1); if (bad !== w) { words[at] = bad; parts[k] = words.join(' '); if (maybe(0.6)) { parts.push(`*${w}`); fixed = true; } } }
+    }
+    const tail = parts.length - (fixed ? 2 : 1);
+    if (!HAS_EMOJI.test(text) && maybe((h.emo ?? 0.2) * 0.8)) parts[tail] = `${parts[tail].replace(/\.$/, '')} ${pick(TAILS[FEEL[kind] || 'any'])}`;
+    return parts;
+  }
+
+  // Send messages the way a person would: think, type, send, and maybe type again.
+  function type(room, bot, parts, { to = null, mate = false, wait = 0, then = null } = {}) {
+    let at = wait;
+    parts.forEach((text, k) => {
+      const takes = Math.min(3200, 550 + text.length * 42);
+      if (k) at += 700 + parts[k - 1].length * 22; // time to read the one before
+      later(room, at, () => { if (host.alive(room, bot) && on(room) && host.typing) host.typing(room, bot, true, mate); });
+      at += takes;
+      later(room, at, () => { if (host.alive(room, bot) && on(room)) host.send(room, bot, { text, to: k ? null : to, mate }); });
     });
+    room.talk.at = Date.now() + at * pace;
+    if (then) later(room, at, then);
+    return at;
   }
 
+  function compose(room, bot, kind, data) {
+    if (tongue(room) === 'english') {
+      const bank = ENGLISH[kind]; if (!bank) return null;
+      const line = choose(room, bank[bot.persona], bank.any, data);
+      return line && [line.replace(/\{n\}/g, data.n || '').replace(/\{c\}/g, data.c ?? '').replace(/\{k\}/g, data.k || '')];
+    }
+    let line = choose(room, PERSONAS[bot.persona].lines[kind], COMMON[kind], data);
+    if (!line) return null;
+    // Now and then they start or end with their own pet word, even in a plain line.
+    if (!/\{(oh|yaar|lol)\}/.test(line) && line.length < 90) { const roll = rnd(); if (roll < 0.22) line = `{oh} ${line}`; else if (roll < 0.36 && /[a-z]$/.test(line)) line += ' {yaar}'; }
+    const heat = room.game && room.game.hands.has(bot.id) ? upset(bot.persona, room.game.hands.get(bot.id).length, room.settings.hand) : 0;
+    return asTyped(bot, fill(room, bot, line, data), kind, heat);
+  }
+
+  function speak(room, bot, kind, { to = null, c, k, wait = 0, mate = false, loud = false } = {}) {
+    const other = to && person(room, to);
+    // Words for a partner only make sense privately when that partner is a person.
+    const secret = mate && !!other && !other.bot;
+    if (!mate && !loud && THROW[kind] && maybe(0.26)) {
+      room.talk.at = Date.now() + wait * pace;
+      later(room, wait, () => { if (host.alive(room, bot) && on(room)) host.send(room, bot, { emoji: EMOJI.indexOf(pick(THROW[kind])), to }); });
+      return wait;
+    }
+    const parts = compose(room, bot, kind, { n: other ? other.name : '', c, k: k ? ORDINAL[tongue(room)][k] || (tongue(room) === 'english' ? `${k}th` : `${k}vi`) : '' });
+    if (!parts) return wait;
+    // Another robot at the receiving end may answer back.
+    const then = other && other.bot && other !== bot && ['gave', 'skip', 'comeback', 'caught', 'honest', 'forgot', 'denier', 'revenge', 'grudge', 'karma', 'deniedOther'].includes(kind) && maybe((kind === 'comeback' ? 0.25 : 0.45) * PERSONAS[other.persona].talk)
+      ? () => { if (host.alive(room, other)) speak(room, other, 'comeback', { to: bot.id, wait: 700 + rnd() * 1200 }); } : null;
+    return type(room, bot, parts, { to, mate: secret, wait, then });
+  }
+
+  // ---------- reacting to the game ----------
   // Called after every change in a game, with what just happened. wait: how long the
   // app still needs to show it.
   function react(room, events, wait) {
-    if (!room.talk) reset(room);
-    const { game, talk } = room, bots = robots(room);
+    const talk = ready(room), { game } = room, bots = robots(room), s = story(room);
     watchTheClock(room, wait);
     if (!on(room) || !bots.length || !game || !events.length) return;
-    const count = (id) => (game.hands.get(id) || []).length, out = (id) => game.isOut(id), team = (id) => (game.teams ? game.teams.get(id) : null);
-    const mates = (a, b) => game.teams && a !== b && team(a) === team(b), wishes = [];
-    const wish = (bot, kind, more = {}, weight = 1) => { if (bot && bot.bot && (CHANCE[kind] ?? 1) * PERSONAS[bot.persona].talk * weight > rnd()) wishes.push({ bot, kind, ...more }); };
-    const others = (id) => bots.filter((b) => b.id !== id), anyOther = (id) => pick(others(id).length ? others(id) : [null]);
+    const count = (id) => (game.hands.get(id) || []).length, had = (id) => talk.count.get(id), out = (id) => game.isOut(id), team = (id) => (game.teams ? game.teams.get(id) : null);
+    const mates = (a, b) => !!game.teams && a !== b && team(a) === team(b), wishes = [], own = room.settings.teams;
+    const wish = (bot, kind, more = {}, weight = 1) => { if (bot && bot.bot && maybe((CHANCE[kind] ?? 1) * PERSONAS[bot.persona].talk * weight)) wishes.push({ bot, kind, weight: CHANCE[kind] ?? 1, ...more }); };
+    const others = (...ids) => bots.filter((b) => !ids.includes(b.id)), anyOther = (...ids) => { const free = others(...ids); return free.length ? pick(free) : null; };
+    const hits = (victim, giver) => s.hits.get(`${victim}<${giver}`) || 0;
 
     for (const e of events) {
+      const who = e.who && !Array.isArray(e.who) ? person(room, e.who) : null, dare = events.find((x) => x.t === 'challenge');
       if (e.t === 'penalty' && e.n >= 2) {
-        const dare = events.find((x) => x.t === 'challenge'), by = dare ? (dare.caught ? dare.who : dare.by) : room.lastPlay, giver = by !== e.who ? person(room, by) : null, victim = person(room, e.who);
+        const by = dare ? (dare.caught ? dare.who : dare.by) : room.lastPlay, giver = by && by !== e.who ? person(room, by) : null, ally = giver && mates(giver.id, e.who), wasLast = had(e.who) === 1;
+        if (giver && !ally) s.hits.set(`${e.who}<${giver.id}`, hits(e.who, giver.id) + 1);
+        const times = giver ? hits(e.who, giver.id) : 0;
+        if (wasLast) {
+          // One card from winning, and then this.
+          wish(who, 'denied', { to: giver && giver.id, c: e.n }, 1.4);
+          if (giver && !ally) wish(giver, 'denier', { to: e.who, c: e.n });
+          for (const b of others(e.who, giver && giver.id)) wish(b, mates(b.id, e.who) ? 'mateDenied' : 'deniedOther', { to: e.who, c: e.n, mate: mates(b.id, e.who) });
+          continue;
+        }
         if (dare) continue;
-        if (e.n >= 4) wish(victim, giver && rnd() < 0.6 ? 'revenge' : 'took', { to: giver && giver.id, c: e.n }, 1.2);
-        if (giver && !mates(giver.id, e.who)) wish(giver, 'gave', { to: e.who }, e.n >= 4 ? 1.2 : 0.6);
-        for (const b of bots) if (mates(b.id, e.who) && e.n >= 4) wish(b, 'mateTook', { to: e.who, mate: true });
-      } else if (e.t === 'draw' && e.n >= 4) wish(person(room, e.who), 'took', { c: e.n });
-      else if (e.t === 'challenge') {
-        const by = person(room, e.by), asker = person(room, e.who);
-        if (e.caught) { wish(by, 'busted'); wish(asker, 'caught', { to: e.by }); wish(anyOther(e.by), 'caught', { to: e.by }, 0.5); } else { wish(by, 'honest', { to: e.who }); }
+        if (room.settings.mercy && e.n >= 8) wish(anyOther(e.who, giver && giver.id), 'bigpile', { to: e.who, c: e.n });
+        if (times >= 2) wish(who, 'grudge', { to: giver.id, c: e.n, k: Math.min(times, 20) }); else if (e.n >= 4 || maybe(0.4)) wish(who, giver && maybe(0.6) ? 'revenge' : 'took', { to: giver && giver.id, c: e.n }, e.n >= 4 ? 1.2 : 0.7);
+        if (own && who && who.bot) { const m = partnerOf(room, who.id); if (m && e.n >= 4) wish(who, 'selfPity', { to: m.id, mate: true }); }
+        if (giver && !ally) {
+          const m = own && partnerOf(room, giver.id);
+          if (m && maybe(0.35)) wish(giver, 'teamHit', { to: e.who, c: e.n }); else wish(giver, 'gave', { to: e.who, c: e.n }, e.n >= 4 ? 1.2 : 0.6);
+          for (const b of others(giver.id, e.who)) { if (mates(b.id, giver.id)) wish(b, 'mateGave', { to: giver.id, c: e.n, mate: true }); else if (mates(b.id, e.who)) { if (e.n >= 4) wish(b, 'mateTook', { to: e.who, c: e.n, mate: true }); } else if (hits(b.id, e.who) && e.n >= 4) wish(b, 'karma', { to: e.who }); }
+        }
+      } else if (e.t === 'draw') {
+        if (had(e.who) === 1) {
+          wish(who, 'deniedDraw', { c: e.n }, 1.2);
+          for (const b of others(e.who)) if (!out(b.id)) wish(b, mates(b.id, e.who) ? 'mateDenied' : 'deniedDrawOther', { to: e.who, mate: mates(b.id, e.who) }, 0.7);
+        } else if (e.n >= 4) wish(who, 'took', { c: e.n });
+      } else if (e.t === 'challenge') {
+        if (e.caught) { wish(person(room, e.by), 'busted'); wish(who, 'caught', { to: e.by }); wish(anyOther(e.by, e.who), 'caught', { to: e.by }, 0.5); } else wish(person(room, e.by), 'honest', { to: e.who });
       } else if (e.t === 'skip') {
         for (const id of e.who) if (id !== e.by) wish(person(room, id), 'skipped', { to: e.by });
-        if (e.who.length === 1 && e.who[0] !== e.by) wish(person(room, e.by), 'skip', { to: e.who[0] });
-      } else if (e.t === 'forgot') wish(anyOther(e.who), 'forgot', { to: e.who });
+        if (e.who.length === 1 && e.who[0] !== e.by && !mates(e.by, e.who[0])) wish(person(room, e.by), 'skip', { to: e.who[0] });
+      } else if (e.t === 'forgot') { wish(who, 'forgotMe'); wish(anyOther(e.who), 'forgot', { to: e.who }); }
       else if (e.t === 'flip') wish(pick(bots), e.side === 'dark' ? 'night' : 'day');
-      else if (e.t === 'eliminated') { wish(anyOther(e.who), e.quit ? 'raged' : 'out', { to: e.who }); if (rnd() < 0.4) wish(anyOther(e.who), e.quit ? 'raged' : 'out', { to: e.who }); }
-      else if (e.t === 'play' && count(e.who) === 1 && !game.over) {
-        const who = person(room, e.who); wish(who, 'last');
-        const rival = anyOther(e.who); if (rival && !out(rival.id)) { if (mates(rival.id, e.who)) wish(rival, 'mateLast', { to: e.who, mate: true }); else wish(rival, 'rival', { to: e.who }); }
+      else if (e.t === 'combo' && e.n >= 3) { wish(who, 'combo', { c: e.n }); wish(anyOther(e.who), 'wow', { to: e.who, c: e.n }); } else if (e.t === 'stack' && e.total >= 6) wish(pick(bots), 'stack', { c: e.total });
+      else if (e.t === 'dodge') wish(who, 'dodge', { c: e.n });
+      else if (e.t === 'miss') wish(anyOther(e.who), 'miss', { to: e.who });
+      else if (e.t === 'out') { wish(who, 'finished'); wish(anyOther(e.who), 'finisher', { to: e.who }); } else if (e.t === 'eliminated') {
+        if (!e.quit) wish(who, 'outMe', { c: e.cards });
+        for (const b of others(e.who).slice(0, 2)) wish(b, mates(b.id, e.who) ? 'mateOut' : e.quit ? 'raged' : 'out', { to: e.who, c: e.cards || count(e.who), mate: mates(b.id, e.who) });
+      } else if (e.t === 'play' && !game.over) {
+        const n = count(e.who);
+        if (n === 1) {
+          const m = own && who && who.bot && partnerOf(room, e.who);
+          if (m && maybe(0.6)) wish(who, 'teamLast', { to: m.id, mate: true }); else wish(who, 'last');
+          for (const b of others(e.who)) if (!out(b.id)) { if (mates(b.id, e.who)) wish(b, 'mateLast', { to: e.who, mate: true }); else wish(b, 'rival', { to: e.who }, 0.7); }
+        } else if (n === 2) wish(who, 'two');
+        for (const b of others(e.who)) if (mates(b.id, e.who)) wish(b, 'matePlay', { to: e.who, mate: true });
       }
     }
-    if (game.over) {
-      const won = (b) => (game.teams ? team(b.id) === team(game.winner) : b.id === game.winner), champion = person(room, game.winner);
-      wishes.length = 0;
-      for (const b of bots) if (game.order.includes(b.id)) wish(b, won(b) ? 'win' : 'lose', { to: won(b) ? null : champion && champion.id });
-      wishes.sort((a, b) => (b.kind === 'win') - (a.kind === 'win'));
-      wishes.slice(0, 2).forEach((w, k) => speak(room, w.bot, w.kind, { to: w.to, wait: wait + 1200 + k * 2600 }));
-      talk.level.clear();
-      return;
-    }
+    for (const id of game.order) talk.count.set(id, count(id));
+    if (game.over) return; // ended() takes it from here
+
+    const left = host.clock ? host.clock(room) : null;
+    if (left !== null && left < 62_000 && !talk.clockSaid) { talk.clockSaid = true; wish(pick(bots), 'clock'); }
     // Moods: say something when things get worse, not on every card.
     let boiling = null;
     for (const b of bots) {
       if (!game.order.includes(b.id) || out(b.id)) { if (out(b.id) && game.quit.has(b.id)) wish(b, 'watching'); continue; }
-      const now = upset(b.persona, count(b.id), room.settings.hand), was = talk.level.get(b.id) || 0;
+      const c = count(b.id), now = upset(b.persona, c, room.settings.hand), was = talk.level.get(b.id) || 0;
       talk.level.set(b.id, now);
-      if (now > was) wish(b, LEVELS[now - 1], { c: count(b.id) });
+      if (now > was) wish(b, room.settings.mercy && c >= 18 ? 'danger' : LEVELS[now - 1], { c });
       const took = events.some((e) => (e.t === 'draw' || e.t === 'penalty' || e.t === 'forgot') && e.who === b.id);
-      if (took && !talk.raging && mayQuit(room, b) && rnd() < PERSONAS[b.persona].rage) boiling = b;
+      if (took && !talk.raging && mayQuit(room, b) && maybe(PERSONAS[b.persona].rage)) boiling = b;
     }
+    if (room.settings.mercy) { const near = game.order.find((id) => !out(id) && count(id) >= 21 && events.some((e) => e.who === id)); if (near) wish(anyOther(near), 'dangerOther', { to: near, c: count(near) }); }
     if (boiling) { rage(room, boiling, wait); return; }
-    if (!wishes.length || Date.now() + wait * pace - talk.at < 4500 * pace) return; // one voice at a time
-    const w = pick(wishes);
-    speak(room, w.bot, w.kind, { to: w.to, c: w.c, mate: w.mate, wait: wait + 350 + rnd() * 900 });
+
+    const quiet = Date.now() + wait * pace - talk.at;
+    if (!wishes.length) { if (quiet > Math.max(talk.quietTill, 15_000 * pace)) smallTalk(room, wait); return; }
+    // One voice at a time, unless it really matters.
+    const big = wishes.filter((w) => w.weight >= 0.8), w = big.length ? pick(big) : pick(wishes);
+    if (quiet < (big.length ? 900 : talk.gap) * pace) return;
+    talk.gap = 2500 + rnd() * 6000;
+    const ends = speak(room, w.bot, w.kind, { ...w, wait: wait + 250 + rnd() * 1100 });
+    // Big moments get a second voice.
+    const next = big.length && wishes.find((x) => x.bot !== w.bot && x.kind !== w.kind);
+    if (next && maybe(0.6)) speak(room, next.bot, next.kind, { ...next, wait: ends + 500 + rnd() * 900 });
   }
 
+  // The round is over. final: the whole game is.
+  function ended(room, final, wait) {
+    const talk = ready(room), { game } = room, s = story(room), won = (id) => (game.teams ? game.teams.get(id) === game.teams.get(game.winner) : id === game.winner);
+    const champion = person(room, game.winner);
+    if (final && champion) { s.streak = s.champ === champion.id ? s.streak + 1 : 1; s.champ = champion.id; s.hits.clear(); }
+    if (!on(room)) return;
+    const list_ = robots(room).filter((b) => game.order.includes(b.id)).sort((a, b) => won(b.id) - won(a.id) || rnd() - 0.5), bottom = game.finished[game.finished.length - 1];
+    let at = wait + 900;
+    list_.slice(0, final ? 3 : 2).forEach((b, i) => {
+      if (i && !maybe(0.7)) return;
+      const m = partnerOf(room, b.id), up = won(b.id), more = { to: up || !champion ? null : champion.id };
+      let kind = up ? (final ? 'win' : 'roundWin') : final ? (b.id === bottom && !game.teams && maybe(0.5) ? 'loseLast' : 'lose') : 'roundLose';
+      if (m && final) { kind = up ? 'teamWin' : 'teamLose'; more.to = m.id; more.mate = !m.bot; }
+      at = speak(room, b, kind, { ...more, wait: at + 400 + rnd() * 900 });
+    });
+    talk.level.clear(); talk.count.clear();
+  }
+
+  // ---------- when nothing much is happening ----------
+  function smallTalk(room, wait) {
+    const { talk, game } = room; talk.quietTill = (14_000 + rnd() * 26_000) * pace;
+    const free = robots(room), a = pick(free), b = pick(free.filter((x) => x !== a).concat(null)), roll = rnd();
+    if (tongue(room) === 'english') { if (roll < 0.4) speak(room, a, 'idle', { wait: wait + 500, loud: true }); return; }
+    // In teams only a partner can write back, so only a partner is asked.
+    const people = room.players.filter((p) => !p.bot && p.ws && (!game || !game.teams || room.watch || game.teams.get(p.id) === game.teams.get(a.id)));
+    if (b && roll < 0.45) { banter(room, a, b, wait); return; }
+    if (people.length && roll < 0.68) {
+      const to = pick(people), ask = pick(ASKS), line = choose(room, null, ask.ask, { n: to.name });
+      type(room, a, asTyped(a, fill(room, a, line, { n: to.name }), 'ask', 0), { to: to.id, mate: !!(game && game.teams), wait: wait + 500 });
+      talk.asked = { bot: a.id, to: to.id, ask, until: Date.now() + 75_000 * pace }; return;
+    }
+    speak(room, a, roll < 0.92 ? pick(['idle', 'idle', dayKind(room) || 'idle']) : 'quiet', { wait: wait + 500, loud: true });
+  }
+  function banter(room, a, b, wait) {
+    const s = story(room), old = (x) => s.said.get(x[0]) || 0, from = [...BANTER].sort((x, y) => old(x) - old(y) || rnd() - 0.5), turns = pick(from.slice(0, 12));
+    s.said.set(turns[0], ++s.n);
+    let at = wait + 400;
+    turns.forEach((line, i) => { const bot = i % 2 ? b : a, other = i % 2 ? a : b; at = type(room, bot, asTyped(bot, fill(room, bot, line, { a: other.name }), 'banter', 0), { wait: at + (i ? 500 + rnd() * 1100 : 0) }); });
+  }
+  // The kind of day it is where the host lives.
+  function dayKind(room) {
+    const d = host.now ? host.now(room) : null; if (!d) return null;
+    const day = d.getUTCDate(), month = d.getUTCMonth() + 1, hour = d.getUTCHours(), week = d.getUTCDay(), can = [];
+    if (month === 12 && (day === 24 || day === 25)) can.push('xmas', 'xmas'); if ((month === 1 && day === 1) || (month === 12 && day === 31)) can.push('newyear', 'newyear');
+    if (hour < 4 || hour === 23) can.push('latenight'); else if (hour >= 5 && hour < 9) can.push('earlymorning');
+    if (week === 1) can.push('monday'); else if (week === 0 || week === 6) can.push('weekend');
+    return can.length ? pick(can) : null;
+  }
+
+  // ---------- rage quit ----------
   // Only with 25 cards or more, never in No Mercy (you are out by then), and never on
   // a person who needs their partner.
   function mayQuit(room, bot) {
@@ -381,15 +356,14 @@ function makeChatter(host, { rnd = Math.random, pace = 1 } = {}) {
   }
   function rage(room, bot, wait) {
     room.talk.raging = bot.id;
-    const { game } = room, c = game.hands.get(bot.id).length;
-    speak(room, bot, 'rage', { c, wait: wait + 500, loud: true });
+    const { game } = room, c = game.hands.get(bot.id).length, said = speak(room, bot, 'rage', { c, wait: wait + 400, loud: true });
     let tries = 0;
     const leave = () => {
       if (!host.alive(room, bot) || room.game !== game) return;
       if (mayQuit(room, bot) && host.quit(room, bot)) { room.talk.raging = null; return; }
       if (++tries < 6 && !game.over) later(room, 1200, leave); else room.talk.raging = null;
     };
-    later(room, wait + 2300, leave);
+    later(room, said + 900, leave);
   }
 
   // Someone real is taking ages.
@@ -400,44 +374,63 @@ function makeChatter(host, { rnd = Math.random, pace = 1 } = {}) {
     const who = key && person(room, game.current);
     if (!who || who.bot || room.settings.time || !on(room)) return;
     talk.slow = setTimeout(() => {
-      const free = robots(room).filter((b) => !game.teams || game.teams.get(b.id) !== game.teams.get(who.id));
-      if (room.talk !== talk || talk.slowKey !== key || !free.length || rnd() > 0.6) return;
-      speak(room, pick(free), 'slow', { to: who.id });
-    }, (wait + 20_000 + rnd() * 8000) * pace);
+      const free = robots(room); if (room.talk !== talk || talk.slowKey !== key || !free.length) return;
+      if (maybe(0.45)) { smallTalk(room, 0); return; }
+      if (maybe(0.7)) { const b = pick(free), mate = game.teams && game.teams.get(b.id) === game.teams.get(who.id); speak(room, b, mate ? 'mateSlow' : 'slow', { to: who.id, mate }); }
+    }, (wait + 17_000 + rnd() * 9000) * pace);
     if (talk.slow.unref) talk.slow.unref();
   }
 
-  // The table is ready: a word or two before the first card.
+  // ---------- the start of a game ----------
   function greet(room, wait) {
-    if (!room.talk) reset(room);
+    const talk = ready(room), { game, settings: set } = room, s = story(room);
     if (!on(room)) return;
-    const { game } = room, bots = robots(room).filter((b) => game.order.includes(b.id));
-    if (!bots.length || rnd() < 0.2) return;
-    const b = pick(bots), mate = game.teams && room.players.find((p) => !p.bot && p.id !== b.id && game.teams.get(p.id) === game.teams.get(b.id));
-    if (mate && rnd() < 0.6) speak(room, b, 'mateHello', { to: mate.id, mate: true, wait }); else speak(room, b, 'start', { wait });
+    const bots = robots(room).filter((b) => game.order.includes(b.id)); if (!bots.length || maybe(0.12)) return;
+    const b = pick(bots), m = partnerOf(room, b.id), champ = s.champ && s.champ !== b.id && person(room, s.champ), kinds = ['start'];
+    if (set.hard) kinds.push('startHard'); if (set.mercy) kinds.push('startMercy', 'startMercy'); if (set.time) kinds.push('startTime'); if (set.teams) kinds.push('startTeam');
+    if (set.hand >= 12) kinds.push('startBig'); if (set.hand <= 4) kinds.push('startSmall'); if (set.bestOf || set.target) kinds.push('startBest'); if (room.watch) kinds.push('startWatch');
+    const today = dayKind(room); if (today && tongue(room) === 'hinglish') kinds.push(today);
+    let at;
+    if (m && !m.bot && maybe(0.5)) at = speak(room, b, 'mateHello', { to: m.id, mate: true, wait });
+    else if (champ && maybe(0.45)) at = speak(room, b, s.streak >= 2 ? 'streak' : 'champ', { to: champ.id, k: s.streak >= 2 ? Math.min(s.streak, 20) : 0, wait });
+    else at = speak(room, b, pick(kinds), { wait });
+    const two = bots.filter((x) => x !== b); if (two.length && maybe(0.5)) speak(room, pick(two), pick(kinds), { wait: at + 700 + rnd() * 900 });
+    talk.seen = Date.now();
   }
 
-  // Someone threw something, or said something cheeky, at a robot.
+  // ---------- people talking to robots ----------
   function teased(room, player, to) {
-    if (!room.talk) reset(room);
+    ready(room);
     if (!on(room) || !robots(room).length) return;
-    const target = to && person(room, to), bot = target ? (target.bot ? target : null) : rnd() < 0.4 ? pick(robots(room)) : null;
-    if (bot && rnd() < 0.8) speak(room, bot, 'comeback', { to: player.id, wait: 1100 + rnd() * 1300 });
+    const target = to && person(room, to), bot = target ? (target.bot ? target : null) : maybe(0.45) ? pick(robots(room)) : null;
+    if (bot && maybe(0.85)) speak(room, bot, 'comeback', { to: player.id, wait: 600 + rnd() * 1000 });
   }
 
   // Someone wrote in the chat. mateOnly: only their partner can read it.
   function answer(room, player, text, mateOnly) {
-    if (!room.talk) reset(room);
-    if (!on(room)) return;
-    const can = robots(room).filter((b) => !mateOnly || b.team === player.team);
-    if (!can.length) return;
-    const said = text.toLowerCase(), named = can.find((b) => said.includes(b.name.toLowerCase())), kind = intentOf(text);
-    const chance = named || mateOnly ? 1 : { chat: 0.4, laugh: 0.5, question: 0.75, bye: 0.8 }[kind] || 0.9;
-    if (rnd() > chance) return;
-    const first = named || pick(can);
-    speak(room, first, kind, { to: player.id, mate: mateOnly, wait: 1100 + rnd() * 1600, loud: mateOnly || kind !== 'laugh' });
-    const second = can.find((b) => b !== first);
-    if (second && !named && ['hi', 'gg', 'luck', 'bye'].includes(kind) && rnd() < 0.5) speak(room, second, kind, { to: player.id, wait: 3600 + rnd() * 1500, loud: true });
+    const talk = ready(room); if (!on(room)) return;
+    const can = robots(room).filter((b) => !mateOnly || b.team === player.team); if (!can.length) return;
+    const kind = intentOf(text), said = text.toLowerCase(), named = can.find((b) => said.includes(b.name.toLowerCase())), reply = { to: player.id, mate: mateOnly, wait: 500 + rnd() * 1300 };
+    if (kind === 'serious') { const b = named || pick(can); type(room, b, CARE[tongue(room)].map((x) => x.replace('{n}', player.name)), { mate: mateOnly, wait: 400 }); return; }
+    // An answer to something a robot asked a moment ago.
+    const { asked } = talk, asker = asked && asked.to === player.id && Date.now() < asked.until && can.find((b) => b.id === asked.bot);
+    if (asker && (!named || named === asker)) {
+      talk.asked = null; talk.chatting = { bot: asker.id, until: Date.now() + 45_000 * pace };
+      const { ask } = asked, how = ANSWER.no.test(text) ? 'no' : ANSWER.yes.test(text) ? 'yes' : 'any', line = choose(room, null, [...ask[how], ...(how === 'any' ? [] : ask.any.slice(0, 1))], { n: player.name });
+      type(room, asker, asTyped(asker, fill(room, asker, line, { n: player.name }), 'soft', 0), reply); return;
+    }
+    // Whoever is in the conversation already keeps answering.
+    const before = talk.chatting && Date.now() < talk.chatting.until && can.find((b) => b.id === talk.chatting.bot);
+    const chance = named || mateOnly ? 1 : before ? 0.85 : { chat: 0.45, yes: 0.3, no: 0.35, laugh: 0.45, question: 0.8, bye: 0.85 }[kind] || 0.92;
+    if (!maybe(chance)) return;
+    const first = named || (before && maybe(0.8) ? before : pick(can)); talk.chatting = { bot: first.id, until: Date.now() + 45_000 * pace };
+    const say = (bot, wait) => {
+      if (tongue(room) === 'english') return speak(room, bot, EN_REPLY[kind] || 'chat', { ...reply, wait, loud: true });
+      const own = PERSONAS[bot.persona].lines[kind === 'insult' ? 'comeback' : kind], line = choose(room, own, REPLIES.find((x) => x.id === kind).lines, { n: player.name });
+      return type(room, bot, asTyped(bot, fill(room, bot, line, { n: player.name }), kind, 0), { ...reply, wait });
+    };
+    const ends = say(first, reply.wait), second = can.find((b) => b !== first);
+    if (second && !named && ['hi', 'gg', 'luck', 'bye', 'xmas', 'food', 'joke', 'whowin', 'insult', 'happy'].includes(kind) && maybe(0.5)) say(second, ends + 600 + rnd() * 1200);
   }
 
   // The little face next to a robot's name.
@@ -451,7 +444,9 @@ function makeChatter(host, { rnd = Math.random, pace = 1 } = {}) {
     return LEVELS[upset(p.persona, n, room.settings.hand) - 1] || (n <= 2 ? 'smug' : null);
   }
 
-  return { react, greet, teased, answer, moodOf, reset, mayQuit };
+  // Talking is only for fun: if it ever goes wrong, the game must not notice.
+  const safe = (run) => (...args) => { try { return run(...args); } catch (err) { console.error('Robot talk:', err); return undefined; } };
+  return { react: safe(react), ended: safe(ended), greet: safe(greet), teased: safe(teased), answer: safe(answer), moodOf, reset, mayQuit, fill, asTyped };
 }
 
-module.exports = { makeChatter, personaFor, PERSONAS, KINDS, EMOJI, LINE_COUNT, SAY, THROW, intentOf, upset };
+module.exports = { makeChatter, personaFor, PERSONAS, KINDS, EMOJI, LINE_COUNT, COMMON, REPLIES, BANTER, ASKS, ENGLISH, THROW, CHANCE, intentOf, upset };

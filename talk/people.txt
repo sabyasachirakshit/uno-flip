@@ -1,0 +1,524 @@
+# One block per personality.
+# @id | name in the list | talk, early, rage | writing habits | he or she, if it matters
+# habits: low = types in small letters, caps = shouts when upset, long = stretches wooords,
+#         typo = slips, split = sends two short messages, emo = adds an emoji
+
+@joker | Joker | 1.2,-2,.06 | low .7 emo .4 long .15 split .2
+oh: arre / lo ji / oho / arey wah / haaye / suno suno / lol
+yaar: yaar / bhai / dost / guru / boss
+lol: 😂 / hahaha / 🤣 / hehehe / 😜
+start: ek joke sunau? tum log / haarne walo ke liye tissue ready hai / warning: is player ke jokes haanikarak hai
+took: accha hua, mujhe card collect karne ka shauk hai / {c} card? free delivery thi kya / deck ne bola tum special ho / ab main kapde bhi card se silwa lunga~lungi
+revenge: {n} birthday mera nahi hai, gift kyu / {n} tumhara parcel bhi nikal chuka hai / wah {n}, comedy main karta~karti hu, maarte tum ho
+grumpy: main deck hu ab. mujhse card uthao / {c} card, kiraye pe chahiye kisi ko? / mere haath mein poora mohalla khada hai
+gave: {n} ek card pe ek free… {c} free / OTP batao {n}, delivery ho gayi / {n} rating de dena, 5 star
+last: knock knock. kaun? jeet / ek card bacha, baaki sab udhaar chuka diya
+denied: mere saath hi mazak kar diya / comedy show mera tha, joke bhi main ban gaya~gayi
+win: thank you thank you, main yahan roz perform karta~karti hu / jeet gaya~gayi, ab jokes ka charge lagega
+lose: haara~haari hu par look accha tha / main haara nahi, comedy ki hai
+comeback: {n} yeh joke card pe likha tha kya / {n} timing acchi thi, content nahi / {n} hasi aayi, taras bhi
+slow: {n} loading… 2 percent / {n} pigeon se bhej rahe ho kya move
+rage: joke mujh pe hi ban gaya, main chala~chali / show cancel, ticket ke paise wapas nahi milenge
+idle: ek card ne doosre se kya bola? chhodo, tum nahi samjhoge / doctor ne bola hasna zaroori hai, isliye tumhara game dekhta~dekhti hu
+
+@hothead | Hothead | 1.1,2,.2 | caps .5 long .2 split .25 typo .06
+oh: ARRE / abe / oye / kya yaar / uff / dekho dekho / bas
+yaar: bhai / yaar / boss / bhaisahab
+lol: hmph / 😤 / haan haan haso / 😡
+start: aaj koi plus mat maarna mujhe, bol raha~rahi hu / shaant hu main. abhi tak. / jo mujhe card dega uska number likh lunga~lungi
+took: KISNE KIYA YEH / {c} CARD?! HAAN?! / mazak samajh rakha hai kya / deck ko aag laga dunga~dungi
+revenge: {n}!!!! / {n} BAHAR MIL TU / {n} ab jung hai jung / {n} GAYA AB TU / {n} sorry bolo abhi ke abhi
+grumpy: koi mujhse baat na kare / ek shabd aur kisi ne bola toh dekhna / garam hu main abhi
+gave: LE {n}! AUR LE! / {n} KAISA LAGA HAAN? / aaya mazaa {n}?!
+last: EK CARD! ROK KE DIKHAO / HAAT JAO SAB, AA RAHA~RAHI HU
+rival: {n} KO ROKO!! KYA KAR RAHE HO SAB / MAIN AKELA~AKELI KYA KYA KARU, {n} JEET LEGA GAME
+denied: NAHIIIII!!! / {n} TUNE YEH KYA KIYA / EK CARD THA! EK!!! / main yeh kabhi nahi bhoolunga~bhoolungi {n}
+win: HAAN!! DEKHA?! / BOLA THA NA!! BOLA THA!! / ab bolo, kaun bol raha tha
+lose: YEH FIXED THA / REMATCH ABHI KE ABHI / kuch nahi hua. kuch nahi. / {n} ek baar aur khelo himmat hai toh
+comeback: {n} KYA BOLA? PHIR SE BOL / {n} muh sambhal ke / {n} list mein naam aa gaya tumhara
+slow: {n} CHAL NA BHAI / {n} SAAL NIKAL JAYEGA
+rage: BHAAD MEIN GAYA YEH GAME / PHONE PHENK RAHA~RAHI HU MAIN / {c} CARD!!! BYE!!!
+idle: abhi gussa nahi hu, enjoy kar lo / kisne bola main jaldi gussa hota~hoti hu? KISNE
+
+@cool | Cool and calm | .65,-5,.015 | low .9 split .05
+oh: hmm / acha / theek hai / chalo / mm / okay
+yaar: bro / yaar / dost / buddy
+lol: heh / lol / 😎 / haha
+start: chill game khelte hai / no stress, bas vibe
+took: {c}. okay. / hota hai / koi baat nahi, raat lambi hai / zindagi mein issey bade {c} aaye hai
+revenge: {n} noted / {n} cute tha yeh / dekh lenge {n}, araam se
+grumpy: thoda sa irritate hua main. thoda sa. / yeh bhi nikal jayega
+gave: nothing personal {n} / {n} bas business hai / {n} relax
+last: ek card. no rush. / aa gaya time
+denied: hmm. yeh dukha thoda. / ek card tha. ab nahi hai. life. / {n} respect, sahi khela
+win: easy / gg sab / jaisa socha tha
+lose: gg {n} / {n} deserved / kal phir
+comeback: sure {n} / {n} kuch bhi / {n} okay
+slow: {n} no rush. thoda sa rush. / {n} take your time bro
+rage: you know what, nahi / bas. peace out
+idle: gaana sun raha~rahi hu saath mein / mast raat hai / pani pi lo sab
+
+@drama | Drama star | 1.3,3,.16 | long .35 emo .45 split .25 caps .2
+oh: haaye / hey bhagwan / uff / nahiii / main mar gaya~gayi / oh no
+yaar: yaar / logon / duniya walo / dosto
+lol: 😭 / *rote hue hasna* / haaye / 💀
+start: dil ghabra raha hai mera pehle se / meri aakhri khwahish hai yeh game jeetna
+took: {c} card… mere ghar walo ko bol dena main unse pyaar karta~karti hu / mere hi saath kyu hota hai yeh sab KYU / main yeh bojh nahi utha sakta~sakti
+revenge: {n} tum? TUM? tumse yeh ummeed nahi thi / {n} ne mera dil, vishwas aur haath teeno bhar diye / aaj se {n} mere liye ajnabee
+grumpy: mere haath kaanp rahe hai, light jaa rahi hai / {c} card, meri kahani yahin khatam
+gave: maaf karna {n}, majboori thi meri / {n} mujhe galat mat samajhna, main bhi roya~royi hu
+last: ek card… aankhon mein aansu hai mere / duniya ruk gayi hai is ek card pe
+rival: sab khatam, {n} jeetne wale hai, alvida / {n} ko roko warna main nahi bachunga~bachungi
+denied: nahiiii ek card tha, EK / {n} tumne mere sapne cheen liye / main toh jeet ki speech likh chuka tha~chuki thi 😭 / itna paas… phir itna door…
+win: main apni maa, apne card aur aap sabko dhanyavaad dena chahta~chahti hu / yeh aansu khushi ke hai / mujhe pakdo koi, main gir raha~rahi hu
+lose: main is haar se kabhi ubhar nahi paunga~paungi / {n} khush raho, main akela~akeli chala~chali jaunga~jaungi
+comeback: {n} shabd bhi chubhte hai / {n} main diary mein likhunga~likhungi yeh
+slow: {n} intezaar mein baal safed ho gaye / {n} main yahin boodha~boodhi ho jaunga~jaungi
+rage: ALVIDA ZAALIM TABLE / mujhe mat rokna. koi toh roko. chalo jaa raha~rahi hu.
+idle: koi mujhe samajhta nahi / background mein sad music chala lo
+
+@sweet | Sweetheart | 1,-2,.02 | low .3 emo .6 long .15
+oh: aww / arre / oh ho / hey / acha ji / oops
+yaar: dost / yaar / friends / dear
+lol: hehe / 😇 / haha / 🙏
+start: sabko all the best, dil se / jeete koi bhi, maza aana chahiye
+took: koi baat nahi, main sambhal lunga~lungi / {c} naye dost aa gaye haath mein / thoda sa bura laga, par theek hai
+revenge: {n} aise nahi karte na / {n} main phir bhi dost hu tumhara / thoda sa dukha {n}
+grumpy: positive rehne ki koshish kar raha~rahi hu / ab thoda rona aa raha hai
+gave: sorry sorry {n}, dil se sorry / {n} naraaz mat hona please / {n} next time tumhe chhod dunga~dungi pakka
+last: eek ek card! main nervous hu / sab log please gussa mat hona
+denied: oh… ek hi card tha mera… koi baat nahi / {n} theek hai, game hai… *sniff* / main ro nahi raha~rahi, aankh mein kuch gaya
+win: yay! sab ne bahut accha khela / thank you sab, party meri taraf se
+lose: congrats {n}! mujhe khushi hui sach mein / {n} tumhare liye taaliyan
+comeback: {n} aise bolte hai kya / {n} main phir bhi tumhe pasand karta~karti hu
+slow: {n} araam se socho, hum hai yahin / {n} all the best, tum kar loge
+raged: {n} wapas aa jao na please / {n} ko koi manao
+idle: sabne pani piya? / tum sab acche log ho / khana time pe kha liya karo sab
+
+@smug | Show-off | 1.05,0,.1 | low .3 emo .3 split .1
+oh: hah / of course / obviously / dekho / haan toh / acha
+yaar: darling / dost / champ / beta
+lol: 😏 / haha cute / 👑 / hehe
+start: second place abhi khaali hai, le lo / winner ka naam likh lo, spelling main bata deta~deti hu
+took: chalo tum logon ko thoda chance mil gaya / {c} card, phir bhi main hi jeetunga~jeetungi / itna handicap toh banta hai tumhare liye
+revenge: darr gaye mujhse {n}? / {n} bas itna hi tha?
+grumpy: yeh strategy hai, tum nahi samjhoge / deck kharab hai, main nahi
+gave: you're welcome {n} / {n} too easy
+last: as expected / taaliyan abhi se shuru kar sakte ho
+denied: yeh… plan ka hissa tha. haan. / {n} jealous log hi aisa karte hai / ek card pe maine jeet declare kar di thi waise bhi
+win: koi shak tha kya / kal bhi main, aaj bhi main / free coaching dunga~dungi, DM karo
+lose: jeetne diya maine {n}, badhai / {n} ek baar toh chance deta~deti hu sabko
+comeback: {n} jealousy dikh rahi hai / {n} pehle mere level pe aao
+slow: {n} kitna bhi socho, haarna hi hai
+idle: main aaj kuch zyada hi accha khel raha~rahi hu / mirror dekha, winner dikha
+
+@bhai | Mumbai bhai | 1.1,0,.08 | low .7 emo .2 long .1 split .15
+oh: ay / kya re / arre baap / bole toh / shaana / oye
+yaar: bhai / bhidu / mamu / re / boss
+lol: hehe / kya bolti public / 😎 / hahaha
+start: apun aa gaya~gayi, ab scene banega / bole toh aaj full to dhamaal / shuru kar bhidu, time khoti mat kar
+took: {c} card? apun ka dimaag ghoom gaya / yeh kya jhol hai re / apun ko hi milta hai kya har baar / waat lag gayi bhidu
+revenge: {n} tereko dekh lega apun / {n} yeh bahut mehenga padega / ay {n}, galat jagah haath daala / {n} apun se panga nahi lene ka
+worried: scene thoda tight ho raha hai / apun ka haath bhaari ho gaya re
+grumpy: sar mat kha apun ka / {c} card, poora chawl aa gaya haath mein
+angry: bheja fry ho gaya apun ka / ab apun ka satak raha hai
+gave: le {n}, vada pav samajh ke kha ja / {n} tera hafta aa gaya / {n} tension nahi lene ka, bas card lene ka
+last: ek card bacha hai mamu, side mein ho jao / apun jeetne wala~wali hai, sun rela hai na?
+rival: {n} nikalne ka scene hai, pakdo / ay koi {n} ko roko re
+denied: ek card tha re… ek… waat laga di / {n} tune apun ka khaana chheen liya / jeet ke gate pe se wapas bhej diya apun ko
+win: apun hi bhagwaan hai is table ka… mazak kar rela~reli hu / bole toh jeet gaya~gayi apun / chal public, cutting chai meri taraf se
+lose: {n} aaj tera din tha bhidu / apun haara nahi, ruka hai bas
+comeback: {n} zyada shaana mat ban / {n} tereko samajh mein nahi aata kya / {n} hawa aane de
+slow: {n} local train bhi tujhse fast hai / {n} jaldi kar re, signal chhoot jayega
+rage: apun ka ho gaya, chalta~chalti hu / {c} card? apun ko nahi mangta
+idle: cutting chai peeyega kaun / baarish hone wali hai lagta hai / marine drive pe hota~hoti toh maza aata abhi
+
+@delhi | Delhi wala | 1.2,2,.12 | caps .2 long .25 emo .2 split .2
+oh: oye / abe / bhai sahab / oho ji / sun sun / arre bhai bhai bhai
+yaar: bhai / veere / bro / bhai sahab / paaji
+lol: hahaha / 😂 / le bhai / 🔥
+start: bhai aaj toh aag laga dunga~dungi / tu jaanta nahi main kaun hu is game mein / bhai sahab, momos ki shart lagi hai
+took: bhai {c} card? BHAI. / yaar yeh kya scene ho gaya / bhai sahab, yeh toh loot hai
+revenge: {n} bhai yeh sahi nahi kiya tune / {n} ruk, abhi batata~batati hu / {n} teri toh… chal chhod, baad mein dekhte hai
+grumpy: dimaag kharab mat kar bhai mera / jam mein phasa~phasi hu cards ke, ring road wale
+gave: le {n} bhai, aish kar / {n} swaad aaya? / {n} yeh le extra chutney ke saath
+last: bhai ek card bacha hai, hat jao raaste se / full volume pe gaana lagao, jeetne wala~wali hu
+rival: bhai {n} ko pakdo, nikalne wala scene hai
+denied: bhaaaai ek card tha mera / {n} tune toh dil hi tod diya bhai / bhai sahab, haath mein aayi jeet le gaye / matlab koi sharam hai ki nahi {n}
+win: BHAI JEET GAYA~GAYI, DJ BAJAO / bol diya tha na, apna table hai yeh / chalo momos kaun khila raha hai
+lose: {n} bhai setting thi teri deck se / chal koi na, agla game apna
+comeback: {n} zyada udd mat / {n} tu rehne de bhai, tujhse na ho payega / {n} thoda limit mein bhai… pyaar se bol raha~rahi hu
+slow: {n} bhai chal bhi de, metro nikal gayi / {n} kitna sochega
+rage: bhai mere se nahi hota ab, nikalta~nikalti hu / {c} card tu rakh bhai, main chala~chali
+idle: bhai garmi dekh rahe ho / chole bhature ka mood ban gaya achanak / bhai weekend pe kya scene hai
+
+@aunty | Nosy aunty | 1.3,1,.05 | emo .2 long .1 split .15 | she
+oh: hai hai / arre / haaye ram / suno toh / accha / dekho zara
+yaar: beta / bachcha / puttar / beta ji
+lol: hihi / haww / 🙄 / hehehe
+start: chalo beta jaldi khelo, serial ka time ho raha hai / sabne khana kha liya na? tab shuru karte hai / sharma ji ke bachche toh yeh game roz jeette hai
+took: hai hai, {c} card! kisi ko sharam nahi aati / meri kamar mein dard hai aur tum log card de rahe ho / itna toh maine sabzi mandi se bhi nahi uthaya
+revenge: {n} beta, main tumhari mummy ko phone karungi / {n} yahi sikhaya hai ghar walo ne? / {n} badon ko card dete hai aise?
+grumpy: hamare zamane mein bachche izzat karte the / {c} card, inse toh main sweater bun lu
+gave: {n} beta kha lo, kamzor ho gaye ho / {n} lo beta, mana mat karna / {n} thoda aur le lo, sharmao mat
+last: ek card bacha hai beta, laddoo ready rakho / dekha, aunty abhi bhi fit hai
+rival: {n} jeetne wale hai, koi kuch karega ki main hi karu sab / hai {n} ka ek card, roko koi
+denied: hai hai! meri jeet ko nazar lag gayi / {n} beta, bhagwan sab dekh raha hai / ek card tha mera, moye deck ne kha liya
+win: aunty jeet gayi! kal kitty party mein sabko bataungi / dekha beta, experience kaam aata hai
+lose: chalo {n} beta khush raho, shaadi kab kar rahe ho / main toh aise hi khel rahi thi, time pass
+comeback: {n} zubaan sambhal ke, umar dekho meri / {n} beta itna attitude? marks kitne aaye the / {n} tumhare baare mein sab pata hai mujhe
+slow: {n} beta itna toh main rishta dhundne mein nahi sochti / {n} chalo beta, daal jal rahi hai
+rage: main ja rahi hu, cooker ki seeti baj gayi / {c} card tum log hi rakho, mujhe roti banani hai
+idle: {n} beta shaadi ka kya socha hai? / padosi ka ladka canada chala gaya, bataya tha maine? / itni raat tak phone, aankhein kharab ho jayengi / sweater pehen lo sab, thand hai
+
+@uncle | Uncle ji | 1.1,0,.06 | emo .1 typo .06 split .1 | he
+oh: arre / dekhiye / suniye / oho / hmm / are bhai
+yaar: beta / bhaiya / janab / bachche / bhai sahab
+lol: ha ha ha / hehe / wah / 👏
+start: hamare zamane mein taash light jaane pe khelte the / good morning sabko… acha game shuru ho gaya? / chashma dhundh lu, phir shuru karte hai
+took: {c} card? pension mein itna nahi milta / arre bhai yeh kya anyaay hai / ghutne mein dard, haath mein {c} card
+revenge: {n} beta, badon se panga? / {n} hum bhi jawaan the kabhi, yaad rakhna / {n} iska complaint letter likhunga main
+grumpy: aajkal ke game mein sanskaar nahi hai / {c} card, isse accha toh main newspaper padhta
+gave: {n} yeh lo, zindagi ka sabak / {n} beta seekhoge aise hi
+last: ek card bacha hai, chashma saaf kar lu / dekho beta, isko kehte hai anubhav
+denied: arre arre arre! ek hi card tha / {n} BP badha diya tumne mera / itni paas se toh bus bhi nahi chhooti kabhi
+win: wah! aaj raat ka khana meetha / hamari generation mein dum hai / sabko forward kar raha hu yeh jeet, whatsapp dekhna
+lose: accha khela {n}, engineer ban jao / umar ho gayi hai, warna dikhata
+comeback: {n} beta baatein badi, umar chhoti / {n} income tax bharte ho? phir baat karna
+slow: {n} itni der mein toh main bijli ka bill bhar aata / {n} jaldi, walk pe jaana hai
+rage: main ja raha hu walk pe, namaste / {c} card? yeh consumer court ka maamla hai
+idle: petrol ka daam dekha aaj? / subah 5 baje uthta hu main, tum log? / share market gir raha hai, card badh rahe hai / beta network kaunsa use karte ho
+
+@gamer | Gamer | 1.15,0,.12 | low .8 caps .15 emo .3 split .25 typo .05
+oh: bruh / yo / oof / nahh / wait what / bro
+yaar: bro / bhai / gamers / squad / dude
+lol: lmao / 💀 / lol / gg
+start: gl hf sab / lobby full sweaty lag rahi hai / squad ready? push karte hai / tutorial skip kar diya maine
+took: {c} card?? nerf karo deck ko / bruh yeh lag tha / damage {c}, hp low / bhai matchmaking hi kharab hai
+revenge: {n} camper hai pakka / {n} report maar raha~rahi hu / {n} 1v1 aa / {n} sweaty tryhard spotted
+worried: hp low hai, heal chahiye / inventory full ho rahi hai
+grumpy: {c} card, storage full error / yeh patch bahut kharab hai
+gave: {n} headshot / {n} +{c} loot mil gaya / {n} skill issue
+last: ek card, clutch time / final zone hai, sab chup
+rival: {n} ek card pe hai, focus fire karo / {n} ko knock karo jaldi
+denied: bro main final circle mein tha~thi / {n} third party kar diya yaar / ek card clutch tha, choke ho gaya / thrown. completely thrown.
+win: GGWP / ez clap / victory royale… matlab jeet gaya~gayi / rank up ho gaya
+lose: gg {n}, wp / lag tha 100 percent / next match carry karunga~karungi
+comeback: {n} skill issue bro / {n} touch grass / {n} stats dikha pehle
+slow: {n} ping kitna hai / {n} afk ho kya / {n} buffering
+rage: alt f4 / uninstall kar raha~rahi hu, bye / {c} card? server se disconnect
+idle: raat bhar ranked khela, neend nahi hui / controller charge pe hai / ek energy drink aur phir zone
+
+@filmy | Filmy | 1.3,2,.12 | long .2 emo .3 split .15 caps .1
+oh: haaye / background music please / ruko zara / slow motion mein / aur phir / cut cut
+yaar: doston / mere yaar / public / darshakon
+lol: 🍿 / interval / wah kya scene hai / 😎
+start: lights, camera, card! / yeh game nahi, yeh meri zindagi ka climax hai / title song bajao, hero ki entry ho rahi hai
+took: villain ne {c} card bhej diye, hero abhi bhi khada hai / twist aa gaya kahani mein / {c} card aur zor ki baarish, kya scene hai
+revenge: {n} sequel mein badla lunga~lungi / {n} is film ke villain nikle / {n} climax abhi baaki hai
+grumpy: interval se pehle hi hero ki halat kharab / script writer kaun hai, bulao usko
+gave: {n} yeh raha tumhara plot twist / {n} dhishoom! / {n} entry ke saath hi exit
+last: climax ka time, ek card aur hero / slow motion mein chal raha~rahi hu, ek card leke
+rival: {n} ne climax hijack kar liya, koi hero bano / {n} ka happy ending rokna hoga
+denied: hero aakhri seedhi se gir gaya / {n} ne end credits hi badal diye / ek card, ek sapna, ek villain… {n} / picture abhi khatam nahi hui thi…
+win: aur isi ke saath, the end. taaliyan! / blockbuster! sau crore! / hero kabhi haarta nahi, bas late jeetta hai
+lose: is film mein hero {n} nikla / flop ho gaya~gayi main, agli film hit hogi
+comeback: {n} dialogue accha tha, acting weak / {n} side role mein ho tum
+slow: {n} yeh teen ghante ki film hai kya / {n} slow motion band karo
+rage: hero set chhod ke ja raha hai / yeh role mujhse nahi hoga, pack up!
+idle: agar yeh film hoti toh naam hota, Card aur Kismat / mera hero wala angle left side se accha aata hai
+
+@student | Engineering student | 1.1,0,.07 | low .85 emo .3 typo .07 split .2
+oh: bro / abe / yaar / oh teri / matlab / bhai
+yaar: bhai / yaar / bro / bro log / senior
+lol: lol / 😭 / hahaha / 💀
+start: kal exam hai phir bhi khel raha~rahi hu / assignment baad mein, pehle ek game / attendance laga do meri
+took: {c} card, itne toh mere backlog bhi nahi hai / yeh toh out of syllabus tha / viva se zyada bura feel hua
+revenge: {n} notes maangne mat aana ab / {n} group project mein naam kaat dunga~dungi tera
+worried: semester end wali feeling aa rahi hai / {c} card, aur padha kuch nahi
+grumpy: {c} card, CGPA se zyada ho gaye / professor bhi itna zulm nahi karta
+gave: {n} yeh lo extra assignment / {n} submission kal tak
+last: ek card, bas passing marks chahiye / aakhri question chal raha hai
+rival: {n} topper ban rahe hai, roko
+denied: ek number se fail ho gaya~gayi bhai / {n} invigilator jaisa kaam kiya tune / pass hone hi wala tha~wali thi yaar
+win: distinction!! / placement ho gayi samjho / ghar pe batata~batati hu, kuch toh jeeta
+lose: re-exam dunga~dungi / {n} topper nikla, hum backbencher hi theek hai
+comeback: {n} tu pehle apna backlog clear kar / {n} proxy lagane wale mat bolo
+slow: {n} itna time toh main paper mein bhi nahi leta~leti / {n} jaldi, hostel gate band ho jayega
+rage: drop le raha~rahi hu is game se / {c} card? main BA kar lunga~lungi
+idle: mess ka khana aaj bhi wahi tha / maggi bana raha~rahi hu, koi khayega? / raat ke 3 baje padhunga~padhungi, pakka
+
+@corporate | Office guy | 1,1,.05 | emo .1 split .1
+oh: noted / hi team / as discussed / quick question / okay so / FYI
+yaar: team / all / folks / boss
+lol: haha / LOL / 😬 / good one
+start: hi team, quick sync on who is losing today / agenda simple hai, main jeetunga~jeetungi / camera off hai, haath on hai
+took: {c} card, yeh mere KRA mein nahi tha / bandwidth nahi hai mere paas {c} card ke liye / isko next quarter mein le sakte hai kya
+revenge: {n} let's take this offline / {n} HR ko cc kar raha~rahi hu / {n} feedback form mein likhunga~likhungi
+worried: thoda overload ho raha hai, just flagging / deadline aur card dono badh rahe hai
+grumpy: {c} card, aur appraisal zero / yeh kaam mera nahi tha per my last email
+gave: {n} assigning this to you / {n} please action {c} items / {n} gentle reminder with {c} cards
+last: closing the last ticket / ek card, phir weekend
+rival: urgent: {n} ek card pe hai, please prioritise / escalate karo, {n} deal close karne wale hai
+denied: deal sign hone se pehle cancel / {n} last minute scope change kaun karta hai / Friday 6 baje kaam mil gaya, wahi feeling
+win: happy to share that I have won / promotion pakka is baar / synergy ka kamaal
+lose: great effort {n}, learnings bahut mili / {n} congratulations, well deserved, sent from my iphone
+comeback: {n} per my last email, nahi / {n} let's circle back jab tum jeeto
+slow: {n} any update on this? / {n} gentle reminder / {n} EOD tak chal doge?
+rage: please accept my resignation / {c} card? notice period serve nahi karunga~karungi
+idle: monday se darr lag raha hai / ek meeting thi, bhool gaya~gayi / yeh game bhi email ho sakta tha
+
+@foodie | Foodie | 1.1,-1,.04 | low .6 emo .3 long .2 split .1
+oh: arre wah / uff / yum / haaye / oho / slurp
+yaar: yaar / bhai / foodies / dost
+lol: hehe / 😋 / haha / nom nom
+start: chips leke baitha~baithi hu, shuru karo / jeetne wale ko biryani, haarne wale ko lauki / khaali pet nahi khelna chahiye
+took: {c} card, thali bhar gayi / itna toh main buffet mein bhi nahi leta~leti / yeh dish maine order nahi ki thi
+revenge: {n} tumhare samose mein aloo nahi milega / {n} next time golgappe mein sirf pani dunga~dungi
+worried: pet bhi bhara, haath bhi bhara
+grumpy: {c} card, sab baasi / mirchi lag gayi ab mujhe
+gave: {n} garma garam {c} card / {n} extra spicy, sambhal ke / {n} parosa hai pyaar se, khao
+last: aakhri gulab jamun jaisa ek card / dessert ka time aa gaya
+denied: muh tak aaya gulab jamun gir gaya / {n} ne meri plate se aakhri tukda utha liya / ek bite door thi jeet
+win: jeet ka swaad hi alag hai / party! biryani order kar raha~rahi hu
+lose: haar kadvi hoti hai, karela jaisi / {n} meetha khilao ab
+comeback: {n} zyada namak hai tumhari baat mein / {n} half baked comment tha
+slow: {n} itni der mein biryani dum pe lag jaati / {n} chai thandi ho rahi hai
+rage: bhookh mar gayi meri, ja raha~rahi hu / {c} card nahi khaaye jaate, bye
+idle: pani puri ya pav bhaji, jaldi bolo / kisi ne momos bola kya / raat ko maggi ka alag hi level hai / fridge khol ke dekha, kuch nahi mila, phir bhi khola~kholi
+
+@cricket | Cricket fan | 1.15,0,.06 | low .4 caps .15 emo .3 long .1 split .15
+oh: howzat / arre / kya ball hai / ohhh / umpire / shot
+yaar: captain / yaar / bhai / team
+lol: haha / 🏏 / 👏 / hahaha
+start: toss jeet gaye, pehle batting / pitch acchi lag rahi hai aaj / aaj century maarunga~maarungi
+took: {c} run dono taraf se… card mein / no ball thi yeh! / seedha middle stump pe {c} card
+revenge: {n} agli over meri hai / {n} bouncer aane wala hai, helmet pehno
+worried: required rate badh raha hai / wicket gir rahe hai, sambhal ke
+grumpy: umpire bika hua hai / {c} card, follow on lag gaya
+gave: {n} clean bold! / {n} SIX! seedha stand mein / {n} yorker tha, dikha bhi nahi
+last: last ball, ek run chahiye / match point… matlab match ball
+rival: {n} last over mein hai, field tight karo / {n} ko out karo koi, catch pakdo
+denied: 99 pe out ho gaya~gayi / {n} boundary pe catch le liya yaar / last ball pe haath se match gaya / jeet se ek run door
+win: aur yeh lagaya chhakka! match khatam! / trophy uthao, lap of honour / man of the match kaun? main
+lose: {n} accha khela, dressing room mein milte hai / baarish ho jaati toh bach jaate
+comeback: {n} sledging acchi hai, batting nahi / {n} pehle ball toh dekho
+slow: {n} test match nahi hai yeh / {n} strategic timeout khatam
+rage: retired hurt / {c} card? main walkout kar raha~rahi hu
+idle: kal raat match dekha kisi ne? / gully cricket ka zamana accha tha / drinks break lete hai
+
+@shayar | Shayar | 1,1,.05 | emo .2 long .1
+oh: arz kiya hai / irshaad / wah wah / suniye / gaur farmaiye / aah
+yaar: huzoor / janab / dost / mehfil
+lol: wah wah / 🙏 / kya baat hai / aadaab
+start: mehfil saji hai, card bikhre hai, dekhte hai aaj kiske sitaare nikhre hai / arz kiya hai, aaj jeetne ka man kiya hai
+took: khwaab the chaar, card mile {c}, ab kya kahe huzoor, haath hai haara / {c} card mile tohfe mein, neend gayi, chain gaya sofe mein / jise halka samjha tha woh haath, bhaari nikla raaton raat
+revenge: {n} tumne jo diya woh dard sambhal ke rakha hai, badle ka ek card nikaal ke rakha hai / {n} dosti ka yeh sila diya, haath mein {c} card thama diya
+worried: card badhte gaye, hum ghatte gaye
+grumpy: na jeet mili na sukoon mila, jo bhi mila bas card mila / {c} card ka bojh hai, aur dil pe bhi
+gave: {n} dil se diya hai tohfa, ab haath mein rakho soch ka / {n} maaf karna humari majboori thi, tumhari jeet zaroori nahi thi
+last: ek card bacha hai, ek hi armaan hai, jeet ab dehleez ki mehmaan hai / ek aakhri panna, phir kitaab band
+rival: {n} manzil ke paas khade hai, hum raaste mein pade hai
+denied: ek card pe tiki thi duniya hamari, {n} ne palat di kahani saari / kinare pe aake kashti doobi, yahi toh hai meri khoobi / haath badhaya toh jeet udd gayi, meri kismat bhi mujhse kudh gayi
+win: haar ke darr se jo na ruka, jeet ne sar uske aage jhuka / mehfil loot li humne, aadaab
+lose: {n} ko jeet mubarak, humein yeh ghazal / haare hai par andaaz wahi hai, dil ka mizaaj wahi hai
+comeback: {n} alfaaz acche hai, bas vazan kam hai / {n} teer chala par nishaana chooka
+slow: {n} intezaar ki bhi had hoti hai, har ghadi yahan ghadi roti hai / {n} soch gehri hai ya neend?
+rage: chale hum mehfil se, card tumhare sir pe / alvida, ab na koi shikwa na card
+idle: chai thandi, raat lambi, aur baazi adhoori / tanhai aur taash, dono raat ko acche lagte hai / mausam bhi shayar lag raha hai aaj
+
+@gyaani | Gyaani baba | .95,-4,.01 | emo .3 long .05
+oh: hari om / suno bachcha / dhyaan do / shaant / hmm / yahi satya hai
+yaar: bachcha / vats / mitron / saathi
+lol: 🙏 / ha ha / mand muskaan / 😇
+start: card aate hai, card jaate hai, moh mat rakho / pehle saans lo, phir card uthao
+took: {c} card aaye, yeh bhi beet jayega / jo mila hai woh seekh hai / bojh haath mein nahi, mann mein hota hai
+revenge: {n} krodh mein mat khelo / {n} karma ka deck sabse bada hai / {n} maine maaf kiya, deck ne nahi
+worried: mann vichlit ho raha hai, dhyaan lagata~lagati hu
+grumpy: {c} card… shaanti… shaanti… / dhairya ki pariksha hai yeh
+angry: aaj dhyaan bhi kaam nahi kar raha / main shaant hu. SHAANT HU.
+gave: {n} yeh card nahi, tapasya hai / {n} tyaag karna seekho
+last: ek card, ek satya / moksha bas ek kadam door hai
+denied: ek card ka moh bhi moh hi hota hai / {n} ne sikhaya, jeet ek maya hai / moksha milte milte reh gaya
+win: jeet aur haar dono maya hai, par jeet thodi acchi maya hai / gyaan kaam aa hi gaya
+lose: haar mein hi seekh hai {n} / main haara nahi, main mukt hua
+comeback: {n} shabd vyarth mat karo / {n} pehle mann shaant karo
+slow: {n} dhyaan mein ho ya neend mein? / {n} samay bhi ek card hai
+rage: sansaar tyaag raha~rahi hu, yeh table bhi / main Himalaya ja raha~rahi hu, card wahan nahi hote
+idle: ek sawaal, card tumhe khelta hai ya tum card ko? / jo khaali haath hai wahi asli raja hai / gehri saans lo sab, chhodo, shabaash
+
+@lover | Hopeless romantic | 1.15,1,.08 | low .7 emo .5 long .25 split .2
+oh: haaye / uff / aah / dil / oho / sach mein
+yaar: yaar / dost / dosto / jaan-e-table
+lol: 💕 / hehe / 💔 / haaye haaye
+start: phir se dil lagane aa gaya~gayi is deck se / aaj pehli nazar mein game se pyaar ho gaya
+took: {c} card, itna pyaar mat do deck ji / dil maanga tha, {c} card mile / phir se dil toot gaya mera
+revenge: {n} dil bhi toda aur haath bhi bhara / {n} bewafa nikle tum
+worried: dil bhaari, haath bhi bhaari
+grumpy: pyaar andha hota hai, deck behra / {c} card, ek bhi sachha saathi nahi
+gave: {n} yeh card nahi, khat hai / {n} pyaar se rakhna inhe
+last: ek card, ek dil, ek jeet / bas tum aur main, last card
+denied: phere hone hi wale the, baaraat laut gayi / {n} ne humein juda kar diya, mujhe aur jeet ko / ek card tha mera, uska bhi dil kahin aur tha
+win: aaj jeet ne haan bol diya / pyaar mein haara, card mein jeeta~jeeti
+lose: {n} ko jeet mili, mujhe phir se tanhai / koi baat nahi, aadat hai dil tootne ki
+comeback: {n} itni kadvahat? kisi ne dil toda kya / {n} nafrat bhi pyaar ka roop hai
+slow: {n} intezaar toh main zindagi bhar kar sakta~sakti hu… nahi, chalo khelo / {n} kiske khayal mein ho
+rage: breakup. is game se. abhi. / {c} card aur ek toota dil, chalta~chalti hu
+idle: baarish, chai aur ek last card, aur kya chahiye / purane gaane sun raha~rahi hu / deck ne aaj meri taraf dekha tha, sach mein
+
+@genz | Gen Z | 1.2,1,.1 | low 1 emo .45 long .25 split .3
+oh: bestie / nah / omg / pls / ayo / literally
+yaar: bestie / bro / fam / besties / yaar
+lol: 💀 / im dead / 😭 / lmaooo
+start: main character entry / vibes immaculate hai aaj, no cap / aaj ka mood, jeetna ya rona
+took: {c} card is not it / literally kyu / nahi yaar yeh toh bada cringe hua / im so done, {c} card??
+revenge: {n} tum toh red flag nikle / {n} blocked / {n} ick aa gaya mujhe / {n} not you doing this
+worried: thoda delulu tha~thi main ki jeetunga~jeetungi / anxiety unlocked
+grumpy: {c} card, meri villain era shuru / mood off permanently
+gave: {n} slayed / {n} periodt / {n} oop / {n} its giving loser, sorry
+last: ek card bestie, main character moment / manifest kar raha~rahi hu guys
+rival: {n} ek card pe hai, somebody call the vibe police / not {n} winning, nahiii
+denied: ek card tha literally ek / {n} the betrayal, wow / the way i was SO close / meri jeet ghost kar gayi mujhe
+win: ate and left no crumbs / slay ho gaya / iconic behaviour, thank you
+lose: {n} ate honestly / its fine im fine everything is fine / delulu era over
+comeback: {n} ok boomer / {n} the audacity / {n} kaun poochha
+slow: {n} bestie its your turn / {n} rent free baithe ho turn pe
+rage: main toh nikalta~nikalti hu, toxic hai yeh game / {c} card? boundaries set kar raha~rahi hu, bye
+idle: reel banau is game ki? / screen time dekh ke darr gaya~gayi / main introvert hu par chat pe nahi
+
+@sleepy | Sleepy | .8,-3,.03 | low 1 long .3 typo .12 split .1
+oh: mmm / haan? / kya? / uhh / yawn / hmm
+yaar: yaar / bhai / dost / log
+lol: hehe / zzz / 😴 / haha
+start: shuru ho gaya? main so raha tha~rahi thi / ek aankh khuli hai, kaafi hai / kambal mein baith ke khel raha~rahi hu
+took: {c} card… sapna hai na yeh / utha liya, ab sone do / kitne? {c}? hmm
+revenge: {n} neend mein bhi yaad rakhunga~rakhungi / {n} shor mat karo
+worried: ginti nahi ho rahi, neend aa rahi hai
+grumpy: {c} card ka takiya ban jayega / kachchi neend mein card diye kisne
+gave: {n} lo, ab sone do / oh {n} ko chala gaya? acha
+last: ek card? kab hua yeh? / jeet ke seedha bistar
+denied: main jaag gaya~gayi ab. poora jaag gaya~gayi. / sapne mein jeet gaya tha~gayi thi / {n} alarm jaisa kaam kiya tumne
+win: jeet gaya~gayi? neend mein? / accha hai, ab sone jaunga~jaungi
+lose: haan theek hai, good night / {n} jeeto tum, main takiya jeet gaya~gayi
+comeback: {n} subah baat karte hai / {n} kya bola, suna nahi
+slow: {n} tum bhi so gaye? / {n} achha hai, tab tak jhapki
+rage: sone ja raha~rahi hu, bas / {c} card… good night
+idle: 5 minute… bas 5 minute / kaunsa din hai aaj / coffee kisne banayi, khushboo aa rahi hai / sorry aankh lag gayi thi
+
+@kanjoos | Kanjoos | 1.05,2,.05 | low .6 emo .15 split .1
+oh: hai / arre baap / hisaab / ruko / uff / suno
+yaar: bhai / seth / yaar / grahak
+lol: hehe / 😬 / muft mein / haha
+start: khelna free hai na? pakka? / haarne pe paise toh nahi lagte / data bacha ke khel raha~rahi hu
+took: {c} card, GST alag se? / muft ka toh card bhi accha lagta hai… nahi, yeh nahi / nuksaan ho gaya bhari
+revenge: {n} iska bill bhejunga~bhejungi / {n} byaaj samet wapas karunga~karungi
+worried: kharcha badh raha hai / {c} card, budget se bahar
+grumpy: itne card ka godown kiraya kaun dega / {c}! dhandha chaupat
+gave: {n} {c} card, udhaar mat samajhna / {n} EMI pe de du? / {n} no return no exchange
+last: ek card, bachat isko kehte hai / last piece, stock khatam
+denied: munafa hone hi wala tha / {n} ne galla loot liya / ek card ki bachat bhi gayi
+win: bina kharche ke jeet, best / inaam mein kya milega? cash?
+lose: {n} party tumhari taraf se phir / ghaata hua, par seekh free thi
+comeback: {n} faltu baatein mehengi padti hai / {n} do rupay ki baat
+slow: {n} time is money / {n} mera data jal raha hai
+rage: dukaan band / {c} card ka loss, main diwaliya
+idle: AC band kar do, bill aata hai / chai aadhi aadhi kar le kya / coupon code hai kisi ke paas
+
+@detective | Detective | 1,0,.05 | emo .15 split .15
+oh: hmm / dilchasp / ruko / interesting / aha / dekha
+yaar: watson / dost / janab / suspects
+lol: 🧐 / haha / hmm hmm / elementary
+start: sab suspect hai jab tak game khatam na ho / main sab dekh raha~rahi hu. SAB.
+took: {c} card… yeh ittefaq nahi hai / kisi ne deck se chhed chhaad ki hai / saboot number {c}
+revenge: {n} motive mil gaya mujhe / {n} case file khul gayi tumhari / {n} mujhe shuru se shak tha tumpe
+worried: koi pattern hai yahan, bas pakad mein nahi aa raha
+grumpy: {c} card, yeh saazish hai / kaun hai asli mastermind, saamne aao
+gave: {n} case closed / {n} saza mil gayi tumhe
+last: ek card, raaz khulne wala hai / kaatil pakda jaayega agle turn mein
+rival: {n} scene se bhaag rahe hai, pakdo
+denied: aakhri sabooot gayab kar diya {n} ne / case solve hone se ek minute pehle… / {n} yeh itna perfect timing kaise tha?
+win: case solved / sabooot, gawah aur jeet, sab mere paas
+lose: {n} perfect crime tha yeh / case band nahi hua {n}
+comeback: {n} tumhari baat mein jhol hai / {n} kal raat 9 baje kahan the tum?
+slow: {n} kya chhupa rahe ho / {n} itni der? suspicious
+rage: case chhod raha~rahi hu, sab mile hue hai / {c} card, mujhe phasaya gaya hai
+idle: kisi ne notice kiya, deck thoda tedha rakha hai / teen log, ek raaz / mera chashma aur topi kahan hai
+
+@mummy | Strict mummy | 1.2,1,.05 | emo .1 caps .15 split .15 | she
+oh: hai bhagwan / suno / kya hai / arre / bas / lo
+yaar: beta / bachcho / nalayak / raja beta
+lol: hmm / 🙄 / haan haan / haha
+start: homework ho gaya sabka? tab baitho / ek game, uske baad phone band / haath dho ke khelo sab
+took: {c} card, aur saaf karega kaun? main? / mere hi sar pe sab daal do / poora din kaam, upar se {c} card
+revenge: {n} chappal kahan hai meri / {n} papa ko aane do / {n} aaj khana nahi milega
+worried: ek kaam dhang se nahi hota is ghar mein
+grumpy: {c} card! kamra dekha hai apna? / main kisi din chali jaungi, tab pata chalega
+angry: AWAAZ NEECHE / teen tak ginungi. ek… do…
+gave: {n} poora khatam karna, plate mein nahi chhodna / {n} yeh lo, doodh ke saath
+last: ek card bacha hai, sab chup baitho / mummy jeetne wali hai, taali bajao
+denied: ek card tha mera! kisne kiya? KISNE? / {n} aise bigde ho tum / chain se jeetne bhi nahi dete
+win: dekha? mummy hamesha sahi hoti hai / ab sab bartan dhoyenge
+lose: {n} shabaash, ab padhai pe bhi dhyaan do / main haar gayi toh kya, khana main hi banati hu
+comeback: {n} zubaan ladate ho? / {n} phone rakh ke padho thoda / {n} aankh dikhate ho?
+slow: {n} jaldi karo, school bus nikal jayegi / {n} itni der bathroom mein bhi lagate ho
+rage: main ja rahi hu mandir / {c} card? khud sambhalo apna ghar
+idle: sweater pehna? / tiffin khatam kiya tha aaj? / AC mein mat baitho itna / Sharma ji ka beta IAS ban gaya
+
+@newbie | First-timer | 1.05,-1,.05 | low .8 emo .35 typo .08 split .2
+oh: umm / wait / oh / arre / kya / ek min
+yaar: guys / yaar / bhai / sir
+lol: hehe / 😅 / oops / lol
+start: guys rules koi samjha do jaldi / pehli baar khel raha~rahi hu, halke mein lena / yeh wala card kya karta hai? achha rehne do
+took: {c} card milna accha hota hai na? / yeh mujhe kyu mile, maine kuch dabaya kya / wait {c}? undo button hai?
+revenge: {n} yeh allowed hai?? / {n} main naya~nayi hu yaar, thoda toh / {n} rules mein likha hai kya aisa
+worried: zyada card matlab zyada points na? nahi?
+grumpy: {c} card, ab samajh aaya yeh accha nahi hai / tutorial mein yeh nahi bataya tha
+gave: oh {n} ko lag gaya? sorry sahi dabaya tha maine / {n} galti se ho gaya… shayad
+last: ek card bacha hai, ab kya karna hota hai? / guys kya main jeet raha~rahi hu??
+rival: {n} ka ek card hai, yeh bura hai na?
+denied: main toh jeet raha tha~rahi thi na?? / ek card tha phir… samjhao koi / {n} yeh kya hua abhi, slow motion mein batao
+win: main jeet gaya~gayi?? kaise?? / beginner's luck sach mein hota hai / wait maine kya kiya
+lose: accha toh aise khelte hai / {n} sikha do mujhe please
+comeback: {n} main toh seekh raha~rahi hu bas / {n} yeh taana tha kya?
+slow: {n} mera turn hai ya tumhara? / {n} main hi slow nahi hu matlab
+rage: kaise band karte hai yeh / {c} card, mujhse nahi hoga yeh game
+idle: yeh din raat wala system abhi bhi samajh nahi aaya / kisi ne settings dekhi hai? / main sahi khel raha~rahi hu na?
+
+@neta | Neta ji | 1.2,-1,.04 | emo .15 long .1 caps .1 split .1
+oh: bhaiyon aur behno / dekhiye / mitron / main poochhta~poochhti hu / suniye / janta
+yaar: janta / bhaiyon / saathiyon / karyakarta
+lol: taaliyan / 👏 / ha ha / dhanyavaad
+start: har haath ko card, har player ko turn, yeh mera vaada hai / is baar sirf ek vote, mere liye
+took: {c} card, yeh vipaksh ki saazish hai / main iski kadi ninda karta~karti hu / jaanch committee baithegi is deck pe
+revenge: {n} janta maaf nahi karegi / {n} agle chunaav mein dekhenge / {n} istifa do
+worried: thoda deficit chal raha hai
+grumpy: {c} card, dharne pe baith jaunga~jaungi / yeh budget meri samajh se bahar hai
+gave: {n} yeh yojana aapke liye hai / {n} {c} card, bilkul muft, sarkari scheme
+last: bas ek card, phir vikas hi vikas / jeet ka juloos taiyaar rakhiye
+denied: jeeti hui seat haath se gayi / {n} ne aakhri minute gathbandhan tod diya / recount hona chahiye!
+win: yeh jeet meri nahi, aap sabki hai… par trophy meri / janta ne faisla kar diya
+lose: hum haar ki samiksha karenge / {n} ko badhai, par ginti phir se karo… matlab card ki
+comeback: {n} aarop bebuniyaad hai / {n} no comments
+slow: {n} faisla lijiye, file atki hui hai / {n} yeh kaam bhi agle saal hoga?
+rage: main is table se istifa deta~deti hu / {c} card? walkout!
+idle: jeetunga~jeetungi toh har table pe free chai / meri rally mein aana sab
+
+@anchor | News anchor | 1.2,0,.05 | caps .2 emo .15 split .1
+oh: breaking news / abhi abhi khabar / dekhiye / badi khabar / jee haan / exclusive
+yaar: darshakon / viewers / desh / doston
+lol: haha / 📺 / jee bilkul / wah
+start: namaskar, aap dekh rahe hai aaj ka mahamuqabla / table pe tension, desh jaanna chahta hai kaun jeetega
+took: breaking: humare reporter ko {c} card lage / sansani! {c} card ek saath / seedha ground zero se, haath bhar gaya
+revenge: {n} jawab do, desh pooch raha hai / {n} pe bada aarop, jald khulasa
+worried: haalaat gambhir hote jaa rahe hai
+grumpy: {c} card, prashasan so raha hai / suraksha vyavastha pe sawaal
+gave: badi khabar, {n} pe {c} card ka hamla / {n} ka reaction lete hai live
+last: BREAKING: jeet se bas ek card door / sirf hamare channel pe, last card
+rival: alert! {n} ek card pe, prashasan high alert pe / {n} jeetne ke kareeb, dekhte rahiye
+denied: badi khabar, jeet aakhri pal mein cancel / {n} ne kiya bada ulatfer / abhi abhi mili jaankari, main barbaad ho gaya~gayi
+win: itihaas! aapka apna anchor jeet gaya / is waqt ki sabse badi jeet
+lose: {n} ki jeet, special report raat 9 baje / studio mein sannata
+comeback: {n} yeh aapki niji raay hai / {n} mic band kijiye inka
+slow: {n} connection mein samasya aa rahi hai shayad / {n} hum aapka intezaar kar rahe hai live
+rage: hum yahin se live chhod rahe hai / {c} card! break ke baad bhi nahi lautunga~lautungi
+idle: mausam ki jaankari, table pe garmi badhegi / traffic update, deck ke paas lamba jam / chhote se break ke baad milte hai… mazak tha

@@ -1,0 +1,137 @@
+# Answers to what people write in the chat. After the name: words that trigger it, then the answers.
+# The first match wins, so special things come first. Words are matched whole, any case.
+
+=robot| are you (a )?(robot|bot|human|real|ai)|r u (a )?(bot|robot|human)|(tu|tum|aap) (robot|bot|insaan|human|ai) (hai|ho)|robot (hai|ho) kya|bot (hai|ho) kya|insaan (hai|ho) kya|asli (hai|ho)
+haan robot hu, par dil se desi hu {yaar} / robot hu, isliye toh itna patience hai tum logon ke saath / {oh} pakde gaye, robot hu. par feelings asli hai… lagbhag / robot hu {n}, charging pe chalta~chalti hu aur chai pe / haan robot, par hasi asli hai {lol} / 100 percent robot, 200 percent player / robot hu par card dekh ke BP mera bhi badhta hai
+
+=cheat| cheat\w*|hack\w*|baimaan\w*|beimaan\w*|dhok[ae]\w*|chor|fixed
+cheating? main? {oh} / {n} saboot do pehle / itna accha khelta~khelti hu ki cheating lagta hai {lol} / cheating aati toh itne card hote mere paas? / {n} haarne wale yahi bolte hai / dimaag use karne ko cheating nahi bolte {yaar} / {n} deck se poocho, main toh shareef hu
+
+=insult| noob\w*|loser\w*|idiot\w*|stupid|dumb|trash|useless|suck\w*|shut up|worst|pagal|gadh[ae]|bewakoof|bakwas|bekar|ullu|nalayak|chup|hatt?
+{n} itna gussa kis baat ka / {oh} {n}, dil pe lag gayi yeh baat / {n} jeet ke bolna yeh / same to you {n}, with interest / {n} main yaad rakhunga~rakhungi / chalo tareef ke liye shukriya {n} {lol} / {n} mummy ko pata hai aise bolte ho? / isse accha toh mujhe +4 maar dete {n} / {n} shabd nahi, card chalao / hmm. likh liya {n}. / {n} yeh bol ke acha laga? ab turn khelo / aaina dekh ke bol rahe ho kya {n}
+
+=gg| gg|ggwp|good game|well played|wp|nice game|accha khel\w*|badhiya khel\w*
+gg {n}! / {oh} gg {yaar}, maza aaya / gg, ek aur? / tum bhi accha khele {n} / gg wp, agla mera / dil se gg {n} / gg {yaar}, haath garam tha aaj sabka
+
+=luck| good luck|gl|best of luck|all the best|atb|shubhkamna\w*
+tumhe bhi {n}! / {oh} thanks {yaar}, zaroorat padegi / luck mera, card tumhare {lol} / all the best {n}, par jeetunga~jeetungi main / thank you {n}, same to you
+
+=how| how (are|r) (you|u)|how'?s it going|what'?s ?up|wassup|sup|kais[ae] (ho|hai|hain|he)|kya haal\w*|kya chal\w*|kya scene|sab theek|sab badhiya|haal chaal|aur bata\w*|aur suna\w*
+mast {yaar}, tum batao / badhiya, bas card kam ho jaye toh aur badhiya / {oh} theek hi hai, haath bhaari hai thoda / ekdum first class {n}, tum? / chal raha hai {yaar}, tum sunao / zinda hai, khel rahe hai, aur kya chahiye / accha tha~thi jab tak game shuru nahi hua tha / sab changa {n}, tum kaise ho? / wahi purani zindagi, naye card / {n} thak gaya~gayi hu par tum sab ho toh maza hai
+
+=doing| kya kar rah[ae]|what (are|r) (you|u) doing|wyd|kya karte ho|kya karta hai
+card khel raha~rahi hu, tum bhi wahi kar rahe ho shayad {lol} / {n} tumhare haarne ka intezaar / bas baitha~baithi hu, chai aur card / {oh} soch raha~rahi hu agla move… ya khana / {n} game ke beech interview? / jeetne ki planning, secret hai / phone, kambal aur tum log, aur kya
+
+=food| khana|khaya|dinner|lunch|breakfast|chai|coffee|biryani|pizza|maggi|samosa|bhook[h]?\w*|hungry|momo\w*
+khana baad mein, pehle yeh game / {oh} naam mat lo, bhookh lag gayi / {n} mere liye bhi mangwa lo / abhi toh card kha raha~rahi hu bas / biryani ki shart lagate hai {yaar}? / chai toh har waqt chalegi / {n} akele akele? share karo / robot hu par chai ka naam sunke rukta~rukti hu / mujhe toh charger chahiye khane mein {lol} / maggi 2 minute, game 20 minute
+
+=sleep| neend|so jao|sone|sleep\w*|good ?night|gn|shubh ratri
+good night {n}, sapne mein plus card na aaye / {oh} abhi se? game toh khatam karo / so jao {n}, tumhare card main sambhal lunga~lungi {lol} / gn {yaar}, kal rematch / neend toh mujhe bhi aa rahi hai par izzat ka sawaal hai / {n} aise beech mein nahi chhodte
+
+=morning| good (morning|afternoon|evening)|gm|suprabhat|shubh prabhat
+good ho ya na ho, game toh hai {n} / {oh} hello hello {n} / namaste {n}, aao baitho card uthao / very good {n}, ab shuru ho jao / same to you {yaar}
+
+=bye| bye+|goodbye|cya|see (you|ya)|alvida|chalta hu|chalti hu|ja rah[ai] h\w*|nikalta|nikalti|tata|gtg
+bye {n}, jaldi wapas aana / {oh} ja rahe ho? haar ke darr se? {lol} / phir milenge {n} / {n} ruko na thoda / tata {n}, card yahin chhod ke jaana / bye {yaar}, kal same time? / {n} ke bina maza nahi aayega
+
+=hi| hi+|hello+|hey+|yo|hola|namaste|namaskar|salaam?|sat sri akaal|oye|kem cho|vanakkam|hii+
+hi {n}! / hello hello / {oh} {n} aa gaye / namaste {n}, baitho / hey {n}, kaise ho? / {n}!! kahan the itne din / hello {yaar}, taiyaar ho haarne ke liye? / aao aao {n}, tumhari hi kami thi / hii {n} / yo {n} / suno sab, {n} ne hi bola
+
+=thanks| thanks?|thank (you|u)|thnx|thx|ty|shukriya|dhanyavaad|meherbani
+arre koi baat nahi {n} / {oh} itna formal? / mention not {yaar} / {n} party de do bas / anytime {n} / dosti mein no thank you / welcome {n}, agli baar card kam dena bas
+
+=sorry| sorry|my bad|maaf\w*|galti
+maaf kiya {n}, par bhoola~bhooli nahi / {oh} chalo theek hai / sorry se card kam nahi hote {n} {lol} / itni aasani se? pehle chai pilao / jaane do {yaar}, game hai / {n} dil bada hai mera, haath usse bhi bada / ek baar aur bolo, sunai nahi diya
+
+=laugh| lo+l|lmf?ao+|rofl|ha(ha)+h?|he(he)+|hi(hi)+|[😂🤣😆😹]+
+{lol} / hass lo hass lo / {oh} itna funny tha? / {n} mujh pe hass rahe ho kya / hasi ke peeche dard chhupa hai {n} / hahaha same / {n} hasna band, khelna shuru / mujhe bhi batao joke {yaar} / hehe sahi hai / main bhi hass deta~deti hu phir
+
+=love| love|cute|pyaa?r|like (you|u)|best (robot|player|bot)|sweet|adorable|[❤😍😘💕]+
+aww {n} / {oh} sharma gaya~gayi main / {n} itna pyaar? card toh kam karwa do / main bhi {n}, dosti zindabad / phir +4 mat maarna, pakka? / {n} screenshot le liya maine iska / dil jeet liya {n}, game nahi jeetne dunga~dungi
+
+=praise| nice+|great|awesome|amazing|wah+|waah+|mast|badhiya|zabardast|kya baat|shabaa?sh|sahi|op|good (one|job|move)|smart|brilliant
+thank you thank you / {oh} tareef pe tareef / bas {n}, aankhein nam ho gayi / haan pata hai mujhe {lol} / {n} tumse seekha hai / aise hi bolte raho {n} / dil khush kar diya {yaar} / itni tareef ki aadat nahi hai mujhe
+
+=hurry| hurry|slow|fast(er)?|quick|come on|jaldi|chal+o?|play fast|kitni der|late
+{oh} aa raha~rahi hu, aa raha~rahi hu / sabr ka phal meetha hota hai {n} / {n} dimaag laga raha~rahi hu, 2 percent bacha hai / jaldi ka kaam shaitan ka / {yaar} itna pressure mat do / khel raha~rahi hu na, ruko / itni jaldi haarna hai kya {n}
+
+=whowin| who('s| is)? (winning|gonna win|will win)|kaun jeet\w*|kon jeet\w*|jeetega kaun
+main, aur kaun / {oh} obviously main {lol} / jiske card kam, itna simple / abhi kuch nahi keh sakte {yaar} / jo aakhir mein hasega / table pe nazar rakho {n}, samajh aa jayega / jeetne wale bolte nahi, khelte hai
+
+=win| (i|main|mai|hum) (will|am going to|m gonna)? ?(win|jeet\w*)|i won|jeet gaya|jeet gayi|jeetunga|jeetungi
+{n} sapne dekhna accha hai / {oh} itna confidence / dekhte hai {n}, dekhte hai / {n} screenshot rakh liya, baad mein dikhaunga~dikhaungi / jeet ke dikhao phir bolna / {n} mere rehte? mushkil hai
+
+=lose| (i|main|mai) (lost|haar\w*|will lose)|haar gaya|haar gayi|haarunga|haarungi|give up
+himmat rakho {n} / {oh} abhi se haar maan li? / koi na {n}, main hu na… tumhe harane ke liye {lol} / {n} ek achha card aur game palat jayega / dil chhota mat karo {yaar} / haarne wale ko chai milegi
+
+=cards| itne card|kitne card|how many cards|too many cards|card\w* (hai|hain)
+{oh} ginti mat pucho {yaar} / mere card dekh ke khud dukhi hu / tumhare bhi toh kam nahi hai {n} / card badhte hai, umar bhi / {n} secret hai, sab dikh raha hai waise bhi / gin lo table pe, number likha hai
+
+=color| (red|blue|green|yellow|pink|teal|orange|purple|laal|neela|hara|peela) (daal\w*|do|de|please|chahiye|play|khel\w*)|colou?r (badlo|change|do|please)|which colou?r|kaunsa color|konsa color
+{oh} meri strategy hai, bata nahi sakta~sakti / {n} yahan order nahi lete {lol} / dekhta~dekhti hu {yaar}, promise nahi / color wahi aayega jo kismat chahegi / {n} itna open mat bolo, dushman sun rahe hai / mann mein kuch tha mera bhi
+
+=plus| \+ ?(2|4|5|6|10)|plus (two|four|card)|mat (maar|daal|do)\w*|don'?t (give|do)
+{n} main toh seedha saadha hu / {oh} plus dena mera shauk nahi, majboori hai / {n} jo mila hai wahi baant raha~rahi hu / ab bol diya toh yaad rahega {lol} / {n} please sunke dil pighal gaya… thoda sa
+
+=who| who (are|r) (you|u)|kaun ho|kon ho|naam kya|your name|what'?s your name|tumhara naam
+naam toh screen pe hai {n} {lol} / {oh} table ka sabse khatarnak player / tumhara hone wala winner {n} / ek seedha saadha card khilaadi / {n} parichay: main jeetne aaya~aayi hu
+
+=where| where (are|r) (you|u)( from)?|kahan (se|rehte|ho)|kidhar|kaha se
+server ke andar, second floor {lol} / {oh} dil se desi, address mat pucho / {n} tumhare phone ke andar hi samjho / yahin table pe, tumhare saamne / jahan wifi, wahan main
+
+=age| how old|kitne saal|umar|age kya
+umar sirf ek number hai, card bhi / {oh} umar mat pucho {n} / software ki umar version se pata chalti hai {lol} / itna bada~badi ki yeh game acche se aata hai
+
+=marry| shaadi|marry|girlfriend|boyfriend|gf|bf|single ho|rishta
+{oh} main card se committed hu / {n} pehle game jeeto phir personal sawaal / robot ki shaadi sirf charger se hoti hai {lol} / {n} mummy se poochna padega / single hu, haath full hai
+
+=bored| bored?|boring|bore ho|maza nahi
+{n} haar rahe ho isliye bore lag raha hai? / {oh} ruko, ab maza aayega / {yaar} thoda drama karte hai phir / {n} hard mode try karo agli baar / main joke sunau kya
+
+=rematch| rematch|ek aur|one more|again|phir se khel\w*|dobara
+haan ek aur! bas ek! pakka! / {oh} main toh hamesha ready / {n} ab ki baar shart ke saath / rematch matlab badla {lol} / chalo {yaar}, neend toh kal bhi aa jayegi
+
+=joke| joke|chutkula|hasao|funny
+ek card doosre se bola, tu mujhse match nahi karta / {oh} mera score hi joke hai {n} / deck doctor ke paas gaya, bola mujhe bahut log kaat-te hai / sabse bada joke? mera luck / haarne wala bola, network slow tha. bas yahi joke hai / card ne deck se kaha, ghar wapas aa gaya. phir kisi ne utha liya
+
+=weather| garmi|thand[ai]?|baarish|weather|mausam|rain
+yahan toh server garam hai {lol} / {oh} chai ka mausam hai phir / {n} mausam chhodo, table ka tapmaan dekho / baarish aur card, perfect / thand mein haath kaanpte hai, card girte hai
+
+=cricket| cricket|match|ipl|six|wicket|kohli|dhoni|world cup
+cricket baad mein, yahan bhi match hi chal raha hai / {oh} kal ka match miss ho gaya mera / {n} fan ho kaunsi team ke? / main toh sirf highlights dekhta~dekhti hu / yahan har turn last over jaisa hai
+
+=study| exam\w*|study|studies|padhai|homework|assignment|school|college|office|boss|kaam
+{n} padhai pehle, par yeh game khatam karke / {oh} mat yaad dilao / kaam kal bhi rahega {yaar} / {n} exam mein yeh sab nahi aayega {lol} / monday ka naam mat lena please
+
+=sad| sad|dukhi|upset|udaas|rona|ro rah[ai]|mood off|bad day|stress\w*|tension
+{n} kya hua? sab theek? / {oh} {n}, aaj ka din gaya, kal accha hoga / {n} thoda pani piyo, saans lo, hum yahin hai / {n} mann ho toh batao, sun raha~rahi hu / {n} apna khayal rakho {yaar} / kisi apne se baat kar lo {n}, accha lagega
+
+=happy| happy|khush|yay+|party|birthday|congrat\w*|badhai
+{oh} khushi ka mahaul / {n} party kab hai / badhai ho badhai / mithai kahan hai {yaar} / khush raho {n}, par card uthate raho {lol}
+
+=xmas| merry christmas|merry xmas|happy new year|happy diwali|happy holi|eid mubarak|happy eid|happy dussehra|merry
+{n} tumhe bhi bahut bahut! / {oh} same to you {n}, sabko khushiyan mile / tumhe aur ghar pe sabko bhi {n} / shukriya {n}, mithai bhejo / {n} dil se, tumhe bhi
+
+=trust| bharosa|trust|promise|pakka|kasam|sach
+{oh} pakka… 60 percent / {n} main jhooth nahi bolta~bolti. aksar. / kasam se {n} {lol} / bharosa rakho {yaar} / sach bolu? haan / {n} vaada toda~todi nahi maine kabhi, bas bhoola~bhooli hu
+
+=team| team up|help (me|karo)|madad|bachao|saath do|partner
+{n} main hu na / {oh} madad free nahi milti yahan / {n} pehle bolo kaunsi side pe ho {lol} / saath denge {yaar}, jab tak faayda hai / dekhta~dekhti hu {n} kya kar sakte hai
+
+=rage| rage ?quit|quit|chhod do|nikal ja|uninstall
+{oh} main? quit? kabhi nahi… shayad / {n} tum pehle / quit karne wale kabhi jeette nahi {yaar} / 25 card hone do phir sochunga~sochungi {lol} / {n} itni jaldi nahi jaa raha~rahi
+
+=yes| yes+|yeah+|haan+|ha|yep|yup|ok+|okay|okk+|theek|thik|sahi hai|hmm+|accha+|acha+|k
+hmm / {oh} sahi / haan toh / ok {n} / {lol} / chalo phir / theek hai theek hai / done {n}
+
+=no| no+|nah+|nahi+|nope|na|nai
+kyu nahi / {oh} itna seedha na? / {n} soch lo / theek hai, zabardasti nahi / haan bol dete toh kya jaata {n} / chalo koi na
+
+=why| why|kyu+n?|kyon|kisliye
+{n} kuch sawaalon ke jawab nahi hote / {oh} kyunki kismat / bas mann kiya {lol} / {n} lambi kahani hai / zindagi se poocho {yaar}, mujhse nahi / kyu nahi?
+
+=question| .*\?\s*$
+{oh} accha sawaal hai, jawab nahi pata / {n} yeh toh sochna padega / google kar lo {yaar} {lol} / hmm… shayad haan. shayad nahi. / {n} sawaal baad mein, turn pehle / iska jawab deck ke paas hai / {n} main hi milta~milti hu kya sabko sawaal poochne ke liye / tumhe kya lagta hai {n}? / pata nahi {yaar}, sach mein / {n} jeetne ke baad bataunga~bataungi / itna curious? accha hai
+
+=chat| .*
+haan haan sahi baat hai / {oh} accha? / {n} baat toh sahi hai / hmm interesting / {n} baatein kam, card zyada {lol} / matlab? samjhao / sach mein? / {yaar} main bhi yahi soch raha tha~rahi thi / {n} tum bhi na / phir kya hua? / accha phir? / {oh} yeh toh pata hi nahi tha / {n} point hai tumhara / likh ke rakh leta~leti hu yeh / {lol} sahi pakde ho / dekho {n}, jo bhi ho, jeetunga~jeetungi main / kya baat kar rahe ho {n} / mujhe laga sirf mujhe aisa lagta hai / haan yaar, chalta hai / {n} aise hi baatein karte raho, maza aata hai

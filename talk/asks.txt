@@ -1,0 +1,80 @@
+# Things robots ask people, and what they say to the answer. The answer is read as yes, no or anything else.
+ask: {n} khana khaya? / {n} aaj khane mein kya tha
+yes: accha hai, energy chahiye haarne ke liye / {oh} bina poochhe kha liya / wah, mere liye kuch bachaya?
+no: {n} yeh galat baat hai, kha lo kuch / {oh} pehle khana phir game {yaar}
+any: {oh} sunke bhookh lag gayi / mast, agli baar mujhe bhi bulana / accha accha, mirchi zyada thi?
+
+ask: {n} kaise ho waise? / {n} aaj din kaisa raha?
+yes: badhiya hai / sahi hai {yaar}, aise hi raho
+no: {oh} kya hua? / koi na {n}, game se mood theek karte hai
+any: samajh sakta~sakti hu / hmm sahi hai / chalo accha hai {n}
+
+ask: {n} tum kahan se ho? / {n} tumhare yahan mausam kaisa hai
+yes: mast / sahi hai
+no: theek hai secret rakho {lol}
+any: {oh} wahan ka khana famous hai na / ghoomne aaunga~aaungi kabhi / accha, suna hai bahut accha hai wahan
+
+ask: {n} chai ya coffee? jaldi bolo
+yes: dono? sahi hai yaar
+no: phir kya, lassi?
+any: {oh} accha choice hai / hum dost ban sakte hai {n} / hmm… main judge nahi kar raha~rahi
+
+ask: {n} is game mein kitna time ho gaya khelte hue? / {n} roz khelte ho kya?
+yes: tabhi itna accha khelte ho / {oh} pro player hai yahan
+no: toh beginner's luck chal raha hai tumhara {lol}
+any: dikhta hai experience / accha accha, samajh gaya~gayi
+
+ask: {n} sach batao, jeet rahe ho na? / {n} tumhe lagta hai tum jeetoge?
+yes: itna confidence, wah / {oh} dekhte hai {n} / screenshot rakh raha~rahi hu
+no: jhooth mat bolo {n} / {oh} yeh toh chaal hai tumhari
+any: diplomatic jawab / hmm shak ho raha hai mujhe
+
+ask: {n} mujhse dosti karoge? / {n} hum dost hai na?
+yes: yay! ab plus mat maarna please / {oh} dil khush ho gaya / dost, ab mujhe jeetne do
+no: {oh} dil toot gaya / theek hai, dushmani hi sahi
+any: isko main haan samajhta~samajhti hu / soch ke batana {n}
+
+ask: {n} neend nahi aa rahi kya, itna khel rahe ho? / {n} abhi tak jaag rahe ho?
+yes: same here {yaar} / so jao game ke baad
+no: {oh} ultay jawab / theek hai, phir ek game aur
+any: neend bhi zaroori hai {n} / hmm main bhi raat ka ullu hu
+
+ask: {n} tumhara favourite khana kya hai?
+yes: khana ka naam bolo {n} {lol}
+no: kuch toh hoga
+any: {oh} kya choice hai / ab mujhe bhi khana hai woh / treat kab de rahe ho
+
+ask: {n} weekend pe kya karte ho? / {n} aaj ka kya plan hai?
+yes: mast / enjoy {n}
+no: kuch nahi karna bhi ek plan hai
+any: sahi hai {yaar} / {oh} mujhe bhi le chalo / main toh yahin milunga~milungi, table pe
+
+ask: {n} yeh game kisne sikhaya tumhe?
+yes: accha accha
+no: khud seekha? respect
+any: unko bolna sikhaya accha hai {lol} / {oh} guru toh khatarnak hai tumhara
+
+ask: {n} ek baat batao, haarne pe gussa aata hai? / {n} kabhi rage quit kiya hai?
+yes: mujhe bhi {yaar} / {oh} sach bolne ki himmat hai tum mein
+no: jhooth {n}, sab ko aata hai / saint ho tum
+any: hmm samajh gaya~gayi / aaj dekhte hai
+
+ask: {n} movie dekhte ho? koi acchi batao
+yes: phir naam batao {n}
+no: phir free time mein kya, card? {lol}
+any: list mein daal diya / {oh} suna hai acchi hai / popcorn tumhara, movie meri
+
+ask: {n} gaane kaise sunte ho, purane ya naye?
+yes: dono best
+no: bina gaane ke zindagi? {oh}
+any: taste accha hai {n} / same same {yaar} / mujhe bhi bhejna
+
+ask: {n} tumhara lucky number kya hai?
+yes: number bolo {n} {lol}
+no: kismat pe nahi, mehnat pe? wah
+any: {oh} deck ko bata deta~deti hu / note kar liya / mera bhi yahi tha pehle
+
+ask: {n} cricket dekhte ho?
+yes: team mat batana, dosti toot jayegi / {oh} phir toh baat ho sakti hai
+no: {oh} kya bol rahe ho {n} / koi na, card toh khelte ho
+any: hmm sahi hai / chalo badhiya

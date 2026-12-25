@@ -475,6 +475,8 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
   position: fixed; z-index: 9; pointer-events: none; width: max-content; max-width: 220px; padding: 10px 14px; border-radius: 18px; background: #fff; color: #12304a;
   font-weight: 700; line-height: 1.25; text-align: center; box-shadow: 0 0 0 3px #12304a, 0 8px 20px #0006;
 }
+.speech.dots { display: flex; gap: 5px; padding: 12px 14px; } .speech.dots i { width: 8px; height: 8px; border-radius: 50%; background: #12304a; animation: dots 1s infinite; } .speech.dots i:nth-child(2) { animation-delay: .15s; } .speech.dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes dots { 0%, 60%, 100% { transform: none; opacity: .45; } 30% { transform: translateY(-5px); opacity: 1; } }
 .speech small { display: block; font-size: 12px; font-weight: 600; color: #3d5b73; }
 .msg time { display: block; font-size: 11px; opacity: .75; margin-top: 2px; }
 
@@ -626,7 +628,7 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
     <label class="full">1 card per turn<select id="single"><option value="off">Off, play all matching cards together</option><option value="on">On</option></select></label>
     <label class="full">Hard mode<select id="hard"><option value="off">Off, draw one card if nothing matches</option><option value="on">On, keep drawing until a card matches</option></select></label>
     <label class="full">No Mercy<select id="mercy"><option value="off">Off</option><option value="on">On, with +6 and +10 cards</option></select><small id="mercynote" hidden>Plus cards pile up. Answer with an equal or higher plus card, or take them all. Anyone who reaches 25 cards is out. In teams, that loses the game for both partners.</small></label>
-    <label class="full">Robot personality<select id="lively"><option value="on">On, they chat, tease and get upset</option><option value="off">Off, they just play</option></select></label>
+    <label class="full">Robot personality<select id="lively"><option value="hinglish">On, they talk in Hinglish</option><option value="english">On, they talk in English</option><option value="off">Off, they just play</option></select></label>
     <label class="full">Time limit<select id="timelimit"><option value="0">Off</option><option value="3">3 minutes</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="20">20 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="custom">Custom time</option></select></label>
     <label class="full custom" id="custombox" hidden><input id="minutes" type="number" inputmode="numeric" min="1" max="120" step="1" aria-label="Minutes, from 1 to 120">minutes (1 to 120)</label>
     <small class="full" id="timenote" hidden>Each turn lasts 5 seconds. Anyone who runs out of time 3 times is out, but can keep watching.</small>
@@ -673,6 +675,7 @@ h1, h2, .big { font-family: "Dela", system-ui, sans-serif; font-weight: 400; lin
     <header><h2 id="chattitle">Room chat</h2><span id="chatturn"></span><button id="chatclose">Close</button></header>
     <p class="chatnote" id="chatnote" hidden></p>
     <div id="chatlog" aria-live="polite"></div>
+    <p class="chatnote" id="chattyping" hidden></p>
     <form id="chatform"><input id="chattext" maxlength="200" autocomplete="off" aria-label="Message" placeholder="Message the room" enterkeyhint="send"><button class="btn main">Send</button></form>
   </section>
 </div>
@@ -826,7 +829,7 @@ const STATUS = { online: 'Online', away: 'Away', offline: 'Offline' };
 // How a robot feels, shown on its picture during a game.
 const MOODS = { smug: ['😏', 'smug'], worried: ['😟', 'worried'], grumpy: ['😤', 'grumpy'], angry: ['😡', 'angry'], furious: ['🤬', 'furious'], quit: ['🙄', 'sulking'], happy: ['😎', 'happy'], sad: ['😭', 'sad'] };
 const moodEl = (p) => (p && MOODS[p.mood] ? el('i', { class: 'mood', title: `Feeling ${MOODS[p.mood][1]}` }, MOODS[p.mood][0]) : null);
-const PERSONAS = [['joker', 'Joker'], ['hothead', 'Hothead'], ['cool', 'Cool and calm'], ['drama', 'Drama star'], ['sweet', 'Sweetheart'], ['smug', 'Show-off']];
+const PERSONAS = [['joker', 'Joker'], ['hothead', 'Hothead'], ['cool', 'Cool and calm'], ['drama', 'Drama star'], ['sweet', 'Sweetheart'], ['smug', 'Show-off'], ['bhai', 'Mumbai bhai'], ['delhi', 'Delhi wala'], ['aunty', 'Nosy aunty'], ['uncle', 'Uncle ji'], ['gamer', 'Gamer'], ['filmy', 'Filmy'], ['student', 'Engineering student'], ['corporate', 'Office guy'], ['foodie', 'Foodie'], ['cricket', 'Cricket fan'], ['shayar', 'Shayar'], ['gyaani', 'Gyaani baba'], ['lover', 'Hopeless romantic'], ['genz', 'Gen Z'], ['sleepy', 'Sleepy'], ['kanjoos', 'Kanjoos'], ['detective', 'Detective'], ['mummy', 'Strict mummy'], ['newbie', 'First-timer'], ['neta', 'Neta ji'], ['anchor', 'News anchor']];
 const personaName = (id) => (PERSONAS.find(([x]) => x === id) || ['', ''])[1];
 const dotFor = (p) => (p && p.bot ? el('i', { class: 'dot bot', title: 'Robot' }, '🤖') : dot(p && p.status));
 const dot = (status) => el('i', { class: `dot ${status || 'offline'}`, title: STATUS[status] || 'Offline' });
@@ -871,6 +874,7 @@ function say(t, extra) {
 function enter(msg) {
   msg.v = 2; // these rules need a server and app of the same age
   msg.tm = true; // and 2 vs 2 teams
+  msg.tz = new Date().getTimezoneOffset(); // robots know when it is late
   msg.wr = true; // and rooms where only robots play
   msg.nm = true; // this app can show the No Mercy cards
   msg.rd = true; // this app says when its animations are done
@@ -900,6 +904,8 @@ function receive(m) {
     m.at = performance.now(); queue.push(m); pump();
   } else if (m.t === 'chat') {
     receiveChat(m);
+  } else if (m.t === 'typing') {
+    showTyping(m);
   } else if (SOCIAL[m.t]) {
     SOCIAL[m.t](m);
   } else if (m.t === 'error') {
@@ -1906,7 +1912,7 @@ function rulesText() {
     p('In the lobby, the host can choose which robots play. In Settings you can rename them, change their faces, and keep up to 20.'),
     p('On the first screen, tap “Watch robots play” for a game with robots only. Choose 2 to 4 robots, set the rules, and watch everyone’s cards. Friends can join with the room code and watch with you.'),
     el('h3', {}, 'Teasing and friends'),
-    p('Robots have personalities. They chat, tease, answer back, and get upset when their cards pile up. Pick each robot’s personality in Settings, or switch it off in the lobby.'),
+    p('Robots have personalities, 27 to choose from. They chat, tease, answer back, hold grudges, and get upset when their cards pile up. Pick each robot’s personality in Settings. In the lobby, choose Hinglish or English, or switch the talking off.'),
     p('Holding 25 cards or more? You can rage quit: you finish last, but stay and watch. Robots do it too, once in a while. In No Mercy, 25 cards means you’re out anyway.'),
     p('Tap 😜 to throw an emoji or a cheeky line at someone. The ones that fit the moment come first. Tap a player’s avatar to add them as a friend. You can chat with friends and invite them to your room from the menu.'),
     el('h3', {}, 'Points'),
@@ -1966,6 +1972,7 @@ const chatOpen = () => !$('chat').hidden;
 const roomChatOpen = () => chatOpen() && !chatWith;
 
 function receiveChat(m) {
+  if (!m.all) for (const x of m.messages) if (typers.has(x.from)) showTyping({ from: x.from, on: false });
   if (m.all) { chatLog = m.messages; unread = 0; } else {
     chatLog = [...chatLog, ...m.messages].slice(-50);
     const others = m.messages.filter((x) => x.from !== myId);
@@ -1995,7 +2002,7 @@ function drawChat() {
   if (!chatOpen()) return;
   const log = $('chatlog');
   if (chatWith) { drawDm(log); return; }
-  nameChat();
+  nameChat(); drawTyping();
   log.replaceChildren(...(chatLog.length ? chatLog.map((x) => (x.from === myId
     ? el('div', { class: 'msg mine' }, x.text, x.team ? el('small', {}, '🔒 Team only') : null)
     : el('div', { class: 'line' }, avatarEl(x.avatar), el('div', { class: `msg${x.secret ? ' secret' : ''}` }, el('b', {}, x.name), x.text, x.secret ? el('small', {}, '🔒 Encrypted') : x.team ? el('small', {}, '🔒 Team only') : null))))
@@ -2226,6 +2233,15 @@ const LINES = [
   ['Nice poker face. Not.', 'caught'], ['Caught you!', 'caught'], ['Go on, challenge me. I dare you.', 'bluff'], ['Take your time. We have all night.', 'slow'], ['Hello? Anyone there?', 'slow'],
   ['Day, night… I’m winning both.', 'flip ahead'], ['Did the flip ruin your plan?', 'flip'], ['Good game! Rematch?', 'end'], ['Beginner’s luck.', 'end last'], ['Are you even trying?', 'any'], ['Good luck. You’ll need it.', 'start any'],
   ['Don’t rage quit on me!', 'heavy'], ['Breathe. It’s only a game.', 'heavy lots quit'],
+  // The same moments, in Hinglish.
+  ['Chalo jaldi, budhapa aa raha hai!', 'slow'], ['So gaye kya?', 'slow'], ['Itna toh exam mein bhi nahi socha!', 'slow'], ['Wifi gaya ya himmat?', 'slow'],
+  ['Le lo, special aapke liye!', 'took'], ['Mazaa aaya?', 'took'], ['Uthao uthao, sab uthao!', 'took lots'], ['Kaisa laga mera gift?', 'took'], ['Card nahi, pyaar hai yeh.', 'took'],
+  ['Card ki dukaan khol lo!', 'lots'], ['Haath hai ya godown?', 'lots'], ['Itne card? Raddi mein bechna hai kya?', 'lots'], ['Saans lo, game hai bas.', 'heavy lots quit'], ['Rage quit karoge kya?', 'heavy'],
+  ['Baith jao, turn gaya!', 'skip'], ['Bye bye turn!', 'skip'], ['Itni jaldi kya hai?', 'last'], ['Roko koi isko!', 'last'], ['Ek card? Sapne dekho.', 'last'], ['Bolna bhool gaye na!', 'forgot'], ['Badam khao!', 'forgot'],
+  ['Bas ek card! Dua karo.', 'mylast'], ['Mithai mangwa lo, jeet pakki hai.', 'mylast ahead'], ['Aaj mera din hai!', 'ahead'], ['Seekh lo kuch humse.', 'ahead'],
+  ['Mera hi number kyu aata hai yaar?', 'mine hit'], ['Haar nahi, card jama karne ka plan hai.', 'mine'], ['Deck mera dushman hai.', 'mine hit'], ['Yeh yaad rahega!', 'hit'], ['Peeth mein chhura!', 'hit'], ['Dosti khatam.', 'hit'],
+  ['Pakde gaye!', 'caught'], ['Jhooth bolna bhi nahi aata!', 'caught bluff'], ['Himmat hai toh challenge karo!', 'bluff'], ['Raat ho gayi, ab darr lagega!', 'flip'],
+  ['Ek aur game? Bas ek!', 'end'], ['Tukka tha, maan lo.', 'end last'], ['Chai kaun pilayega ab?', 'end'], ['Tumse na ho payega.', 'any lots'], ['Chalo dikhate hai aaj!', 'start any'],
 ];
 const FITTING = { took: '😂 😜 👋 🤣', skip: '👋 😜 😴', lots: '💀 🐢 😂 🤯', heavy: '🤯 💀 🍿', last: '😱 🍅 🥚', forgot: '🤦 🤡 🤣', mylast: '😎 🚀 👑', ahead: '😏 👑 🔥', mine: '😭 🙏 😬', hit: '😤 😡 🤬 🍅', caught: '🤥 🤡 🎯', bluff: '🤥 😇 😏', slow: '🐌 🐢 😴', flip: '👻 😱', end: '👏 🏆 🎉', start: '👋 🙏', quit: '🐔 🍿 👋', any: '😜 🤡 🍿' };
 let lately = []; // what happened in the last half minute, to suggest a fitting tease
@@ -2262,7 +2278,8 @@ function openTease(to) {
   const go = (what) => { say('tease', { ...what, to: teaseTo }); closeSheet(); render(state); };
   // First what fits this very moment, then everything else.
   const tags = moments(teaseTo), fits = (x) => x[1].split(' '), emojis = [...new Set(tags.map((t) => FITTING[t]).join(' ').split(' '))].slice(0, 6), lines = [];
-  for (const t of tags) for (const x of LINES) if (fits(x).includes(t) && !lines.includes(x) && lines.length < 6 && lines.filter((y) => fits(y).includes(t)).length < 4) lines.push(x);
+  const mixed = [...LINES].sort(() => Math.random() - 0.5); // not the same ones every time
+  for (const t of tags) for (const x of mixed) if (fits(x).includes(t) && !lines.includes(x) && lines.length < 6 && lines.filter((y) => fits(y).includes(t)).length < 4) lines.push(x);
   const emojiBtn = (x) => el('button', { 'aria-label': `Send ${x}`, onclick: () => go({ emoji: EMOJI.indexOf(x) }) }, x), lineBtn = (x) => el('button', { onclick: () => go({ line: LINES.indexOf(x) }) }, x[0]);
   sheet('tease', el('h2', {}, 'Tease'),
     el('div', { class: 'targets' }, pick(null, 'Everyone'), ...others.map((p) => pick(p.id, avatarEl(p.avatar), p.name))),
@@ -2298,18 +2315,38 @@ function showTease(m) {
     done(node.animate([{ transform: place(a.x, a.y, 0.3, 0), opacity: 0 }, { transform: place(a.x, a.y + up * 0.6, 2.3, -14), opacity: 1, offset: 0.3 }, { transform: place(a.x, a.y + up * 0.8, 2.1, 12), offset: 0.6 }, { transform: place(a.x, a.y + up, 2.3, 0), opacity: 0 }], { duration: 1700, easing: 'ease-out', fill: 'both' }), 1700).then(() => node.remove());
   }
 }
+// Three dots while someone is typing: at their face, and in the open chat.
+const typers = new Map();
+function showTyping(m) {
+  if (!state) return;
+  const old = typers.get(m.from); if (old) { clearTimeout(old.timer); if (old.node) old.node.remove(); typers.delete(m.from); }
+  if (m.on) {
+    const face = !$('table').hidden && $('veil').hidden && !roomChatOpen() && !speaking.has(m.from) && faceOf(m.from), now = { node: null, timer: setTimeout(() => showTyping({ from: m.from, on: false }), 5000) };
+    if (face) {
+      const a = middle(face), node = now.node = el('div', { class: 'speech dots', 'aria-hidden': 'true' }, el('i'), el('i'), el('i')); document.body.append(node);
+      node.style.left = `${Math.max(8, Math.min(innerWidth - node.offsetWidth - 8, a.x - node.offsetWidth / 2))}px`; node.style.top = `${a.y > innerHeight / 2 ? a.y - a.h / 2 - node.offsetHeight - 10 : a.y + a.h / 2 + 10}px`;
+    }
+    typers.set(m.from, now);
+  }
+  drawTyping();
+}
+function drawTyping() {
+  const names = [...typers.keys()].map(nameOf); $('chattyping').hidden = !names.length || !roomChatOpen();
+  $('chattyping').textContent = names.length > 1 ? `${names.length} people are typing…` : `${names[0] || ''} is typing…`;
+}
 // Words next to someone's face at the table, or a message on top when there is no table.
 const speaking = new Map();
 function bubble(id, words, to = null) {
   const from = state && !$('table').hidden && $('veil').hidden && faceOf(id);
   if (!from) { if (state) toast(`${nameOf(id)}: ${words}`); return; }
   if (speaking.has(id)) speaking.get(id).remove();
+  if (typers.has(id)) showTyping({ from: id, on: false });
   const a = middle(from), node = el('div', { class: 'speech' }, to ? el('small', {}, `To ${to === state.you ? 'you' : nameOf(to)}`) : null, words);
   document.body.append(node); speaking.set(id, node);
   const x = Math.max(8, Math.min(innerWidth - node.offsetWidth - 8, a.x - node.offsetWidth / 2));
   node.style.left = `${x}px`; node.style.top = `${a.y > innerHeight / 2 ? a.y - a.h / 2 - node.offsetHeight - 10 : a.y + a.h / 2 + 10}px`;
   if (!calm.matches) node.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1.08)', opacity: 1, offset: 0.7 }, { transform: 'none' }], { duration: 260 });
-  setTimeout(() => { node.remove(); if (speaking.get(id) === node) speaking.delete(id); }, Math.min(4600, 2300 + words.length * 38));
+  setTimeout(() => { node.remove(); if (speaking.get(id) === node) speaking.delete(id); }, Math.min(5200, 2300 + words.length * 42));
 }
 
 // ---------- invites ----------
@@ -2362,7 +2399,10 @@ const face = (x) => +Object.keys(FACES).find((n) => FACES[n][0] === x);
 const FIRST_ROBOTS = [['Ayesha', 23], ['Michelle', face('👱🏻‍♀️')], ['Sarah', 21], ['Priya', face('👩🏽‍🦱')], ['Naomi', face('👩🏿‍🦱')], ['Omar', face('🧔🏽‍♂️')], ['Daniel', 17], ['Kabir', face('🧔🏾')], ['Leo', face('👦🏻')], ['Samuel', face('🧑🏿‍🦱')]];
 const robotFaces = [...FACE_GROUPS.slice(0, 3), ['Robots', [100, 101, 102, 103]], ...FACE_GROUPS.slice(3)];
 const newRid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-3);
-const FIRST_MOODS = ['sweet', 'joker', 'cool', 'drama', 'smug', 'hothead', 'joker', 'hothead', 'drama', 'cool'];
+const FIRST_MOODS = ['sweet', 'genz', 'cool', 'drama', 'smug', 'bhai', 'gamer', 'hothead', 'joker', 'foodie'];
+// Hinglish verbs change with the speaker, so the server is told who is a she: by face first, then by name.
+const GIRLS = new Set(FACE_GROUPS.find(([name]) => name === 'Girls')[1]), GUYS = new Set(FACE_GROUPS.filter(([name]) => /uys/.test(name)).flatMap(([, ids]) => ids));
+const isShe = (x) => GIRLS.has(x.avatar) || (!GUYS.has(x.avatar) && /(a|i|ee|elle|ah)$/i.test(x.name.trim()));
 const starterRobots = () => FIRST_ROBOTS.map(([name, avatar], i) => ({ id: `first${i}`, name, avatar, persona: FIRST_MOODS[i] }));
 let robots = readRobots();
 
@@ -2395,7 +2435,7 @@ function drawRobots() {
     const seated = inRoomAs(x);
     return el('button', {
       class: 'robot', 'aria-pressed': String(!!seated), disabled: !seated && !free,
-      onclick: () => (seated ? say('kick', { id: seated.id }) : say('addBot', { rid: x.id, name: x.name, avatar: x.avatar, persona: x.persona })),
+      onclick: () => (seated ? say('kick', { id: seated.id }) : say('addBot', { rid: x.id, name: x.name, avatar: x.avatar, persona: x.persona, she: isShe(x) })),
     }, avatarEl(x.avatar), el('span', { class: 'rn' }, el('b', {}, x.name), el('small', {}, personaName(x.persona))), el('span', { class: 'go' }, seated ? 'Playing' : 'Add'));
   }) : [el('p', { class: 'note' }, 'You have no robots. Tap “Add or edit robots” to make one.')]));
 }
@@ -2411,7 +2451,7 @@ function openSettings() {
     el('div', { class: 'robots', id: 'roboteditor' }),
     btn('Add a robot', () => {
       if (robots.length >= MAX_ROBOTS) return;
-      const robot = { id: newRid(), name: newRobotName(), avatar: 100 + (robots.length % 4), persona: PERSONAS[robots.length % PERSONAS.length][0] };
+      const robot = { id: newRid(), name: newRobotName(), avatar: 100 + (robots.length % 4), persona: PERSONAS[Math.floor(Math.random() * PERSONAS.length)][0] };
       robots.push(robot); saveRobots(); drawEditor();
       const input = $('roboteditor').lastElementChild.querySelector('input'); input.focus(); input.select();
     }, 'more'),
@@ -2431,7 +2471,7 @@ function newRobotName() {
 }
 function robotChanged(robot, change) {
   Object.assign(robot, change); saveRobots();
-  if (amHost() && inRoomAs(robot)) say('editBot', { rid: robot.id, ...change });
+  if (amHost() && inRoomAs(robot)) say('editBot', { rid: robot.id, ...change, she: isShe(robot) });
 }
 function drawEditor() {
   const box = $('roboteditor'); if (!box) return;
@@ -2492,7 +2532,7 @@ $('teams').onchange = () => { say('settings', { teams: $('teams').value === 'on'
 $('mercy').onchange = () => { say('settings', { mercy: $('mercy').value === 'on' }); $('mercy').value = state.settings.mercy ? 'on' : 'off'; };
 // "Play to" is one list: a round, a number of points, or a number of rounds won.
 const playTo = () => { const v = $('target').value; return v[0] === 'b' ? { target: 0, bestOf: +v.slice(1) } : { target: +v, bestOf: 0 }; };
-$('lively').onchange = () => say('settings', { lively: $('lively').value === 'on' });
+$('lively').onchange = () => say('settings', $('lively').value === 'off' ? { lively: false } : { lively: true, tongue: $('lively').value });
 for (const id of ['target', 'handsize', 'single', 'hard', 'playon']) {
   $(id).onchange = () => say('settings', { ...playTo(), hand: +$('handsize').value, single: $('single').value === 'on', hard: $('hard').value === 'on', ...($('target').value !== '0' || $('playon').disabled ? {} : { playOn: $('playon').value === 'on' }) });
 }
@@ -2537,7 +2577,7 @@ function renderLobby() {
   $('target').value = state.settings.bestOf ? `b${state.settings.bestOf}` : state.settings.target; $('handsize').value = state.settings.hand;
   $('single').value = state.settings.single ? 'on' : 'off';
   $('hard').value = state.settings.hard ? 'on' : 'off';
-  $('lively').value = state.settings.lively === false ? 'off' : 'on'; $('lively').disabled = !host;
+  $('lively').value = state.settings.lively === false ? 'off' : state.settings.tongue || 'english'; $('lively').disabled = !host;
   // Points matches always end a round at the first win.
   const points = state.settings.target > 0 || state.settings.bestOf > 0;
   $('playon').value = !points && state.settings.playOn ? 'on' : 'off';
